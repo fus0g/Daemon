@@ -28,6 +28,12 @@ Def text(const char* key, const char* section, const char* label, const char* he
 const std::vector<Def>& defs() {
     static const std::vector<Def> t = [] {
         std::vector<Def> v;
+        {
+            Def d; d.key = "editor.fontFamily"; d.section = "Editor"; d.label = "Code font";
+            d.help = "Font of the editor and the terminal. The named ones are Nerd Fonts shipped with Daemon; system picks an installed monospace font.";
+            d.type = Type::Choice; d.def = std::string("JetBrains Mono"); d.choices = {"JetBrains Mono", "Fira Code", "Cascadia Code", "Hack", "system"};
+            v.push_back(std::move(d));
+        }
         v.push_back(integer("editor.fontSize", "Editor", "Font size", "Size of the code font (Ctrl+= / Ctrl+- change it too).", 14, 8, 48, "px"));
         v.push_back(integer("editor.tabWidth", "Editor", "Tab width", "Columns a tab stands for, and spaces per indent step (when not detected).", 4, 1, 8));
         v.push_back(boolean("editor.insertSpaces", "Editor", "Indent with spaces", "Tab and the indent commands insert spaces instead of tab characters.", true));

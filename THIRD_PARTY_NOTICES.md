@@ -34,3 +34,9 @@ Licence: GPL-2.0 for most of fish, with parts under the PSF, MIT and LGPL-2.0 li
 (https://github.com/fish-shell/fish-shell/releases/download/4.9.3/fish-4.9.3.tar.xz). The binary is not stored in this
 repository; `tools/fetch-fish.sh` downloads it with pinned SHA-256 checksums. If you redistribute Daemon packages, keep these
 files and make the source available as GPL-2.0 requires.
+
+`tools/package.sh` also ships **Nerd Fonts** 3.5.1 (https://github.com/ryanoasis/nerd-fonts) in `<prefix>/share/daemon/fonts`, the
+official files unmodified: JetBrains Mono, Fira Code and Cascadia Code (Cove) patched (SIL Open Font License 1.1), Hack (MIT and
+Bitstream Vera licences) and Symbols Nerd Font (MIT for the project; the icon sets keep their own licences). Each licence file is
+installed in `<prefix>/share/daemon/fonts/licenses/`. The fonts are not stored in this repository; `tools/fetch-fonts.sh`
+downloads them with pinned SHA-256 checksums.

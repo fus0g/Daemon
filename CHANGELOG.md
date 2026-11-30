@@ -5,6 +5,12 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-30
+
+### Added
+- Nerd Fonts ship with Daemon: JetBrains Mono (now the default), Fira Code, Cascadia Code, Hack and the symbols font (also used as the icon fallback behind a system font). Settings > Editor > Code font.
+- The Daemon shell: a two-line prompt with icons, ahead / behind and staged / modified / untracked counts, project type, jobs and exit code; used prompts shrink to the arrow; `edit file[:line]` opens files in the editor; `l` lists with icons; `mkcd`, `up`, `shell-help`; more abbreviations. One `git status` per prompt, without taking git's locks.
+
 ## [0.15.1] - 2026-11-30
 
 ### Fixed
@@ -195,7 +201,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.15.1...HEAD
+[Unreleased]: https://example.invalid/compare/v0.16.0...HEAD
+[0.16.0]: https://example.invalid/compare/v0.15.1...v0.16.0
 [0.15.1]: https://example.invalid/compare/v0.15.0...v0.15.1
 [0.15.0]: https://example.invalid/compare/v0.14.0...v0.15.0
 [0.14.0]: https://example.invalid/compare/v0.13.0...v0.14.0

@@ -523,6 +523,8 @@ private:
     // ============================================================ UI font helpers
 
 
+    static std::filesystem::path nerdFontDir();          // the shipped Nerd Fonts, "" if this build has none
+    static std::filesystem::path codeFontFile();         // the file for the "Code font" setting ("" = a system font)
     void applyFonts() { font_.setSizes(fontSize_ * S(), static_cast<float>(cfgI("appearance.uiFontSize")) * S()); }
 
     // ---- user settings (libs/services/settings, app/impl/settings_view.cpp)

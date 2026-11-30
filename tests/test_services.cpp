@@ -417,6 +417,13 @@ static void testTerminal() {
         CHECK(t.cell(1, 5).fg == 0xFFe06c75u && t.cell(1, 0).fg == 0);
         CHECK(t.cursorRow() == 1 && t.cursorCol() == 6);
     }
+    {   // the shell's `edit` command: absolute paths only
+        Terminal t(20, 5);
+        t.feed("\x1b]7777;open;42;/tmp/a;b.cpp\x07" "\x1b]7777;open;;/tmp/c.txt\x1b\\" "\x1b]7777;open;1;relative\x07");
+        const auto r = t.takeOpenRequests();
+        CHECK(r.size() == 2 && r[0].first == "/tmp/a;b.cpp" && r[0].second == 42 && r[1].first == "/tmp/c.txt" && r[1].second == 0);
+        CHECK(t.takeOpenRequests().empty());
+    }
     {   // private sequences that shells send at start-up must not act like their look-alikes
         Terminal t(20, 5);
         t.feed("\x1b[>4;1m\x1b[=5u\x1b[>4;0m\x1b[?u" "ab");
@@ -760,13 +767,15 @@ static void testShell() {
         auto launch = ide::shell::bundledLaunch(*real, base / "data");
         CHECK(launch.has_value());
         ProcessOptions o;
-        o.argv = {real->fish.string(), "-i", "-c", "echo shell=$fish_color_command hist=$fish_history xdg=(set -q XDG_CONFIG_HOME; and echo set; or echo unset); type -q fish_prompt; and echo prompt-ok"};
+        o.argv = {real->fish.string(), "-i", "-c", "echo shell=$fish_color_command hist=$fish_history xdg=(set -q XDG_CONFIG_HOME; and echo set; or echo unset); type -q fish_prompt; and echo prompt-ok; cd " + std::string(DAEMON_SOURCE_DIR) + "; fish_prompt; echo; l share; edit README.md:7 | string escape"};
         o.env = launch->env;
         o.env.emplace_back("HOME", base.string());
         const auto r = Process::runCapture(o, 30000);
         CHECK(r.exitCode == 0);
         CHECK(r.output.find("shell=56a8f5 hist=daemon xdg=unset") != std::string::npos);
         CHECK(r.output.find("prompt-ok") != std::string::npos);
+        CHECK(r.output.find("cmake") != std::string::npos && r.output.find("shell/") != std::string::npos);   // project marker, `l`
+        CHECK(r.output.find("7777") != std::string::npos && r.output.find("README.md") != std::string::npos);
         CHECK(r.output.find("daemon.fish (line") == std::string::npos);   // no errors from the theme
     }
     std::error_code ec;

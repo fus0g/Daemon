@@ -27,8 +27,12 @@ class FontAtlas {
 public:
     static constexpr int Size = 2048;
 
-    // Finds fonts on the system. Overrides: $IDE_FONT (code) and $IDE_UI_FONT (interface).
-    std::expected<void, std::string> load();
+    // Finds fonts on the system. Overrides: $IDE_FONT (code) and $IDE_UI_FONT (interface). `code` is the preferred code font
+    // file (empty: pick a system monospace); `symbols` is a fallback with the Nerd Font icons, used behind any code font.
+    std::expected<void, std::string> load(const std::filesystem::path& code = {}, const std::filesystem::path& symbols = {});
+    // Switches the code font (empty: a system one). Call setSizes() afterwards.
+    std::expected<void, std::string> setCodeFont(const std::filesystem::path& code);
+    bool hasSymbols() const { return !symbols_.empty(); }
 
     const std::string& fontPath() const { return fontPath_; }
     const std::string& uiFontPath() const { return uiFontPath_; }
@@ -157,6 +161,8 @@ private:
     std::unordered_map<char32_t, Glyph> cache_, uiCache_, titleCache_;
     std::unordered_map<std::uint64_t, Glyph> images_;
     std::vector<std::uint8_t> atlas_;
+    std::filesystem::path symbols_;
+    std::vector<std::filesystem::path> system_;   // every system font, found once
     std::string fontPath_, uiFontPath_;
     int shelfX_ = 0, shelfY_ = 0, shelfH_ = 0;
     int dirtyLo_ = Size, dirtyHi_ = 0;

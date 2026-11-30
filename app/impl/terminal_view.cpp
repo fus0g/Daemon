@@ -30,6 +30,24 @@ using Clock = std::chrono::steady_clock;
 
 namespace ide {
 
+fs::path App::nerdFontDir() {
+    std::error_code ec;
+    const fs::path exe = fs::read_symlink("/proc/self/exe", ec);
+    for (const fs::path& dir : {ec ? fs::path() : exe.parent_path().parent_path() / "share/daemon/fonts", fs::path(DAEMON_SOURCE_DIR) / "third_party/nerdfonts"})
+        if (!dir.empty() && fs::is_regular_file(dir / "SymbolsNerdFontMono-Regular.ttf", ec)) return dir;
+    return {};
+}
+
+fs::path App::codeFontFile() {
+    const std::string family = cfgS("editor.fontFamily");
+    const char* file = family == "JetBrains Mono" ? "JetBrainsMonoNerdFontMono-Regular.ttf"
+        : family == "Fira Code" ? "FiraCodeNerdFontMono-Regular.ttf"
+        : family == "Cascadia Code" ? "CaskaydiaCoveNerdFontMono-Regular.ttf"
+        : family == "Hack" ? "HackNerdFontMono-Regular.ttf" : nullptr;
+    const fs::path dir = nerdFontDir();
+    return file && !dir.empty() ? dir / file : fs::path();
+}
+
 void App::startTerminal() {
     if (termProc_) return;
     // a program the user named, else the shipped fish, else the login shell
@@ -56,6 +74,7 @@ void App::startTerminal() {
     o.cwd = cmakeOpen_ ? cmakeRoot_.string() : (explorer_.isOpen() ? explorer_.rootPath().string() : homeDir());
     o.env = {{"TERM", "xterm-256color"}, {"COLORTERM", "truecolor"}, {"TERM_PROGRAM", "daemon"}};
     if (own) o.env.insert(o.env.end(), own->env.begin(), own->env.end());
+    o.env.emplace_back("DAEMON_ICONS", font_.hasSymbols() ? "1" : "0");   // the theme falls back to plain text without the symbols
     termProc_ = std::make_unique<Process>();
     term_.reset();
     if (auto r = termProc_->start(o); !r) {
@@ -80,6 +99,13 @@ void App::pumpTerminal() {
         const int before = term_.scrollbackSize();
         term_.feed(chunk);
         if (std::string reply = term_.takeReply(); !reply.empty()) termProc_->write(reply);
+        for (const auto& [path, line] : term_.takeOpenRequests()) {   // `edit file:line` in the shell
+            std::error_code ec;
+            if (!fs::is_regular_file(path, ec)) continue;
+            openFile(path);
+            if (!docs_.empty() && line > 0) { doc().setCursor({std::clamp(line - 1, 0, doc().buf.lineCount() - 1), 0}); scrollToCursor_ = true; }
+            termFocus_ = false;
+        }
         if (termScroll_ > 0) termScroll_ = std::min(termScroll_ + (term_.scrollbackSize() - before), term_.scrollbackSize());   // keep the view still
     }
     dirty_ = true;

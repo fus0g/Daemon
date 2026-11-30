@@ -57,6 +57,7 @@ On Fedora: `sudo dnf install gcc-c++ cmake ninja-build wayland-devel libxkbcommo
 ```sh
 git clone <repo-url> daemon && cd daemon
 tools/fetch-fish.sh                  # optional: the shell of the integrated terminal (checksum-verified download)
+tools/fetch-fonts.sh                 # optional: Nerd Fonts for the editor and the terminal (same)
 cmake -S . -B build -G Ninja
 cmake --build build
 ./build/app/daemon [folder-or-files...]

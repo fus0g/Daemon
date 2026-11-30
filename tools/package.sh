@@ -36,6 +36,7 @@ mkdir -p "$DIST"
 
 echo "== Fetching the shell Daemon ships"
 tools/fetch-fish.sh
+tools/fetch-fonts.sh
 
 echo "== Building Daemon $VERSION ($HASH) Release"
 cmake -S . -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null

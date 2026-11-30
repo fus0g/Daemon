@@ -27,6 +27,8 @@ public:
     bool appCursorKeys() const { return appCursor_; }
     bool bracketedPaste() const { return bracketed_; }
     const std::string& title() const { return title_; }
+    // Files a program asked the editor to open (OSC 7777;open;LINE;PATH, the shell's `edit`): path and 1-based line (0: none).
+    std::vector<std::pair<std::string, int>> takeOpenRequests() { return std::exchange(open_, {}); }
     std::uint64_t version() const { return version_; }
 
     // Cell of the live screen (row 0 = top).
@@ -119,6 +121,11 @@ private:
         if (semi == std::string::npos) return;
         const int code = std::atoi(oscBuf_.substr(0, semi).c_str());
         if (code == 0 || code == 2) { title_ = oscBuf_.substr(semi + 1); ++version_; }
+        if (code == 7777 && semi != std::string::npos && oscBuf_.compare(semi + 1, 5, "open;") == 0 && open_.size() < 8) {
+            const auto lineAt = semi + 6, sep = oscBuf_.find(';', lineAt);
+            if (sep != std::string::npos && sep + 1 < oscBuf_.size() && oscBuf_[sep + 1] == '/')   // absolute paths only
+                open_.emplace_back(oscBuf_.substr(sep + 1), std::atoi(oscBuf_.substr(lineAt, sep - lineAt).c_str()));
+        }
     }
 
     struct Saved { int r = 0, c = 0; TermCell attr; char g0 = 'B', g1 = 'B'; int gl = 0; };
@@ -132,6 +139,7 @@ private:
     std::vector<bool> tabs_;
     St st_ = St::Ground;
     std::string csiBuf_, csiInter_, oscBuf_, reply_, title_;
+    std::vector<std::pair<std::string, int>> open_;
     char inter_ = 0;
     char g_[2] = {'B', 'B'};
     int gl_ = 0;

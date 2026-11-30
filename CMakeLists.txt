@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_MODULE_STD ON)
 
-project(daemon VERSION 0.15.1 LANGUAGES C CXX)
+project(daemon VERSION 0.16.0 LANGUAGES C CXX)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
   message(FATAL_ERROR "Daemon is Linux-only (Wayland + Vulkan).")
@@ -48,6 +48,12 @@ endforeach()
 install(FILES assets/daemon.desktop DESTINATION share/applications)
 # The integrated terminal's own shell: fish (fetched by tools/fetch-fish.sh) with Daemon's theme.
 install(FILES share/shell/daemon.fish DESTINATION share/daemon/shell)
+# Nerd Fonts (fetched by tools/fetch-fonts.sh): code fonts and the icon symbols.
+if(EXISTS ${CMAKE_SOURCE_DIR}/third_party/nerdfonts/SymbolsNerdFontMono-Regular.ttf)
+  install(DIRECTORY ${CMAKE_SOURCE_DIR}/third_party/nerdfonts/ DESTINATION share/daemon/fonts)
+else()
+  message(STATUS "Nerd Fonts not fetched (tools/fetch-fonts.sh): installs will use system fonts")
+endif()
 set(DAEMON_FISH_DIR ${CMAKE_SOURCE_DIR}/third_party/fish/${CMAKE_SYSTEM_PROCESSOR})
 if(EXISTS ${DAEMON_FISH_DIR}/fish)
   install(PROGRAMS ${DAEMON_FISH_DIR}/fish DESTINATION lib/daemon/shell)

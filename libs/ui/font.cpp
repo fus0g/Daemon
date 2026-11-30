@@ -9,28 +9,38 @@ namespace fs = std::filesystem;
 
 namespace ide {
 
-std::expected<void, std::string> FontAtlas::load() {
-    std::vector<fs::path> all;
+std::expected<void, std::string> FontAtlas::setCodeFont(const fs::path& code) {
+    std::error_code ec;
+    std::vector<fs::path> chosen;
+    if (const char* env = std::getenv("IDE_FONT"); env && *env) chosen.emplace_back(env);
+    else if (!code.empty() && fs::is_regular_file(code, ec)) chosen.push_back(code);
+    else if (auto p = pick(system_, {"jetbrainsmono-regular", "jetbrainsmono[", "cascadiacode", "firacode-regular",
+                                     "firamono-regular", "sourcecodepro-regular", "sourcecodepro[",
+                                     "adwaitamono-regular", "dejavusansmono.ttf", "liberationmono-regular",
+                                     "notosansmono[", "notosansmono-regular", "hack-regular", "ubuntumono-r"}))
+        chosen.push_back(*p);
+    else if (auto q = pickAnyMono(system_))
+        chosen.push_back(*q);
+    if (chosen.empty()) return std::unexpected("no monospace font found; set IDE_FONT=/path/to/font.ttf");
+    if (!symbols_.empty()) chosen.push_back(symbols_);   // the icons, behind whatever the code font is
+    addFallbacks(system_, chosen);
+    if (auto r = loadFaces(code_, chosen, true); !r) return r;
+    fontPath_ = chosen.front().string();
+    return {};
+}
+
+std::expected<void, std::string> FontAtlas::load(const fs::path& code, const fs::path& symbols) {
+    std::vector<fs::path>& all = system_;
+    all.clear();
     for (const char* dir : {"/usr/share/fonts", "/usr/local/share/fonts"}) scan(dir, all);
     if (const char* home = std::getenv("HOME")) {
         scan(fs::path(home) / ".local/share/fonts", all);
         scan(fs::path(home) / ".fonts", all);
     }
-
-    // ---- code font
-    std::vector<fs::path> chosen;
-    if (const char* env = std::getenv("IDE_FONT"); env && *env) chosen.emplace_back(env);
-    else if (auto p = pick(all, {"jetbrainsmono-regular", "jetbrainsmono[", "cascadiacode", "firacode-regular",
-                                 "firamono-regular", "sourcecodepro-regular", "sourcecodepro[",
-                                 "adwaitamono-regular", "dejavusansmono.ttf", "liberationmono-regular",
-                                 "notosansmono[", "notosansmono-regular", "hack-regular", "ubuntumono-r"}))
-        chosen.push_back(*p);
-    else if (auto q = pickAnyMono(all))
-        chosen.push_back(*q);
-    if (chosen.empty()) return std::unexpected("no monospace font found; set IDE_FONT=/path/to/font.ttf");
-    addFallbacks(all, chosen);
-    if (auto r = loadFaces(code_, chosen, true); !r) return r;
-    fontPath_ = chosen.front().string();
+    std::error_code sec;
+    symbols_ = !symbols.empty() && fs::is_regular_file(symbols, sec) ? symbols : fs::path();
+    if (auto r = setCodeFont(code); !r) return r;
+    const std::vector<fs::path> chosen = {fs::path(fontPath_)};
 
     // ---- UI font: a modern humanist sans (Inter / Adwaita Sans first)
     std::vector<fs::path> ui;

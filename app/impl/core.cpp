@@ -37,7 +37,8 @@ namespace ide {
 std::expected<void, std::string> App::init() {
     fontSize_ = opt_.fontSize != 14 ? opt_.fontSize : static_cast<float>(cfgI("editor.fontSize"));   // --font-size beats the setting
     syncDocDefaults();
-    if (auto r = font_.load(); !r) return r;
+    const fs::path fontDir = nerdFontDir();
+    if (auto r = font_.load(codeFontFile(), fontDir.empty() ? fs::path() : fontDir / "SymbolsNerdFontMono-Regular.ttf"); !r) return r;
 
     win_.onResize = [this](int w, int h, int s) { onResize(w, h, s); };
     win_.onKey = [this](const KeyEvent& k) { onKey(k); };

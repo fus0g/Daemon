@@ -4,3 +4,4 @@ file.cpp
 build-release/
 dist/
 third_party/fish/
+third_party/nerdfonts/

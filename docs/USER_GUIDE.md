@@ -137,7 +137,7 @@ keys are left alone. A coloured label means the value is not the default; the ar
 
 | Section | Settings |
 |---|---|
-| Editor | parameter name hints, type hints, font size, tab width, indent with spaces, detect indentation, close brackets and quotes, minimap, breadcrumbs, blinking cursor, reload changed files |
+| Editor | code font, parameter name hints, type hints, font size, tab width, indent with spaces, detect indentation, close brackets and quotes, minimap, breadcrumbs, blinking cursor, reload changed files |
 | Appearance | interface font size, animations, start maximized (restart) |
 | General | reopen the last project, restore open tabs |
 | Git | change markers, inline blame |
@@ -271,10 +271,15 @@ in the project folder, with an xterm-256color / truecolor emulator (scrollback, 
 scrolling). Select with the mouse; copy with Ctrl+Shift+C (or Ctrl+C while text is selected), paste with Ctrl+Shift+V.
 
 ### The Daemon shell
-Daemon ships its own copy of [fish](https://fishshell.com) (4.9.3) with a theme in the editor's colours: suggestions from history
-as you type (accept with the right arrow), syntax colouring, Tab completion with descriptions, and a short prompt with the folder,
-git branch (`*` when there are changes) and the exit code of a failed command. A few shortcuts expand when you press space: `ll`,
-`la`, `..`, `gs`, `gd`, `gl`, `cb`.
+Daemon ships its own copy of [fish](https://fishshell.com) (4.9.3) with a theme in the editor's colours:
+
+- a two-line prompt with the folder, git branch, commits ahead / behind (`↑ ↓`), conflicts `!`, staged `+`, modified `~` and
+  untracked `?` files, the project type (cmake, rust, node, python), background jobs and the exit code of a failed command;
+  finished prompts shrink to a `❯`, and commands over 2 s show their time on the right;
+- suggestions from history as you type (right arrow accepts), syntax colouring, Tab completion with descriptions;
+- `edit file[:line]` (or `e`) opens files in the editor from the terminal; `l` lists a folder with icons; `mkcd`, `up [n]`;
+- abbreviations that expand when you press space: `ll`, `la`, `..`, `gs`, `gd`, `gl`, `ga`, `gc`, `gp`, `cfg`, `cb`;
+- `shell-help` lists all of it.
 
 - It is private to Daemon: your login shell, your own fish setup and other terminals are not touched. History is kept in
   `~/.local/share/fish/daemon_history`.
@@ -282,8 +287,12 @@ git branch (`*` when there are changes) and the exit code of a failed command. A
   was started with are inherited.
 - fish is not bash: a line like `source env.sh` for a bash script will not work. Type `bash` for a bash prompt, or choose
   Settings > Terminal > Shell: `system` to use your login shell (open a new terminal afterwards, e.g. after `exit`).
-- Building from source: run `tools/fetch-fish.sh` once (downloads the official release and checks its SHA-256). Without it the
-  terminal uses your login shell.
+- Building from source: run `tools/fetch-fish.sh` and `tools/fetch-fonts.sh` once (they download the official releases and check their SHA-256). Without them the
+  terminal uses your login shell and the editor a system font.
+
+### Fonts
+Daemon ships Nerd Fonts: **JetBrains Mono** (default), Fira Code, Cascadia Code and Hack, plus the Nerd Font symbols, which are
+also used behind a system font so icons always show. Settings > Editor > Code font chooses the font of the editor and the terminal.
 
 ## Explorer
 
