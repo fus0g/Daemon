@@ -5,6 +5,14 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
+### Added
+- Unused includes and imports are greyed out. Includes: what clangd reports as unused. C++20 modules: an `import` of a project module (or `std`) none of whose exported names appear in the file; modules that export operators, specializations or using-directives, and modules outside the project, are never greyed. Alt+Enter on a greyed line removes it (for includes: this one or all unused ones). Settings > Editor > Grey out unused includes and imports.
+
+### Fixed
+- Organize Imports (Ctrl+Shift+I) never removed unused includes, although 0.13.0 said it did: the reports were discarded before it saw them.
+
 ## [0.16.1] - 2026-11-30
 
 ### Fixed
@@ -206,7 +214,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.16.1...HEAD
+[Unreleased]: https://example.invalid/compare/v0.17.0...HEAD
+[0.17.0]: https://example.invalid/compare/v0.16.1...v0.17.0
 [0.16.1]: https://example.invalid/compare/v0.16.0...v0.16.1
 [0.16.0]: https://example.invalid/compare/v0.15.1...v0.16.0
 [0.15.1]: https://example.invalid/compare/v0.15.0...v0.15.1

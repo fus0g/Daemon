@@ -451,4 +451,68 @@ std::vector<Symbol> exportedSymbols(std::string_view source, const std::string& 
     return s.out;
 }
 
+ModuleInfo moduleInfo(std::string_view source, const std::string& name) {
+    ModuleInfo info;
+    for (const auto& s : exportedSymbols(source, name)) info.names.push_back(s.name);
+    for (const auto& l : splitLines(source)) {
+        std::string_view t = trim(l);
+        if (!eatWord(t, "export") || !t.starts_with("import")) continue;
+        std::string n = importName(l);
+        if (n.empty()) continue;
+        if (n.starts_with(':')) n = name.substr(0, name.find(':')) + n;
+        info.reexports.push_back(n);
+    }
+    const auto T = tokens(source);
+    for (std::size_t i = 0; i + 1 < T.size(); ++i) {
+        if (T[i].s == "operator") info.opaque = true;
+        if (T[i].s == "template" && T[i + 1].s == "<" && i + 2 < T.size() && T[i + 2].s == ">") info.opaque = true;   // template<> specialization
+        if (T[i].s == "export" && (T[i + 1].s == "using") && i + 2 < T.size() && T[i + 2].s == "namespace") info.opaque = true;
+    }
+    if (info.names.empty() && info.reexports.empty()) info.opaque = true;
+    return info;
+}
+
+std::vector<int> unusedImports(std::string_view source, const std::map<std::string, ModuleInfo>& known) {
+    const auto lines = splitLines(source);
+    // identifiers of everything but the import / module statements themselves
+    std::string body;
+    for (const auto& l : lines) {
+        if (importName(l).empty() && !moduleLine(l).second) body += l;
+        body += '\n';
+    }
+    std::unordered_set<std::string> used;
+    for (const auto& t : tokens(body)) if (t.ident) used.insert(t.s);
+    std::string own;
+    for (const auto& l : lines) if (auto [n, is] = moduleLine(l); is && !n.empty()) { own = n; break; }
+
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(lines.size()); ++i) {
+        std::string_view t = trim(lines[static_cast<std::size_t>(i)]);
+        if (t.starts_with("export")) continue;   // a re-export is there for the importers
+        std::string name = importName(lines[static_cast<std::size_t>(i)]);
+        if (name.empty() || name.front() == '"' || name.front() == '<') continue;
+        if (name == "std") { if (!used.contains("std")) out.push_back(i); continue; }
+        if (name.starts_with(':')) {
+            if (own.empty()) continue;
+            name = own.substr(0, own.find(':')) + name;
+        }
+        // is any name of the module, or of what it re-exports, mentioned?
+        std::vector<std::string> todo = {name};
+        std::set<std::string> seen;
+        bool needed = false;
+        while (!todo.empty() && !needed) {
+            const std::string m = todo.back();
+            todo.pop_back();
+            if (!seen.insert(m).second) continue;
+            if (m == "std") { needed = used.contains("std"); continue; }
+            const auto it = known.find(m);
+            if (it == known.end() || it->second.opaque) { needed = true; break; }
+            for (const auto& n : it->second.names) if (used.contains(n)) { needed = true; break; }
+            todo.insert(todo.end(), it->second.reexports.begin(), it->second.reexports.end());
+        }
+        if (!needed) out.push_back(i);
+    }
+    return out;
+}
+
 }  // namespace ide::imports

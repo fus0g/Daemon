@@ -160,6 +160,13 @@ private:
     void fixProblem(const Problem& p);          // the button of a Problems row
     void applyFix(const LspFix& fix);
     void organizeImports();          // Ctrl+Shift+I
+    // Unused includes (from clangd) and unused imports (worked out from the project's modules): drawn greyed.
+    std::unordered_map<std::string, std::vector<LspDiag>> unusedIncludes_;   // by file
+    std::map<std::string, imports::ModuleInfo> moduleInfos_;
+    struct UnusedLines { std::uint64_t version = ~0ull, scan = ~0ull; std::set<int> imports; };
+    std::unordered_map<const Document*, UnusedLines> unusedImports_;
+    std::uint64_t moduleInfoStamp_ = 0;
+    std::set<int> unusedLines(const Document& d);
 
     // ---- inlay hints (app/impl/inlay_view.cpp): parameter names in front of arguments, drawn inside the line
     struct InlayHint { int col = 0, kind = 2; std::string text; mutable float w = 0, wFor = 0; };   // col: byte column; w: pixels it takes (cached for the font size wFor)

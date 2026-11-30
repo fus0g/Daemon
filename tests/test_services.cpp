@@ -727,6 +727,31 @@ static void testImports() {
         text.insert(at, ins->text);
         return text;
     };
+    // unused imports
+    {
+        std::map<std::string, im::ModuleInfo> known;
+        known["demo.shapes"] = im::moduleInfo(mod, "demo.shapes");
+        known["demo.text"] = im::moduleInfo("export module demo.text;\nexport int width(int);\n", "demo.text");
+        known["demo.all"] = im::moduleInfo("export module demo.all;\nexport import demo.text;\n", "demo.all");
+        known["demo.ops"] = im::moduleInfo("export module demo.ops;\nexport struct V {};\nexport V operator+(V, V);\n", "demo.ops");
+        known["demo:util"] = im::moduleInfo("export module demo:util;\nexport void helper();\n", "demo:util");
+        CHECK(!known["demo.shapes"].opaque && known["demo.ops"].opaque && known["demo.all"].reexports == std::vector<std::string>{"demo.text"});
+        const std::string use =
+            "export module demo.app;\n"           // 0
+            "import std;\n"                        // 1  used
+            "import demo.shapes;\n"                // 2  unused (only named in a comment and a string)
+            "import demo.text;\n"                  // 3  used
+            "import demo.all;\n"                   // 4  used through its re-export
+            "import demo.ops;\n"                   // 5  opaque: kept
+            "import third.party;\n"                // 6  unknown: kept
+            "export import demo.shapes;\n"         // 7  re-export: kept
+            "// Point\n"
+            "int f() { std::string s = \"Point\"; return width(1); }\n";
+        CHECK(im::unusedImports(use, known) == std::vector<int>{2});
+        CHECK(im::unusedImports("import std;\nimport demo.text;\nint main() {}\n", known) == (std::vector<int>{0, 1}));
+        CHECK(im::unusedImports("module demo;\nimport :util;\nvoid g() {}\n", known) == std::vector<int>{1});
+        CHECK(im::unusedImports("module demo;\nimport :util;\nvoid g() { helper(); }\n", known).empty());
+    }
     // imports stay sorted, std first
     const std::string m = "export module app;\nimport std;\nimport demo.base;\nimport demo.ui;\n\nint x;\n";
     CHECK(apply(m, im::addImport(m, "demo.shapes")) == "export module app;\nimport std;\nimport demo.base;\nimport demo.shapes;\nimport demo.ui;\n\nint x;\n");

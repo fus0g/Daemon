@@ -137,7 +137,7 @@ keys are left alone. A coloured label means the value is not the default; the ar
 
 | Section | Settings |
 |---|---|
-| Editor | code font, parameter name hints, type hints, font size, tab width, indent with spaces, detect indentation, close brackets and quotes, minimap, breadcrumbs, blinking cursor, reload changed files |
+| Editor | grey out unused includes and imports, code font, parameter name hints, type hints, font size, tab width, indent with spaces, detect indentation, close brackets and quotes, minimap, breadcrumbs, blinking cursor, reload changed files |
 | Appearance | interface font size, animations, start maximized (restart) |
 | General | reopen the last project, restore open tabs |
 | Git | change markers, inline blame |
@@ -175,6 +175,9 @@ a standard header becomes `import std;`.
   menu if there are several), or applies the compiler's own quick fix.
 - The same fixes are offered where you see the error: as buttons in the hover popup over it, and as **Add include / import** on its row in the Problems tab.
 - **Ctrl+Shift+I** (Edit > Organize Imports): sorts the includes and imports, drops duplicates, removes includes reported as unused.
+- Unused includes and imports are **greyed out**. Includes come from clangd's analysis. An import is greyed when no name its module
+  exports appears in the file; this is a text-based judgement, so check before deleting one that only provides things used without
+  naming them. Alt+Enter on a greyed line removes it; Ctrl+Shift+I removes unused includes (it leaves imports alone).
 - Standard-library suggestions come from clangd's index, which needs a few seconds after a project is opened.
 - Turn it off in Settings > C/C++ intelligence.
 

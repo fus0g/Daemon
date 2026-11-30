@@ -42,17 +42,22 @@ void App::scanModuleSymbols() {
     std::vector<std::pair<std::string, fs::path>> units;
     for (const auto& m : modules_)
         if (m.interface && m.name != "std" && m.name != "std.compat") units.emplace_back(m.name, m.path);
-    if (units.empty()) { moduleSymbols_.clear(); return; }
+    if (units.empty()) { moduleSymbols_.clear(); moduleInfos_.clear(); ++moduleInfoStamp_; return; }
     spawn([this, seq, units = std::move(units)]() -> std::function<void()> {
         std::vector<imports::Symbol> all;
+        std::map<std::string, imports::ModuleInfo> infos;
         for (const auto& [name, path] : units) {
             if (auto text = readFile(path)) {
                 auto syms = imports::exportedSymbols(*text, name);
                 all.insert(all.end(), syms.begin(), syms.end());
+                infos[name] = imports::moduleInfo(*text, name);
             }
         }
-        return [this, seq, all = std::move(all)]() mutable {
-            if (seq == moduleScanSeq_) moduleSymbols_ = std::move(all);
+        return [this, seq, all = std::move(all), infos = std::move(infos)]() mutable {
+            if (seq != moduleScanSeq_) return;
+            moduleSymbols_ = std::move(all);
+            moduleInfos_ = std::move(infos);
+            ++moduleInfoStamp_;
         };
     });
 }
@@ -168,6 +173,19 @@ void App::quickFix() {
     if (auto it = diags_.find(d.path); it != diags_.end())
         for (const auto& g : it->second)
             if (g.line <= d.cursor.line && d.cursor.line <= g.endLine) here.push_back(g);
+    if (auto it = unusedIncludes_.find(d.path); it != unusedIncludes_.end())   // Alt+Enter on a greyed include removes it
+        for (const auto& g : it->second) if (g.line == d.cursor.line) here.push_back(g);
+    if (here.empty() && unusedLines(d).contains(d.cursor.line)) {   // a greyed import
+        const int line = d.cursor.line;
+        d.buf.breakGroup();
+        if (line + 1 < d.buf.lineCount()) d.buf.replace({line, 0}, {line + 1, 0}, "", {d.cursor, d.anchor});
+        else d.buf.replace({line, 0}, d.buf.end(), "", {d.cursor, d.anchor});
+        d.buf.breakGroup();
+        d.cursor = d.anchor = d.buf.clamp({line, 0});
+        setMessage("Removed the unused import (Ctrl+Z brings it back)", false, 3);
+        dirty_ = true;
+        return;
+    }
     if (here.empty()) { setMessage("Nothing to fix on this line", false, 2); return; }
     runFixes(std::move(here));
 }
@@ -267,14 +285,34 @@ void App::collectFixes(Document& d, std::vector<LspDiag> here, std::function<voi
     });
 }
 
+std::set<int> App::unusedLines(const Document& d) {
+    std::set<int> out;
+    if (!cfgB("editor.greyUnused") || !isCppDoc(d)) return out;
+    if (auto it = unusedIncludes_.find(d.path); it != unusedIncludes_.end())
+        for (const auto& g : it->second)   // only while that line still is the include the server meant
+            if (g.line < d.buf.lineCount() && d.buf.line(g.line).find("include") != std::string::npos) out.insert(g.line);
+    UnusedLines& u = unusedImports_[&d];
+    if (u.version != d.buf.version() || u.scan != moduleInfoStamp_) {
+        u.version = d.buf.version();
+        u.scan = moduleInfoStamp_;
+        u.imports.clear();
+        const std::string text = d.buf.text();
+        // while the module index is empty (not read yet) only `import std;` can be judged
+        if (imports::usesModules(text))
+            for (int l : imports::unusedImports(text, moduleInfos_)) u.imports.insert(l);
+    }
+    out.insert(u.imports.begin(), u.imports.end());
+    return out;
+}
+
 void App::organizeImports() {
     if (docs_.empty()) return;
     Document& d = doc();
     if (!isCppDoc(d)) return;
-    std::vector<int> unused;
-    if (auto it = diags_.find(d.path); it != diags_.end())
+    std::vector<int> unused;   // includes the server reports; unused imports are only greyed (the guess is not safe enough to delete)
+    if (auto it = unusedIncludes_.find(d.path); it != unusedIncludes_.end())
         for (const auto& g : it->second)
-            if (g.code == "unused-includes" || g.message.find("is not used directly") != std::string::npos) unused.push_back(g.line);
+            if (g.line < d.buf.lineCount() && d.buf.line(g.line).find("include") != std::string::npos) unused.push_back(g.line);
     const std::string before = d.buf.text();
     std::string after = imports::organize(before, unused);
     if (after == before) { setMessage("Includes and imports are already in order", false, 2); return; }

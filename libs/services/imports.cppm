@@ -17,6 +17,19 @@ struct Symbol {
 // classes are not listed: they come with their class.
 std::vector<Symbol> exportedSymbols(std::string_view source, const std::string& module);
 
+// What a module offers, as far as its text tells: used to decide whether an `import` of it is needed anywhere.
+struct ModuleInfo {
+    std::vector<std::string> names;       // exported names
+    std::vector<std::string> reexports;   // `export import x;` (":part" completed to the full name)
+    bool opaque = false;                  // exports things that are used without being named (operators, specializations,
+                                          // using-directives) or nothing recognisable: never call an import of it unused
+};
+ModuleInfo moduleInfo(std::string_view source, const std::string& name);
+
+// 0-based lines of `import` statements that nothing in `source` uses. Only imports of modules that are in `known` (or `std`)
+// can be reported; anything uncertain counts as used.
+std::vector<int> unusedImports(std::string_view source, const std::map<std::string, ModuleInfo>& known);
+
 struct Insertion {
     int line = 0;            // insert before this line
     std::string text;        // one or more complete lines, ending in '\n'

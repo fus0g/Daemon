@@ -406,7 +406,8 @@ void App::drawEditor(Document& d) {
         }
     }
 
-    // Text.
+    // Text. (Unused includes / imports are greyed.)
+    const std::set<int> unused = unusedLines(d);
     for (int ln = first; ln <= last; ++ln) {
         const float y = e.y + static_cast<float>(ln) * line - sy;
         const std::string& str = d.buf.line(ln);
@@ -438,7 +439,7 @@ void App::drawEditor(Document& d) {
             }
             if (cp != ' ' && x + cell > L_.textX) {
                 if (cp < 0x20 || cp == 0x7f) cp = 0xFFFD;
-                dl_.glyph(font_.glyph(cp), x, baseline, theme::syntax(toks_[start]));
+                dl_.glyph(font_.glyph(cp), x, baseline, unused.contains(ln) ? theme::lineNum.mix(theme::dim, 0.25f) : theme::syntax(toks_[start]));
             }
             x += cell;
             ++dcol;
@@ -681,6 +682,9 @@ void App::drawStatus() {
     const float lx = L_.island.x + 8 * s, maxX = x - 12 * s;
     if (!message_.empty()) {
         uiLabel(lx, r.y, r.h, message_, messageError_ ? Color::rgb(0xe6a23c) : theme::text, maxX);
+    } else if (unusedLines(d).contains(d.cursor.line)) {
+        const bool inc = d.buf.line(d.cursor.line).find("include") != std::string::npos;
+        uiLabel(lx, r.y, r.h, std::string(inc ? "Unused include" : "Nothing from this import is used here") + "   -   Alt+Enter: remove", theme::dim, maxX);
     } else if (const LspDiag* dg = diagOnLine(d, d.cursor.line)) {
         std::string m = dg->message;
         if (auto nl = m.find('\n'); nl != std::string::npos) m.resize(nl);

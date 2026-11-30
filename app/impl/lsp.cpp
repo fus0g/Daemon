@@ -99,8 +99,11 @@ void App::startLsp() {
     std::string root = cmakeOpen_ ? cmakeRoot_.string() : (explorer_.isOpen() ? explorer_.rootPath().string() : fs::current_path().string());
     lsp_ = std::make_unique<LspClient>();
     lsp_->onDiagnostics = [this](const std::string& path, std::vector<LspDiag> d) {
-        // clangd's "unused include" hints are noise next to real errors (CLion greys them out instead).
-        std::erase_if(d, [](const LspDiag& x) { return x.code == "unused-includes" || x.message.starts_with("Included header "); });
+        // Unused includes are not problems to list: the lines are drawn greyed instead.
+        std::vector<LspDiag> unused;
+        for (const auto& x : d) if (x.code == "unused-includes") unused.push_back(x);
+        std::erase_if(d, [](const LspDiag& x) { return x.code == "unused-includes"; });
+        if (unused.empty()) unusedIncludes_.erase(path); else unusedIncludes_[path] = std::move(unused);
         if (bgClosed_.contains(path)) return;   // clangd's empty publish after we closed a background file
         if (bgPending_.erase(path)) bgSettled_.push_back(path);
         if (d.empty()) diags_.erase(path); else diags_[path] = std::move(d);
@@ -190,6 +193,7 @@ void App::stopLsp() {
     lsp_.reset();
     compReq_ = -1;
     diags_.clear();
+    unusedIncludes_.clear();
     bgQueue_.clear(); bgOpen_.clear(); bgSources_.clear(); bgScanned_ = false;
     healTries_ = 0; nextHeal_ = {};
     closeCompletion();
