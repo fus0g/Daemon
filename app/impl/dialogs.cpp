@@ -188,34 +188,7 @@ void App::createProjectFromDialog() {
 }
 
 bool App::editText(TextBox& t, const KeyEvent& k) {
-    t.cur = std::min(t.cur, t.text.size());
-    if (k.ctrl && k.key == Key::Char) {
-        if (k.ch == 'v') {
-            std::string c = win_.clipboard();
-            std::erase(c, '\r');
-            if (auto nl = c.find('\n'); nl != std::string::npos) c.resize(nl);
-            t.text.insert(t.cur, c);
-            t.cur += c.size();
-            return true;
-        }
-        if (k.ch == 'a') { t.cur = t.text.size(); return true; }
-        return false;
-    }
-    switch (k.key) {
-        case Key::Left: if (t.cur > 0) t.cur = utf8Prev(t.text, t.cur); return true;
-        case Key::Right: if (t.cur < t.text.size()) t.cur = utf8Next(t.text, t.cur); return true;
-        case Key::Home: t.cur = 0; return true;
-        case Key::End: t.cur = t.text.size(); return true;
-        case Key::Backspace:
-            if (t.cur > 0) { auto p = utf8Prev(t.text, t.cur); t.text.erase(p, t.cur - p); t.cur = p; }
-            return true;
-        case Key::Delete:
-            if (t.cur < t.text.size()) { auto n = utf8Next(t.text, t.cur); t.text.erase(t.cur, n - t.cur); }
-            return true;
-        default:
-            if (!k.text.empty() && !k.alt) { t.text.insert(t.cur, k.text); t.cur += k.text.size(); return true; }
-            return false;
-    }
+    return t.key(k, [this] { return win_.clipboard(); }, [this](const std::string& c) { win_.setClipboard(c); });
 }
 
 std::size_t App::caretFromX(const std::string& t, float relX) {
@@ -329,7 +302,7 @@ void App::dlgClick(Button b, float x, float y) {
     if (id == kDlgName || id == kDlgLoc) {
         d.focus = id == kDlgName ? 0 : 1;
         TextBox& t = d.focus == 0 ? d.name : d.location;
-        t.cur = caretFromX(t.text, x - (hitRect(id).x + 10 * S()));
+        fieldPress(t, hitRect(id).x + 10 * S());
         return;
     }
     if (id == kDlgBrowseBtn) { browseOpen(true); return; }
@@ -341,7 +314,7 @@ void App::dlgClick(Button b, float x, float y) {
         if (static_cast<std::size_t>(id - kDlgBm) < dlgPlaces_.size()) browseGo(dlgPlaces_[static_cast<std::size_t>(id - kDlgBm)]);
         return;
     }
-    if (id == kDlgPath) { d.pathFocus = true; d.path.cur = caretFromX(d.path.text, x - (hitRect(id).x + 10 * S())); return; }
+    if (id == kDlgPath) { d.pathFocus = true; fieldPress(d.path, hitRect(id).x + 10 * S()); return; }
     if (id == kDlgUp) { browseGo(fs::path(d.dir).parent_path().string()); return; }
     if (id == kDlgHidden) { d.showHidden = !d.showHidden; browseRefresh(); return; }
     if (id == kDlgOk) { browseConfirm(); return; }
@@ -393,6 +366,7 @@ void App::dlgField(const Rect& r, const TextBox& t, bool focused, int id, std::s
     const std::size_t cur = std::min(t.cur, t.text.size());
     while (start < cur && uiW(std::string_view(t.text).substr(start, cur - start)) > maxX - x0 - 4 * s) start = utf8Next(t.text, start);
     const std::string_view shown = std::string_view(t.text).substr(start);
+    if (focused) drawFieldSelection(t, start, x0, maxX, r.y + 7 * s, r.h - 14 * s);
     if (t.text.empty()) uiLabel(x0, r.y, r.h, placeholder, theme::lineNum, maxX);
     else uiLabel(x0, r.y, r.h, shown, theme::text, maxX);
     if (focused && caretOn_) {

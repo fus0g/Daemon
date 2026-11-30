@@ -4,6 +4,7 @@ export module daemon.app;
 import std;
 import daemon.base.util;
 import daemon.ui.input;
+import daemon.ui.lineedit;
 import daemon.text.buffer;
 import daemon.text.syntax;
 import daemon.ui.font;
@@ -64,10 +65,8 @@ private:
     // ============================================================ state
 
     enum class PromptKind { None, Find, Replace, Goto, Open, OpenFolder, SaveAs, NewFile, NewFolder, Rename, Delete, RunArgs, DbgWatch, DbgSetValue, DbgBpEdit, DbgFuncBp };
-    struct Field {
-        std::string label, text;
-        std::size_t cur = 0;
-        bool fresh = false;  // prefilled: the first edit replaces it
+    struct Field : LineEdit {
+        std::string label;
     };
     struct Prompt {
         PromptKind kind = PromptKind::None;
@@ -1144,7 +1143,17 @@ private:
 
     // ============================================================ git panel (bottom panel, "Git" tab)
 
-    struct TextBox { std::string text; std::size_t cur = 0; };
+    using TextBox = LineEdit;
+    // ---- mouse selection in input boxes (app/impl/ui_helpers.cpp)
+    LineEdit* dragField_ = nullptr;           // the box being selected in with the mouse
+    float dragTextX_ = 0;                     // where its text starts
+    const LineEdit* lastFieldPress_ = nullptr;
+    Clock::time_point lastFieldPressAt_{};
+    void fieldPress(LineEdit& t, float textX);   // click: caret; Shift+click: extend; double click: word
+    void drawFieldSelection(const LineEdit& t, std::size_t start, float x0, float maxX, float y, float h);
+    bool fieldHasSelection() const;
+    Rect sideInput_;                          // the text box of the sidebar card
+    std::vector<std::pair<Rect, int>> promptInputs_;   // the boxes of the bottom prompt bar (rect, field index)
     struct GitHit { Rect r; int kind = 0, sec = 0, idx = 0; };   // kinds: 1 field, 2 commit, 3 stage all, 4 unstage all, 10 open, 11 stage, 12 unstage, 13 discard
     std::vector<GitHit> gitHits_;
     GitHit gitHover_;

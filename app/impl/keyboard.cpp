@@ -53,10 +53,12 @@ bool App::runKey(const KeyEvent& k) {
 
 void App::onKey(const KeyEvent& k) {
     resetCaret();
+    dragField_ = nullptr;
+    lastFieldPress_ = nullptr;
     if (!(k.ctrl && k.key == Key::Char && k.ch == 'q')) quitArmed_ = false;
     if (!(k.ctrl && k.key == Key::Char && k.ch == 'w')) closeArmed_ = -1;
     if (dlg_.kind != DlgKind::None) { dlgKey(k); dirty_ = true; return; }
-    if (k.ctrl && !k.shift && !k.alt && k.key == Key::Char && k.ch == 'c' && copyOverlay()) { dirty_ = true; return; }
+    if (k.ctrl && !k.shift && !k.alt && k.key == Key::Char && k.ch == 'c' && !fieldHasSelection() && copyOverlay()) { dirty_ = true; return; }
     if (gitMsgFocus_ && gitView() && gitMsgKey(k)) { dirty_ = true; return; }
     if (sFocus_ >= 0 && searchView() && searchKey(k)) { dirty_ = true; return; }
     if (termFocus_ && panelOpen_ && panelTab_ == 3 && termKey(k)) { dirty_ = true; return; }

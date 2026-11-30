@@ -61,6 +61,7 @@ target_sources(daemon_ui
     icons.cppm
     image.cppm
     input.cppm
+    lineedit.cppm
     vulkan.cppm
     wayland.cppm
   PRIVATE

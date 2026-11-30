@@ -645,20 +645,19 @@ bool App::dbgConKey(const KeyEvent& k) {
     if (k.key == Key::Up) {
         if (dbgHist_.empty()) return true;
         dbgHistAt_ = dbgHistAt_ < 0 ? static_cast<int>(dbgHist_.size()) - 1 : std::max(0, dbgHistAt_ - 1);
-        dbgIn_.text = dbgHist_[static_cast<std::size_t>(dbgHistAt_)]; dbgIn_.cur = dbgIn_.text.size();
+        dbgIn_.set(dbgHist_[static_cast<std::size_t>(dbgHistAt_)]);
         return true;
     }
     if (k.key == Key::Down) {
         if (dbgHistAt_ < 0) return true;
         ++dbgHistAt_;
         if (dbgHistAt_ >= static_cast<int>(dbgHist_.size())) { dbgHistAt_ = -1; dbgIn_ = {}; }
-        else { dbgIn_.text = dbgHist_[static_cast<std::size_t>(dbgHistAt_)]; dbgIn_.cur = dbgIn_.text.size(); }
+        else { dbgIn_.set(dbgHist_[static_cast<std::size_t>(dbgHistAt_)]); }
         return true;
     }
     if (k.ctrl && k.key == Key::Char && k.ch == 'l') { dbgCon_.clear(); return true; }
-    if (k.ctrl && k.key != Key::Char) return false;
     if (k.key >= Key::F1) return false;
-    if (k.ctrl && k.key == Key::Char && k.ch != 'v' && k.ch != 'a') return false;
+    if (k.ctrl && !LineEdit::wants(k)) return false;
     return editText(dbgIn_, k);
 }
 
@@ -724,6 +723,7 @@ void App::drawDebugConsole(const Rect& body) {
     std::size_t start = 0;
     const std::size_t cur = std::min(dbgIn_.cur, dbgIn_.text.size());
     while (start < cur && uiW(std::string_view(dbgIn_.text).substr(start, cur - start)) > in.right() - 14 * s - tx) start = utf8Next(dbgIn_.text, start);
+    if (dbgConFocus_) drawFieldSelection(dbgIn_, start, tx, in.right() - 14 * s, in.y + 6 * s, in.h - 12 * s);
     if (dbgIn_.text.empty()) uiLabel(tx, in.y, in.h, dbg_ ? "Evaluate an expression or run a gdb command" : "Start debugging to use the console", theme::lineNum, in.right() - 14 * s);
     else uiLabel(tx, in.y, in.h, std::string_view(dbgIn_.text).substr(start), theme::text, in.right() - 14 * s);
     if (dbgConFocus_ && caretOn_ && focused_) {

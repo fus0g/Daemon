@@ -142,6 +142,7 @@ void App::onPointerMove(float lx, float ly) {
         settings::current().set("outline.heightPercent", static_cast<int>(std::lround(below / avail * 100.0f / 5.0f) * 5));
         dirty_ = true;
     }
+    if (dragField_) { dragField_->place(caretFromX(dragField_->text, mx_ - dragTextX_), true); resetCaret(); dirty_ = true; }
     outlineMoved();
     if (prompt_.kind == PromptKind::Delete && L_.side.contains(mx_, my_)) dirty_ = true;   // button hover
     int hr = -1;
@@ -402,6 +403,7 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
         if (tabDrag_.doc && tabDrag_.active) performDrop();
         tabDrag_ = {};
         splitDragNode_ = nullptr;
+        dragField_ = nullptr;
         if (outlineSplitDrag_) { outlineSplitDrag_ = false; settings::save(settings::current()); }
         dragging_ = scrollbarDrag_ = splitDrag_ = panelDrag_ = miniDrag_ = nbDragging_ = false;   // (the button is up: no drag of any kind goes on)
         return;
@@ -416,6 +418,7 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
             if (b == Button::Left && L_.sideList.contains(mx_, my_)) gitPanelClick(); else gitMsgFocus_ = false;
             return;
         }
+        if (sidePrompt() && prompt_.kind != PromptKind::Delete && b == Button::Left && sideInput_.contains(mx_, my_)) { fieldPress(prompt_.fields[0], sideInput_.x + 8 * S()); return; }
         if (prompt_.kind == PromptKind::Delete && b == Button::Left) {   // the delete question's buttons
             if (delYes_.contains(mx_, my_)) { finishFileOp(""); dirty_ = true; return; }
             if (delNo_.contains(mx_, my_)) { closePrompt(); dirty_ = true; return; }
@@ -451,6 +454,9 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
         return;
     }
 
+    if (prompt_.kind != PromptKind::None && !sidePrompt() && b == Button::Left)   // click into the find / replace / go-to boxes
+        for (const auto& [r, i] : promptInputs_)
+            if (r.contains(mx_, my_) && i < static_cast<int>(prompt_.fields.size())) { prompt_.active = i; fieldPress(prompt_.fields[static_cast<std::size_t>(i)], r.x + 4 * S()); return; }
     if (Edge e = edgeAt(mx_, my_); e != Edge::None && b == Button::Left) { win_.startResize(e); return; }
 
     if (L_.title.contains(mx_, my_) && L_.csd) {

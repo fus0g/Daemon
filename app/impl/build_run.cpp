@@ -603,7 +603,7 @@ void App::panelClick(Button b) {
     }
     Rect body = panelBody();
     if (body.contains(mx_, my_) && panelTab_ == 3) { termClick(body); dirty_ = true; return; }
-    if (body.contains(mx_, my_) && panelTab_ == 4) { dbgConFocus_ = dbgConIn_.contains(mx_, my_) || true; dbgIn_.cur = dbgConIn_.contains(mx_, my_) ? dbgIn_.text.size() : dbgIn_.cur; dirty_ = true; return; }
+    if (body.contains(mx_, my_) && panelTab_ == 4) { dbgConFocus_ = dbgConIn_.contains(mx_, my_) || true; if (dbgConIn_.contains(mx_, my_)) fieldPress(dbgIn_, dbgConIn_.x + 36 * S()); dirty_ = true; return; }
     if (body.contains(mx_, my_)) {
         runFocus_ = panelTab_ == 1 && runProc_;   // clicking the Run output gives the program the keyboard
         // Press starts a text selection; releasing without dragging counts as a click on the row.

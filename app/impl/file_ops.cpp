@@ -74,8 +74,8 @@ void App::drawSidePrompt() {
     while (startByte < f.cur && uiW(std::string_view(f.text).substr(startByte, f.cur - startByte)) > maxX - x - 4 * s)
         startByte = utf8Next(f.text, startByte);
     const std::string_view shown = std::string_view(f.text).substr(startByte);
-    if (f.fresh)   // prefilled name: selected until the first edit
-        fill(x - 2 * s, in.y + 3 * s, std::min(uiW(shown), maxX - x) + 4 * s, in.h - 6 * s, theme::selection, 3 * s);
+    sideInput_ = in;
+    drawFieldSelection(f, startByte, x, maxX, in.y + 3 * s, in.h - 6 * s);
     uiLabel(x, in.y, in.h, shown, theme::text, maxX);
     if (caretOn_ && focused_) {
         const float cx = x + uiW(std::string_view(f.text).substr(startByte, f.cur - startByte));
@@ -129,9 +129,12 @@ void App::openFileOp(PromptKind kind, const fs::path& target, std::string label,
     p.kind = kind;
     Field f;
     f.label = std::move(label);
-    f.text = std::move(text);
-    f.cur = f.text.size();
-    f.fresh = fresh && !f.text.empty();
+    f.set(std::move(text));
+    if (fresh && !f.text.empty()) {   // the proposed name is selected - without its extension, which is usually kept
+        const auto dot = f.text.rfind('.');
+        std::error_code ec;
+        f.select(0, dot != std::string::npos && dot > 0 && !fs::is_directory(target, ec) ? dot : f.text.size());
+    }
     p.fields.push_back(std::move(f));
     prompt_ = std::move(p);
     fileOpPath_ = target;

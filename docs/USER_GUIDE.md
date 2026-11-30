@@ -153,6 +153,11 @@ Environment variables still win over the file where they existed before: `IDE_CL
 `DAEMON_NB_FLAGS`, `DAEMON_NO_REMOTE_IMAGES`, and `--font-size` on the command line. Zooming with Ctrl+= / Ctrl+- changes
 `editor.fontSize`.
 
+## Text boxes
+Every input box (dialogs, rename and new file cards, find / replace, search, commit message, debug console, settings) edits the
+same way: Shift+arrows/Home/End select, Ctrl+arrows jump by words, Ctrl+A all, Ctrl+C/X/V clipboard, Ctrl+Backspace/Delete a word,
+Ctrl+Z/Y undo/redo; click, Shift+click, drag and double-click with the mouse.
+
 ## Look: translucent chrome and blur
 
 Daemon draws the window chrome (title bar, status bar, gaps between panels) translucent and asks the compositor to blur

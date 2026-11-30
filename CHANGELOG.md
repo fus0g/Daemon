@@ -5,6 +5,11 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-11-30
+
+### Fixed
+- Text boxes (new project, new file / folder, rename, find / replace, go to line, open / save as, project search, commit message, debug console, settings) could not select text. They now share one line editor: Shift+arrows / Home / End select, Ctrl+arrows move by words, Ctrl+A, Ctrl+C / X / V (also Ctrl+Insert, Shift+Insert, Shift+Delete), Ctrl+Backspace / Delete remove words, Ctrl+Z / Y undo and redo, typing replaces the selection. With the mouse: click to place the caret, Shift+click or drag to select, double-click for a word. Rename preselects the name without its extension.
+
 ## [0.16.0] - 2026-11-30
 
 ### Added
@@ -201,7 +206,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.16.0...HEAD
+[Unreleased]: https://example.invalid/compare/v0.16.1...HEAD
+[0.16.1]: https://example.invalid/compare/v0.16.0...v0.16.1
 [0.16.0]: https://example.invalid/compare/v0.15.1...v0.16.0
 [0.15.1]: https://example.invalid/compare/v0.15.0...v0.15.1
 [0.15.0]: https://example.invalid/compare/v0.14.0...v0.15.0

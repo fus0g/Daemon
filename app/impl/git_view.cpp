@@ -258,8 +258,8 @@ void App::gitCommit() {
 bool App::gitMsgKey(const KeyEvent& k) {
     if (k.key == Key::Escape) { gitMsgFocus_ = false; return true; }
     if (k.key == Key::Enter) { gitCommit(); return true; }
-    if (k.ctrl && k.key != Key::Char) return false;
     if (k.key >= Key::F1) return false;
+    if (k.ctrl && !LineEdit::wants(k)) return false;
     return editText(gitMsg_, k);
 }
 
@@ -286,7 +286,7 @@ void App::gitPanelClick() {
         return nullptr;
     };
     switch (hit->kind) {
-        case 1: gitMsgFocus_ = true; gitMsg_.cur = caretFromX(gitMsg_.text, mx_ - (hit->r.x + 10 * S())); break;
+        case 1: gitMsgFocus_ = true; fieldPress(gitMsg_, hit->r.x + 10 * S()); break;
         case 2: gitCommit(); break;
         case 20: case 21: case 22: gitSub_ = hit->kind - 20; gitScroll_ = 0; gitMsgFocus_ = false; break;
         case 30: gitAction([](const fs::path& r) { return git::fetch(r); }, "Fetched"); gitInvalidateLists(); break;
@@ -420,6 +420,7 @@ void App::drawGitChanges(const Rect& body) {
     const std::size_t cur = std::min(gitMsg_.cur, gitMsg_.text.size());
     std::size_t start = 0;
     while (start < cur && uiW(std::string_view(gitMsg_.text).substr(start, cur - start)) > fmax - fx0 - 4 * s) start = utf8Next(gitMsg_.text, start);
+    if (gitMsgFocus_) drawFieldSelection(gitMsg_, start, fx0, fmax, field.y + 7 * s, field.h - 14 * s);
     if (gitMsg_.text.empty()) uiLabel(fx0, field.y, field.h, gitBranch_.empty() || body.w < 520 * s ? "Commit message" : "Commit message  (Enter to commit to " + gitBranch_ + ")", theme::lineNum, fmax);
     else uiLabel(fx0, field.y, field.h, std::string_view(gitMsg_.text).substr(start), theme::text, fmax);
     if (gitMsgFocus_ && caretOn_ && focused_) {

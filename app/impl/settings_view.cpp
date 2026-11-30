@@ -168,7 +168,7 @@ void App::settingsClick(int id, float x) {
     if (id != kSetRow + d.setFocus * 4 && d.setFocus >= 0) settingsCommitEdit();   // clicking elsewhere finishes a text edit
     if (id == kSetClose) { dlgClose(); return; }
     if (id == kSetOpenFile) { settingsOpenFile(); return; }
-    if (id == kSetSearch) { d.setFocus = -2; d.setSearch.cur = caretFromX(d.setSearch.text, x - (hitRect(id).x + 10 * S())); return; }
+    if (id == kSetSearch) { d.setFocus = -2; fieldPress(d.setSearch, hitRect(id).x + 10 * S()); return; }
     if ((id >= kDlgSetupCopy && id <= kDlgSetupRecheck) || (id >= kDlgSetupDl && id < kDlgSetupDl + 20)) { setupClick(id); return; }
     if (id >= kSetSection && id < kSetSection + 20) { d.setSection = id - kSetSection; d.setScroll = 0; if (settings::sections()[static_cast<std::size_t>(d.setSection)] == "Tools") toolsCheck(false); d.setSearch = {}; if (d.setFocus == -2) d.setFocus = -1; return; }
     if (id < kSetRow) return;
@@ -187,9 +187,9 @@ void App::settingsClick(int id, float x) {
             break;
         }
         case settings::Type::Text:
+            if (d.setFocus != idx) d.setEdit.set(cur.s(def.key));
             d.setFocus = idx;
-            d.setEdit.text = cur.s(def.key);
-            d.setEdit.cur = caretFromX(d.setEdit.text, x - (hitRect(id).x + 10 * S()));
+            fieldPress(d.setEdit, hitRect(id).x + 10 * S());
             break;
         case settings::Type::Choice: {
             const auto it = std::ranges::find(def.choices, cur.s(def.key));
@@ -311,7 +311,7 @@ void App::drawSettings(const Rect& r) {
                 const Rect fr{cxr - fw, ry + (rowH - std::round(34 * s)) / 2, fw, std::round(34 * s)};
                 const bool editing = d.setFocus == static_cast<int>(i);
                 if (whole) {
-                    const TextBox shownText = editing ? d.setEdit : TextBox{cur.s(def.key), 0};
+                    const TextBox shownText = editing ? d.setEdit : TextBox{cur.s(def.key)};
                     dlgField(fr, shownText, editing, base, "default");
                 }
                 cxr = fr.x;

@@ -559,6 +559,7 @@ void App::drawPrompt() {
     const float s = S(), hair = std::max(1.0f, std::round(s * 0.5f));
     fill(p, theme::promptBg);
     fill(p.x, p.y, p.w, hair, theme::border);
+    promptInputs_.clear();
     for (std::size_t i = 0; i < prompt_.fields.size(); ++i) {
         const Field& f = prompt_.fields[i];
         const float rowY = p.y + static_cast<float>(i) * L_.rowH;
@@ -580,8 +581,8 @@ void App::drawPrompt() {
         while (startByte < f.cur && uiW(std::string_view(f.text).substr(startByte, f.cur - startByte)) > maxX - x - 8 * s)
             startByte = utf8Next(f.text, startByte);
         const std::string_view shown = std::string_view(f.text).substr(startByte);
-        if (f.fresh && active)
-            fill(x - 3 * s, rowY + 5 * s, std::min(uiW(shown), maxX - x) + 6 * s, L_.rowH - 10 * s, theme::selection, 4 * s);
+        promptInputs_.emplace_back(Rect{x - 4 * s, rowY, maxX - x + 4 * s, L_.rowH}, static_cast<int>(i));
+        if (active) drawFieldSelection(f, startByte, x, maxX, rowY + 5 * s, L_.rowH - 10 * s);
         uiLabel(x, rowY, L_.rowH, shown, theme::text, maxX);
         if (active && caretOn_ && focused_) {
             const float cx = x + uiW(std::string_view(f.text).substr(startByte, f.cur - startByte));

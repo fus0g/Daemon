@@ -46,8 +46,8 @@ void App::openSearch(bool replace) {
         if (t.find('\n') == std::string::npos && !t.empty() && t != sQuery_.text) { sQuery_ = {t, t.size()}; sPending_ = true; sRunAt_ = Clock::now(); }
     }
     sFocus_ = replace ? 1 : 0;
-    sQuery_.cur = sQuery_.text.size();
-    if (replace) sReplace_.cur = sReplace_.text.size();
+    sQuery_.selectAll();   // typing starts a new search; arrows keep editing the old one
+    if (replace) sReplace_.place(sReplace_.text.size());
     dirty_ = true;
 }
 
@@ -168,9 +168,8 @@ bool App::searchKey(const KeyEvent& k) {
         if (k.ch == 'w') { sWord_ = !sWord_; startSearch(); return true; }
         if (k.ch == 'r') { sRegex_ = !sRegex_; startSearch(); return true; }
     }
-    if (k.ctrl && k.key != Key::Char) return false;
     if (k.key >= Key::F1) return false;
-    if (k.ctrl && k.key == Key::Char && k.ch != 'v' && k.ch != 'a') return false;   // IDE shortcuts keep working
+    if (k.ctrl && !LineEdit::wants(k)) return false;   // IDE shortcuts keep working
     if (sFocus_ < 0 || sFocus_ > 3) return false;
     TextBox& t = *boxes[sFocus_];
     const std::string before = t.text;
@@ -188,7 +187,7 @@ void App::searchClick(Button b) {
             case 1: case 2: case 3: case 4: {
                 sFocus_ = it->kind - 1;
                 TextBox& t = sFocus_ == 0 ? sQuery_ : sFocus_ == 1 ? sReplace_ : sFocus_ == 2 ? sInclude_ : sExclude_;
-                t.cur = caretFromX(t.text, mx_ - (it->r.x + 10 * S()));   // approximate: ignores horizontal scroll of long text
+                fieldPress(t, it->r.x + 10 * S());   // approximate for long, scrolled text
                 break;
             }
             case 5: sCase_ = !sCase_; startSearch(); sFocus_ = 0; break;
@@ -235,6 +234,7 @@ void App::searchField(const Rect& r, TextBox& t, bool focused, int kind, std::st
     std::size_t start = 0;
     const std::size_t cur = std::min(t.cur, t.text.size());
     while (start < cur && uiW(std::string_view(t.text).substr(start, cur - start)) > maxX - x0 - 4 * s) start = utf8Next(t.text, start);
+    if (focused) drawFieldSelection(t, start, x0, maxX, r.y + 6 * s, r.h - 12 * s);
     if (t.text.empty()) uiLabel(x0, r.y, r.h, placeholder, theme::lineNum, maxX);
     else uiLabel(x0, r.y, r.h, std::string_view(t.text).substr(start), theme::text, maxX);
     if (focused && caretOn_ && focused_) {

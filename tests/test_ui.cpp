@@ -3,6 +3,8 @@
 #include <cstdlib>
 #include <poll.h>
 import std;
+import daemon.ui.lineedit;
+import daemon.ui.input;
 import daemon.base.util;
 import daemon.text.buffer;
 import daemon.text.syntax;
@@ -52,6 +54,60 @@ static void testIcons() {
     }
 }
 
+static void testLineEdit() {
+    LineEdit t;
+    std::string clip;
+    auto press = [&](Key key, char32_t ch = 0, bool ctrl = false, bool shift = false, std::string text = {}) {
+        KeyEvent e;
+        e.key = key; e.ch = ch; e.ctrl = ctrl; e.shift = shift; e.text = std::move(text);
+        return t.key(e, [&] { return clip; }, [&](const std::string& c) { clip = c; });
+    };
+    auto type = [&](std::string s) { for (char c : s) press(Key::Char, static_cast<char32_t>(c), false, false, std::string(1, c)); };
+    auto ctrl = [&](char c, bool shift = false) { return press(Key::Char, static_cast<char32_t>(c), true, shift); };
+
+    type("my-project name");
+    CHECK(t.text == "my-project name" && t.cur == 15 && !t.hasSelection());
+    press(Key::Left, 0, false, true);
+    press(Key::Left, 0, false, true);
+    CHECK(t.selected() == "me");
+    press(Key::Home, 0, false, true);
+    CHECK(t.selected() == "my-project name");
+    press(Key::Left);                                  // collapses to the start of the selection
+    CHECK(!t.hasSelection() && t.cur == 0);
+    press(Key::Right, 0, true, false);
+    CHECK(t.cur == 2);                                  // word right stops at punctuation
+    press(Key::End);
+    press(Key::Left, 0, true, true);
+    CHECK(t.selected() == "name");
+    type("x");
+    CHECK(t.text == "my-project x");                  // typing replaces the selection
+    press(Key::Backspace, 0, true);
+    CHECK(t.text == "my-project ");
+    CHECK(ctrl('a') && t.selected() == "my-project ");
+    CHECK(ctrl('c') && clip == "my-project ");
+    CHECK(ctrl('x') && t.text.empty());
+    CHECK(ctrl('v') && ctrl('v') && t.text == "my-project my-project ");
+    CHECK(ctrl('z') && t.text == "my-project ");
+    CHECK(ctrl('y') && t.text == "my-project my-project ");
+    CHECK(ctrl('z') && ctrl('z') && t.text.empty());
+    CHECK(!ctrl('c'));                                  // nothing selected: not consumed
+    CHECK(!ctrl('s') && !LineEdit::wants({Key::Enter}));
+    t.set("héllo wörld");
+    press(Key::Home);
+    press(Key::Right, 0, false, true);
+    press(Key::Right, 0, false, true);
+    CHECK(t.selected() == "hé");                       // whole UTF-8 characters
+    press(Key::Delete);
+    CHECK(t.text == "llo wörld");
+    t.selectWordAt(6);
+    CHECK(t.selected() == "wörld");
+    clip = "two\nlines";
+    CHECK(ctrl('v') && t.text == "llo two");          // only the first line is pasted
+    type("ab");
+    CHECK(ctrl('z') && t.text == "llo two");           // a typed run undoes as one step
+}
+
 void runUiTests() {
+    testLineEdit();
     testIcons();
 }

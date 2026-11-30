@@ -34,12 +34,11 @@ void App::openPrompt(PromptKind kind) {
     Prompt p;
     p.kind = kind;
     Document& d = doc();
-    auto field = [](std::string label, std::string text = {}, bool fresh = false) {
+    auto field = [](std::string label, std::string text = {}, bool preselect = false) {
         Field f;
         f.label = std::move(label);
-        f.text = std::move(text);
-        f.cur = f.text.size();
-        f.fresh = fresh && !f.text.empty();
+        f.set(std::move(text));
+        if (preselect) f.selectAll();   // typing replaces the proposed text
         return f;
     };
     switch (kind) {
@@ -91,21 +90,16 @@ void App::promptChanged() {
 void App::promptKey(const KeyEvent& k) {
     Field& f = prompt_.fields[static_cast<std::size_t>(prompt_.active)];
     Document& d = doc();
-    auto edit = [&](auto&& fn) {
-        if (f.fresh) { f.text.clear(); f.cur = 0; f.fresh = false; }
-        fn();
-        promptChanged();
+    auto edit = [&] {
+        const std::string before = f.text;
+        const bool used = editText(f, k);
+        if (f.text != before) promptChanged();
+        return used;
     };
 
     if (k.ctrl && k.key == Key::Char) {
+        if (LineEdit::wants(k)) { edit(); return; }   // select all, copy, cut, paste, undo
         switch (k.ch) {
-            case 'v': {
-                std::string t = win_.clipboard();
-                std::erase(t, '\r');
-                if (auto nl = t.find('\n'); nl != std::string::npos) t.resize(nl);
-                edit([&] { f.text.insert(f.cur, t); f.cur += t.size(); });
-                break;
-            }
             case 'f': case 'h': case 'g': case 'o': case 's': case 'b': case 'e':
                 closePrompt();
                 editorKey(k);
@@ -135,29 +129,13 @@ void App::promptKey(const KeyEvent& k) {
                 completePath(f);
             }
             return;
-        case Key::Left: f.fresh = false; if (f.cur > 0) f.cur = utf8Prev(f.text, f.cur); return;
-        case Key::Right: f.fresh = false; if (f.cur < f.text.size()) f.cur = utf8Next(f.text, f.cur); return;
-        case Key::Home: f.fresh = false; f.cur = 0; return;
-        case Key::End: f.fresh = false; f.cur = f.text.size(); return;
         case Key::Up:
             if (inFindMode() && !findText_.empty()) { d.find(findText_, false, matchCase_); scrollToCursor_ = true; }
             return;
         case Key::Down:
             if (inFindMode() && !findText_.empty()) { d.find(findText_, true, matchCase_); scrollToCursor_ = true; }
             return;
-        case Key::Backspace:
-            edit([&] {
-                if (f.cur > 0) { auto p = utf8Prev(f.text, f.cur); f.text.erase(p, f.cur - p); f.cur = p; }
-            });
-            return;
-        case Key::Delete:
-            edit([&] {
-                if (f.cur < f.text.size()) { auto n = utf8Next(f.text, f.cur); f.text.erase(f.cur, n - f.cur); }
-            });
-            return;
-        default:
-            if (!k.text.empty()) edit([&] { f.text.insert(f.cur, k.text); f.cur += k.text.size(); });
-            return;
+        default: edit(); return;
     }
 }
 
@@ -266,8 +244,7 @@ void App::completePath(Field& f) {
     for (const auto& h : hits)
         while (!h.starts_with(common)) common.pop_back();
     std::string head = f.text.substr(0, f.text.size() - prefix.size());
-    f.text = head + common;
-    f.cur = f.text.size();
+    f.set(head + common);
     if (hits.size() > 1) {
         std::string list;
         for (std::size_t i = 0; i < hits.size() && i < 8; ++i) list += hits[i] + "   ";
