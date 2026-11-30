@@ -1023,6 +1023,22 @@ void App::hoverTick(Clock::time_point now) {
             if (hover_.pos >= a && hover_.pos <= b) addHoverText(dg.message, dg.severity);
         }
     }
+    hoverFixes_.clear();
+    if (cfgB("cpp.autoImport") && isCppDoc(d)) {   // offer the include / import under an "unknown name" error
+        std::vector<LspDiag> fixable;
+        if (auto it = diags_.find(d.path); it != diags_.end())
+            for (const auto& dg : it->second)
+                if (dg.line == hover_.pos.line && mayNeedImport(dg.message)) fixable.push_back(dg);
+        if (!fixable.empty()) {
+            const std::uint64_t fixSeq = hoverSeq_;
+            collectFixes(d, std::move(fixable), [this, fixSeq](std::vector<FixOption> options) {
+                if (fixSeq != hoverSeq_ || options.empty()) return;
+                if (options.size() > 4) options.resize(4);
+                hoverFixes_ = std::move(options);
+                dirty_ = true;
+            });
+        }
+    }
     const std::uint64_t seq = hoverSeq_;
     const Pos at = hover_.pos;
     if (isGlslDoc(d) || (d.lang && d.lang->rawStrings)) {
@@ -1085,7 +1101,10 @@ void App::drawHover() {
     const float s = S(), line = std::round(uiH() + 3 * s);
     float tw = 0;
     for (const auto& [t, sev] : hover_.lines) tw = std::max(tw, uiW(t));
-    const float w = tw + 26 * s + 24 * s, h = static_cast<float>(hover_.lines.size()) * line + 16 * s;
+    const float fixRow = std::round(line + 8 * s);
+    for (const auto& f : hoverFixes_) tw = std::max(tw, uiW(f.title) + 18 * s);
+    const float fixesH = hoverFixes_.empty() ? 0.0f : static_cast<float>(hoverFixes_.size()) * fixRow + 8 * s;
+    const float w = tw + 26 * s + 24 * s, h = static_cast<float>(hover_.lines.size()) * line + 16 * s + fixesH;
     const float W = L_.status.w, H = L_.status.bottom();
     float x = std::min(hover_.px + 12 * s, W - w - 6 * s);
     float y = hover_.py + 22 * s;
@@ -1112,6 +1131,20 @@ void App::drawHover() {
         uiLabel(x + 13 * s, ty, line, t, sev == 0 ? theme::text : diagColor(sev));
         ty += line;
         ++row;
+    }
+    hoverFixRects_.clear();
+    if (!hoverFixes_.empty()) {   // quick fixes: click to add the include / import
+        fill(x + 10 * s, ty + 3 * s, w - 20 * s, std::max(1.0f, std::round(0.8f * s)), theme::border);
+        ty += 8 * s;
+        for (const auto& f : hoverFixes_) {
+            const Rect r{x + 6 * s, ty, w - 12 * s, fixRow - 2 * s};
+            hoverFixRects_.push_back(r);
+            if (r.contains(mx_, my_)) fill(r, theme::accent.alpha(90), 6 * s);
+            const int ip = std::max(12, static_cast<int>(std::round(15 * s)));
+            Icons::glyph(dl_, font_, r.x + 7 * s, r.y + (r.h - static_cast<float>(ip)) / 2, ip, 0xF0335, Color::rgb(0xe5c07b));   // lightbulb
+            uiLabel(r.x + 7 * s + static_cast<float>(ip) + 6 * s, r.y, r.h, f.title, Color::rgb(0x9cc7ff), r.right() - 8 * s);
+            ty += fixRow;
+        }
     }
     // Copy-all button in the corner.
     const float bs = std::round(22 * s);

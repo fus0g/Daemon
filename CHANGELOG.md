@@ -5,6 +5,11 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-30
+
+### Added
+- Include / import fixes where the errors are: the hover popup over an "unknown name" error lists **Add #include <...>** / **Add import ...** buttons, the Problems tab shows an **Add include / import** button on such rows (it opens the file and applies the fix, or asks which one), and the status bar mentions Alt+Enter.
+
 ## [0.13.0] - 2026-11-30
 
 ### Added
@@ -177,7 +182,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.13.0...HEAD
+[Unreleased]: https://example.invalid/compare/v0.14.0...HEAD
+[0.14.0]: https://example.invalid/compare/v0.13.0...v0.14.0
 [0.13.0]: https://example.invalid/compare/v0.12.2...v0.13.0
 [0.12.2]: https://example.invalid/compare/v0.12.1...v0.12.2
 [0.12.1]: https://example.invalid/compare/v0.12.0...v0.12.1

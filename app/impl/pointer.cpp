@@ -194,6 +194,7 @@ void App::onPointerMove(float lx, float ly) {
         else if (my_ > body.bottom()) sc = std::min(panelMaxScroll(), sc + lh() * 0.6f);
         dirty_ = true;
     }
+    if (hover_.show && !hoverFixes_.empty() && hoverRect_.contains(mx_, my_)) dirty_ = true;   // fix button hover
     if (hsel_.dragging) {
         hoverSelUpdate();
         dirty_ = true;
@@ -355,7 +356,11 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
     if (pressed && !(panelOpen_ && L_.panel.contains(mx_, my_))) { runFocus_ = false; termFocus_ = false; dbgConFocus_ = false; psel_.active = false; gitMsgFocus_ = false; if (!(sidebar_ && L_.side.contains(mx_, my_))) sFocus_ = -1; }
     if (hover_.show && !hover_.lines.empty() && !menu_.open && hoverRect_.contains(mx_, my_)) {   // the tooltip is selectable
         if (pressed && b == Button::Left) {
-            if (hoverCopyRect_.contains(mx_, my_)) { std::string t; for (std::size_t i = 0; i < hover_.lines.size(); ++i) t += (i ? "\n" : "") + hover_.lines[i].first; win_.setClipboard(t); setMessage("Copied", false, 1.2f); }
+            bool fixed = false;
+            for (std::size_t i = 0; i < hoverFixRects_.size() && i < hoverFixes_.size(); ++i)
+                if (hoverFixRects_[i].contains(mx_, my_)) { const auto run = hoverFixes_[i].run; hideHover(); run(); fixed = true; break; }
+            if (fixed) {}
+            else if (hoverCopyRect_.contains(mx_, my_)) { std::string t; for (std::size_t i = 0; i < hover_.lines.size(); ++i) t += (i ? "\n" : "") + hover_.lines[i].first; win_.setClipboard(t); setMessage("Copied", false, 1.2f); }
             else { hsel_ = {}; hsel_.active = true; hsel_.dragging = true; hoverSelAnchor(); }
         }
         return;

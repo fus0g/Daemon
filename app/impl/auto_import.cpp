@@ -153,6 +153,13 @@ void App::applyFix(const LspFix& fix) {
     dirty_ = true;
 }
 
+bool App::mayNeedImport(const std::string& m) {
+    for (const char* k : {"undeclared identifier", "Unknown type name", "unknown type name", "No type named", "no type named", "No member named", "no member named",
+                          "No template named", "no template named", "was not declared", "is not a member", "does not name a type", "has not been declared"})
+        if (m.find(k) != std::string::npos) return true;
+    return false;
+}
+
 void App::quickFix() {
     if (docs_.empty()) return;
     Document& d = doc();
@@ -162,9 +169,44 @@ void App::quickFix() {
         for (const auto& g : it->second)
             if (g.line <= d.cursor.line && d.cursor.line <= g.endLine) here.push_back(g);
     if (here.empty()) { setMessage("Nothing to fix on this line", false, 2); return; }
+    runFixes(std::move(here));
+}
 
-    struct Option { std::string title; std::function<void()> run; };
-    auto options = std::make_shared<std::vector<Option>>();
+void App::runFixes(std::vector<LspDiag> here) {
+    if (docs_.empty()) return;
+    const Document* dp = &doc();
+    collectFixes(doc(), std::move(here), [this, dp](std::vector<FixOption> options) {
+        if (docs_.empty() || &doc() != dp) return;
+        if (options.empty()) { setMessage("No quick fix for this problem", false, 2.5f); return; }
+        if (options.size() == 1) { options.front().run(); return; }
+        std::vector<std::tuple<std::string, std::string, bool, std::function<void()>>> entries;
+        for (const auto& o : options) entries.emplace_back(o.title, "", false, o.run);
+        float x = 0, top = 0;
+        if (!anchorPoint(dp, doc().cursor, x, top)) { x = L_.textX; top = L_.editor.y; }
+        openCustomMenu(x, top + lh() + 2 * S(), entries);
+        dirty_ = true;
+    });
+}
+
+void App::fixProblem(const Problem& p) {
+    gotoProblem(p);
+    if (docs_.empty() || !isCppDoc(doc())) return;
+    Document& d = doc();
+    LspDiag g;
+    g.line = std::clamp(p.line - 1, 0, d.buf.lineCount() - 1);
+    g.endLine = g.line;
+    g.col = utf16Col(d.buf.line(g.line), std::max(0, p.col - 1));
+    g.endCol = g.col + 1;
+    g.message = p.message;
+    g.severity = 1;
+    if (auto it = diags_.find(d.path); it != diags_.end())   // the server's own copy matches its fixes better
+        for (const auto& x : it->second)
+            if (x.line == g.line && x.message == p.message) { g = x; break; }
+    runFixes({g});
+}
+
+void App::collectFixes(Document& d, std::vector<LspDiag> here, std::function<void(std::vector<FixOption>)> done) {
+    auto options = std::make_shared<std::vector<FixOption>>();
     // names a module of the project exports
     const std::string text = d.buf.text(), own = imports::moduleOf(text);
     const auto imported = imports::importsOf(text);
@@ -178,23 +220,12 @@ void App::quickFix() {
             if (s.name != name && !viaNamespace) continue;
             const std::string mod = importable(s.module, own);
             if (mod.empty() || s.module == own || std::ranges::find(imported, mod) != imported.end()) continue;
-            const std::string title = "import " + mod + "   (" + (s.ns.empty() ? s.name : s.ns + "::" + s.name) + ")";
-            if (std::ranges::any_of(*options, [&](const Option& o) { return o.title == title; })) continue;
+            const std::string title = "Add import " + mod + "   (" + (s.ns.empty() ? s.name : s.ns + "::" + s.name) + ")";
+            if (std::ranges::any_of(*options, [&](const FixOption& o) { return o.title == title; })) continue;
             options->push_back({title, [this, mod] { if (!docs_.empty()) addDependency(doc(), "", mod); }});
         }
     }
-    const Document* dp = &d;
-    auto present = [this, options, dp] {
-        if (docs_.empty() || &doc() != dp) return;
-        if (options->empty()) { setMessage("No quick fix for this problem", false, 2.5f); return; }
-        if (options->size() == 1) { options->front().run(); return; }
-        std::vector<std::tuple<std::string, std::string, bool, std::function<void()>>> entries;
-        for (const auto& o : *options) entries.emplace_back(o.title, "", false, o.run);
-        float x = 0, top = 0;
-        if (!anchorPoint(dp, doc().cursor, x, top)) { x = L_.textX; top = L_.editor.y; }
-        openCustomMenu(x, top + lh() + 2 * S(), entries);
-        dirty_ = true;
-    };
+    auto present = [options, done = std::move(done)] { done(*options); };
     auto target = lspTarget(d, d.cursor);
     if (!target) { present(); return; }
     // clangd matches its fixes to the diagnostics it published for the whole line
@@ -227,8 +258,8 @@ void App::quickFix() {
         completionTarget->c->completion(completionTarget->path, completionTarget->line, completionTarget->col, 1, [this, options, present, wanted](std::vector<LspCompletion> items) {
             for (const auto& it : items) {
                 if (it.filterText != wanted || it.include.empty()) continue;
-                const std::string header = it.include, title = "#include " + header;
-                if (std::ranges::any_of(*options, [&](const Option& o) { return o.title == title; })) continue;
+                const std::string header = it.include, title = "Add #include " + header;
+                if (std::ranges::any_of(*options, [&](const FixOption& o) { return o.title == title; })) continue;
                 options->push_back({title, [this, header] { if (!docs_.empty()) addDependency(doc(), header, ""); }});
             }
             present();

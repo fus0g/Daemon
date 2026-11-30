@@ -588,6 +588,9 @@ void App::panelClick(Button b) {
     for (std::size_t i = 0; i < panelTabRects_.size(); ++i)
         if (panelTabRects_[i].contains(mx_, my_)) { panelTab_ = static_cast<int>(i); psel_.active = false; runFocus_ = panelTab_ == 1 && runProc_; termFocus_ = panelTab_ == 3; dbgConFocus_ = panelTab_ == 4; if (termFocus_ && !termProc_ && !termExited_) startTerminal(); dirty_ = true; return; }
     if (panelClose_.contains(mx_, my_)) { panelOpen_ = false; dirty_ = true; return; }
+    if (panelTab_ == 2)
+        for (const auto& [r, row] : panelFixRects_)
+            if (r.contains(mx_, my_) && row < static_cast<int>(shownProblems_.size())) { const Problem pr = shownProblems_[static_cast<std::size_t>(row)]; fixProblem(pr); dirty_ = true; return; }
     if (panelTab_ == 2 && panelCopyAll_.contains(mx_, my_)) { copyProblems(false); dirty_ = true; return; }
     if (panelTab_ == 2 && panelCopyErrors_.contains(mx_, my_)) { copyProblems(true); dirty_ = true; return; }
     if (panelClear_.contains(mx_, my_)) {
@@ -628,6 +631,7 @@ void App::drawPanel() {
     else if (panelTab_ == 4) drawDebugConsole(body);
     else {
     panelScroll_[tab] = std::clamp(panelFollow_[tab] ? panelMaxScroll() : panelScroll_[tab], 0.0f, panelMaxScroll());
+    panelFixRects_.clear();
     const float sy = std::round(panelScroll_[tab]);
     const int total = static_cast<int>(panelRowCount());
     const int first = std::max(0, static_cast<int>(std::floor(sy / lh())));
@@ -659,6 +663,17 @@ void App::drawPanel() {
             }
         }
         if (clickable && i == hoverPanelRow_ && !psel_.moved) fill(body.x + 4 * s, y, body.w - 8 * s, lh(), theme::tabHover, 4 * s);
+        if (panelTab_ == 2 && cfgB("cpp.autoImport") && y >= body.y - 1) {   // a button on the "unknown name" rows
+            const Problem& pr = shownProblems_[static_cast<std::size_t>(i)];
+            if (mayNeedImport(pr.message)) {
+                const std::string chip = "Add include / import";
+                const float cwid = uiW(chip) + 18 * s;
+                const Rect r{body.right() - cwid - 18 * s, y + 1, cwid, lh() - 2};
+                panelFixRects_.emplace_back(r, i);
+                fill(r, Color::rgb(0xffffff, r.contains(mx_, my_) ? 60 : 30), r.h / 2);
+                uiLabelC(r.x + r.w / 2, r.y, r.h, chip, Color::rgb(0x9cc7ff));
+            }
+        }
         if (psel_.active && psel_.moved && psel_.tab == panelTab_) {   // selection highlight
             int r0 = psel_.ar, c0 = psel_.ac, r1 = psel_.cr, c1 = psel_.cc;
             if (!selOrdered(psel_)) { std::swap(r0, r1); std::swap(c0, c1); }

@@ -168,6 +168,7 @@ a standard header becomes `import std;`.
 
 - **Alt+Enter** on a line with an error such as "unknown type" or "undeclared identifier": adds the include or import (choose from a
   menu if there are several), or applies the compiler's own quick fix.
+- The same fixes are offered where you see the error: as buttons in the hover popup over it, and as **Add include / import** on its row in the Problems tab.
 - **Ctrl+Shift+I** (Edit > Organize Imports): sorts the includes and imports, drops duplicates, removes includes reported as unused.
 - Standard-library suggestions come from clangd's index, which needs a few seconds after a project is opened.
 - Turn it off in Settings > C/C++ intelligence.

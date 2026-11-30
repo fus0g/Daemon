@@ -683,6 +683,7 @@ void App::drawStatus() {
     } else if (const LspDiag* dg = diagOnLine(d, d.cursor.line)) {
         std::string m = dg->message;
         if (auto nl = m.find('\n'); nl != std::string::npos) m.resize(nl);
+        if (cfgB("cpp.autoImport") && mayNeedImport(m)) m += "   -   Alt+Enter: add include / import";
         uiLabel(lx, r.y, r.h, m, diagColor(dg->severity), maxX);
     } else {
         uiLabel(lx, r.y, r.h, d.path.empty() ? std::string("untitled") : d.path, theme::dim, maxX);

@@ -152,6 +152,12 @@ private:
     // Completion entries for names that modules the file does not import yet would provide.
     void addModuleItems(Document& d, Pos at, std::vector<LspCompletion>& items);
     void quickFix();                 // Alt+Enter: includes / imports (and other fixes) for the problem at the cursor
+    struct FixOption { std::string title; std::function<void()> run; };
+    // What would fix these problems of the current document (asked of the module index and the server; `done` may run later).
+    void collectFixes(Document& d, std::vector<LspDiag> here, std::function<void(std::vector<FixOption>)> done);
+    void runFixes(std::vector<LspDiag> here);   // collects, then applies the only one or asks with a menu
+    static bool mayNeedImport(const std::string& message);   // an "unknown name" kind of message
+    void fixProblem(const Problem& p);          // the button of a Problems row
     void applyFix(const LspFix& fix);
     void organizeImports();          // Ctrl+Shift+I
 
@@ -740,7 +746,7 @@ private:
 
     void hideHover() {
         hoverCell_ = nullptr;
-        if (hover_.pending || hover_.show) { hover_.pending = hover_.show = false; ++hoverSeq_; hsel_ = {}; dirty_ = true; }
+        if (hover_.pending || hover_.show) { hover_.pending = hover_.show = false; ++hoverSeq_; hsel_ = {}; hoverFixes_.clear(); hoverFixRects_.clear(); dirty_ = true; }
     }
 
     void hoverMoved();
@@ -754,6 +760,9 @@ private:
     // ---- tooltip text selection
 
     Rect hoverRect_, hoverCopyRect_;
+    std::vector<FixOption> hoverFixes_;       // "Add #include <x>" buttons under the error in the hover popup
+    std::vector<Rect> hoverFixRects_;
+    std::vector<std::pair<Rect, int>> panelFixRects_;   // the fix chips of the Problems rows (rect, row)
 
     std::pair<int, int> hoverPosAt(float x, float y);
     void hoverSelAnchor();
