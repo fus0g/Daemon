@@ -6,6 +6,7 @@ target_sources(daemon_services
     gdb.cppm
     git.cppm
     glsl.cppm
+    imports.cppm
     lsp.cppm
     notebook.cppm
     project.cppm
@@ -19,6 +20,7 @@ target_sources(daemon_services
     gdb.cpp
     git.cpp
     glsl.cpp
+    imports.cpp
     lsp.cpp
     notebook.cpp
     project.cpp

@@ -30,6 +30,7 @@ expansion, hover values, Debug console, floating control bar.
 | keys | action |
 |---|---|
 | Ctrl+, | settings |
+| Alt+Enter / Ctrl+Shift+I | add the include / import a name needs (quick fix) / organize includes and imports |
 | Ctrl+Alt+N / Ctrl+Alt+O | new window / open a folder in a new window |
 | Ctrl+O / Ctrl+Shift+O | open file / open folder |
 | Ctrl+N, Ctrl+S, Ctrl+Shift+S, Ctrl+W, Ctrl+Q | new, save, save as, close tab, quit |

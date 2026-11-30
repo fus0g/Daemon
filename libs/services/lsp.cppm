@@ -24,6 +24,18 @@ struct LspDiag {
 struct LspCompletion {
     std::string label, detail, insertText, filterText, sortText;
     int kind = 0;
+    std::string include;   // header the server wants added when this is accepted, with <> or ""
+    std::string module;    // C++20 module to import when this is accepted (filled in by the IDE)
+};
+
+// A replacement the server proposes (a quick fix), in LSP coordinates.
+struct LspEdit {
+    int line = 0, col = 0, endLine = 0, endCol = 0;
+    std::string text;
+};
+struct LspFix {
+    std::string title;
+    std::vector<LspEdit> edits;   // in the requested file
 };
 
 // textDocument/signatureHelp: the signature(s) of the call the cursor is in and which parameter is being typed.
@@ -142,6 +154,9 @@ public:
 
     // Returns the request id (for cancel()). An empty result means the cursor is not inside a call.
     int inlayHints(const std::string& path, int firstLine, int lastLine, std::function<void(std::vector<LspInlay>)> cb);
+
+    // Quick fixes for a range; `diags` are the messages shown there (the server matches its fixes to them).
+    int codeActions(const std::string& path, int line, int col, int endLine, int endCol, const std::vector<LspDiag>& diags, std::function<void(std::vector<LspFix>)> cb);
 
     int signatureHelp(const std::string& path, int line, int col, std::function<void(LspSignatureHelp)> cb);
 

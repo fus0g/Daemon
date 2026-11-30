@@ -55,6 +55,7 @@ const std::vector<Def>& defs() {
 
         v.push_back(boolean("lsp.enabled", "C/C++ intelligence", "Use clangd", "Completion, diagnostics, hover and go to definition.", true));
         v.push_back(text("lsp.clangd", "C/C++ intelligence", "clangd program", "Name or path of clangd. Empty: look it up in PATH (the IDE_CLANGD variable wins)."));
+        v.push_back(boolean("cpp.autoImport", "C/C++ intelligence", "Add includes and imports automatically", "Accepting a completion adds the #include (or, for your project's modules, the import) it needs, in sorted order. Alt+Enter fixes an undeclared name.", true));
         v.push_back(boolean("lsp.clangTidy", "C/C++ intelligence", "Run clang-tidy checks", "Extra warnings from clang-tidy. They run after every parse and delay completion, so they are off by default.", false));
         v.push_back(boolean("lsp.backgroundIndex", "C/C++ intelligence", "Index the project in the background", "Faster navigation and references across files, at the cost of some CPU.", true));
 

@@ -46,7 +46,7 @@ void App::applySettings(const settings::Settings& before) {
         scrollToCursor_ = true;
     }
     if (changed("appearance.uiFontSize")) applyFonts();
-    if (changed("lsp.enabled") || changed("lsp.clangd") || changed("lsp.backgroundIndex")) {
+    if (changed("cpp.autoImport") || changed("lsp.enabled") || changed("lsp.clangd") || changed("lsp.backgroundIndex")) {
         restartLsp();
         for (auto& [d, v] : notebooks_) { nbStopLsp(*v); v->lsp = {}; }   // each notebook starts its own clangd again when shown
         lspNoticeShown_ = false;

@@ -23,6 +23,7 @@ import daemon.services.lsp;
 import daemon.services.toolchain;
 import daemon.services.settings;
 import daemon.services.glsl;
+import daemon.services.imports;
 import daemon.ui.font;
 import daemon.ui.draw;
 #include "check.hpp"
@@ -671,6 +672,70 @@ static void testCMakePaths() {
     fs::remove_all(base, ec);
 }
 
+static void testImports() {
+    namespace im = ide::imports;
+    const std::string mod =
+        "module;\n#include <unistd.h>\nexport module demo.shapes;\nimport std;\n"
+        "export namespace demo {\n"
+        "struct Point { double x, y; void move(int d) {} };\n"
+        "class Shape : public Point { public: virtual double area() const = 0; };\n"
+        "enum class Color { Red };\n"
+        "using Points = std::vector<Point>;\n"
+        "template <class T> T twice(T v) { return v + v; }\n"
+        "inline constexpr int kMax = 10;\n"
+        "std::string describe(const Shape& s);\n"
+        "std::string describe(int n);\n"
+        "namespace detail { void helper(); }\n"
+        "}\n"
+        "export int globalFn(int a = 3);\n"
+        "void notExported();\n"
+        "double demo::Shape::area() const { return 0; }\n"
+        "export { struct Extra {}; }\n"
+        "namespace { int hidden; }\n";
+    const auto syms = im::exportedSymbols(mod, "demo.shapes");
+    auto find = [&](std::string_view n) -> const im::Symbol* { for (const auto& s : syms) if (s.name == n) return &s; return nullptr; };
+    CHECK(find("Point") && find("Point")->ns == "demo" && find("Point")->kind == 22 && find("Point")->module == "demo.shapes");
+    CHECK(find("Shape") && find("Shape")->kind == 7 && find("Color") && find("Color")->kind == 13 && find("Points") && find("Points")->kind == 25);
+    CHECK(find("twice") && find("twice")->kind == 3 && find("kMax") && find("kMax")->kind == 6);
+    CHECK(find("describe") && std::ranges::count(syms, std::string("describe"), &im::Symbol::name) == 1);
+    CHECK(find("helper") && find("helper")->ns == "demo::detail" && find("globalFn") && find("globalFn")->ns.empty() && find("Extra"));
+    CHECK(!find("move") && !find("area") && !find("x") && !find("notExported") && !find("hidden") && !find("std"));
+
+    CHECK(im::usesModules("import std;\n") && im::usesModules("export module a;\n") && !im::usesModules("#include <x>\nint important;\n"));
+    CHECK(im::moduleOf(mod) == "demo.shapes" && im::importsOf(mod) == std::vector<std::string>{"std"});
+    CHECK(im::isStandardHeader("<vector>") && !im::isStandardHeader("<vulkan/vulkan.h>") && !im::isStandardHeader("\"vector\""));
+
+    auto apply = [](std::string text, const std::optional<im::Insertion>& ins) {
+        if (!ins) return text;
+        std::size_t at = 0;
+        for (int i = 0; i < ins->line; ++i) { at = text.find('\n', at); at = at == std::string::npos ? text.size() : at + 1; }
+        text.insert(at, ins->text);
+        return text;
+    };
+    // imports stay sorted, std first
+    const std::string m = "export module app;\nimport std;\nimport demo.base;\nimport demo.ui;\n\nint x;\n";
+    CHECK(apply(m, im::addImport(m, "demo.shapes")) == "export module app;\nimport std;\nimport demo.base;\nimport demo.shapes;\nimport demo.ui;\n\nint x;\n");
+    CHECK(apply(m, im::addImport(m, "zz")).find("import demo.ui;\nimport zz;\n") != std::string::npos);
+    CHECK(!im::addImport(m, "demo.base") && !im::addImport(m, "app"));
+    CHECK(apply("export module app;\n\nint x;\n", im::addImport("export module app;\n\nint x;\n", "std")) == "export module app;\nimport std;\n\nint x;\n");
+    CHECK(apply("int main() {}\n", im::addImport("int main() {}\n", "std")) == "import std;\n\nint main() {}\n");
+    // includes
+    const std::string h = "// header\n#include <map>\n#include <vector>\n\nint x;\n";
+    CHECK(apply(h, im::addInclude(h, "<string>")) == "// header\n#include <map>\n#include <string>\n#include <vector>\n\nint x;\n");
+    CHECK(apply(h, im::addInclude(h, "<algorithm>")).find("// header\n#include <algorithm>\n#include <map>\n") == 0);
+    CHECK(!im::addInclude(h, "<map>"));
+    const std::string two = "#include <vector>\n\n#include \"a.h\"\n#include \"z.h\"\n";
+    CHECK(apply(two, im::addInclude(two, "\"m.h\"")) == "#include <vector>\n\n#include \"a.h\"\n#include \"m.h\"\n#include \"z.h\"\n");
+    CHECK(apply("int x;\n", im::addInclude("int x;\n", "<cmath>")) == "#include <cmath>\n\nint x;\n");
+    CHECK(apply("export module a;\nint x;\n", im::addInclude("export module a;\nint x;\n", "<cmath>")) == "module;\n#include <cmath>\nexport module a;\nint x;\n");
+    CHECK(apply("#pragma once\nstruct S;\n", im::addInclude("#pragma once\nstruct S;\n", "<cmath>")) == "#pragma once\n#include <cmath>\n\nstruct S;\n");
+    // organize
+    CHECK(im::organize("#include <vector>\n#include <map>\n#include <vector>\n\nimport b;\nimport std;\nimport a;\nimport b;\n") ==
+          "#include <map>\n#include <vector>\n\nimport std;\nimport a;\nimport b;\n");
+    CHECK(im::organize("#include <a>\n#include <unused>\nint x;\n", {1}) == "#include <a>\nint x;\n");
+    CHECK(im::organize("int x;\n") == "int x;\n");
+}
+
 static void testGlsl() {
     using namespace ide::glsl;
     CHECK(isGlslPath("a/shader.frag") && isGlslPath("x.VERT") && isGlslPath("m.rchit") && isGlslPath("t.glsl") && !isGlslPath("a.cpp"));
@@ -780,6 +845,7 @@ static void testSettings() {
 
 void runServicesTests() {
     testCMakePaths();
+    testImports();
     testGlsl();
     testSettings();
     testToolchain();

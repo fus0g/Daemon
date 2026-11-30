@@ -32,6 +32,7 @@ import daemon.services.terminal;
 import daemon.services.lsp;
 import daemon.services.settings;
 import daemon.services.glsl;
+import daemon.services.imports;
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
@@ -142,6 +143,18 @@ private:
     void closeSignature() { if (sig_.open) { sig_ = {}; dirty_ = true; } ++sigSeq_; }
     void drawSignature();
     bool anchorPoint(const Document* owner, Pos p, float& x, float& top);   // screen position of a text position (editor or notebook cell)
+    // ---- automatic includes / imports (app/impl/auto_import.cpp)
+    std::vector<imports::Symbol> moduleSymbols_;   // what the project's modules export (read in the background)
+    std::uint64_t moduleScanSeq_ = 0;
+    void scanModuleSymbols();
+    // Adds `#include header` or `import module;` to the document, keeping the block sorted; the cursor stays on its text.
+    void addDependency(Document& d, const std::string& header, const std::string& module);
+    // Completion entries for names that modules the file does not import yet would provide.
+    void addModuleItems(Document& d, Pos at, std::vector<LspCompletion>& items);
+    void quickFix();                 // Alt+Enter: includes / imports (and other fixes) for the problem at the cursor
+    void applyFix(const LspFix& fix);
+    void organizeImports();          // Ctrl+Shift+I
+
     // ---- inlay hints (app/impl/inlay_view.cpp): parameter names in front of arguments, drawn inside the line
     struct InlayHint { int col = 0, kind = 2; std::string text; mutable float w = 0, wFor = 0; };   // col: byte column; w: pixels it takes (cached for the font size wFor)
     struct InlayData {

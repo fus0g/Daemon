@@ -5,6 +5,15 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-30
+
+### Added
+- Automatic includes and imports for C/C++ (Settings > C/C++ intelligence > Add includes and imports automatically, on):
+  - Accepting a completion that needs a header adds the `#include` in sorted order (the list shows `+ <vector>`). In a module unit that has a `std` module, standard headers become `import std;`.
+  - Names that your project's **C++20 modules** export are offered even when the module is not imported yet (the list shows `import demo.shapes`); accepting adds the `import`, sorted, and writes the namespace when needed.
+  - **Alt+Enter** on a line with an unknown name adds the include or import for it (a menu when there is more than one choice), and applies clangd's other quick fixes.
+  - **Ctrl+Shift+I** (Edit > Organize Imports) sorts the include and import blocks, removes duplicates and the includes clangd reports as unused.
+
 ## [0.12.2] - 2026-11-30
 
 ### Fixed
@@ -168,7 +177,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.12.2...HEAD
+[Unreleased]: https://example.invalid/compare/v0.13.0...HEAD
+[0.13.0]: https://example.invalid/compare/v0.12.2...v0.13.0
 [0.12.2]: https://example.invalid/compare/v0.12.1...v0.12.2
 [0.12.1]: https://example.invalid/compare/v0.12.0...v0.12.1
 [0.12.0]: https://example.invalid/compare/v0.11.0...v0.12.0

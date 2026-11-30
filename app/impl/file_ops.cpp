@@ -512,6 +512,7 @@ void App::editorKeyImpl(const KeyEvent& k) {
             case 'd': d.duplicateLines(); break;                    // Ctrl+D (Ctrl+Shift+D too)
             case 'j': d.joinLines(); break;
             case 'u': if (shift) d.toggleCase(); else scrollToCursor_ = false; break;
+            case 'i': if (shift) organizeImports(); else scrollToCursor_ = false; break;
             case 't': if (shift) reopenClosedTab(); else scrollToCursor_ = false; break;
             case 'k': if (shift) d.deleteLines(); break;
             case ']': d.indentLines(false); break;
@@ -545,7 +546,7 @@ void App::editorKeyImpl(const KeyEvent& k) {
             break;
         case Key::Backspace: if (ctrl) d.deleteWordBack(); else d.backspace(); break;
         case Key::Delete: if (ctrl) d.deleteWordForward(); else d.deleteForward(); break;
-        case Key::Enter: if (ctrl && shift) d.insertLineAbove(); else if (ctrl) d.insertLineBelow(); else d.newline(); break;   // Ctrl+Enter: a new line below, Ctrl+Shift+Enter: above
+        case Key::Enter: if (alt && !ctrl) { quickFix(); scrollToCursor_ = false; } else if (ctrl && shift) d.insertLineAbove(); else if (ctrl) d.insertLineBelow(); else d.newline(); break;   // Ctrl+Enter: a new line below, Ctrl+Shift+Enter: above
         case Key::Tab:
             if (ctrl) switchTab(cur_ + (shift ? -1 : 1));
             else if (shift) d.indentLines(true);

@@ -87,6 +87,8 @@ std::expected<void, std::string> LspClient::start(std::vector<std::string> argv,
     textDoc.set("publishDiagnostics", json::object());
     textDoc.set("definition", json::object().set("linkSupport", false));
     textDoc.set("inlayHint", json::object());
+    textDoc.set("codeAction", json::object().set("codeActionLiteralSupport",
+        json::object().set("codeActionKind", json::object().set("valueSet", json::array().push("quickfix")))));
     textDoc.set("documentSymbol", json::object().set("hierarchicalDocumentSymbolSupport", true));
     params.set("capabilities", json::object().set("textDocument", textDoc).set("workspace", json::object()));
     request("initialize", std::move(params), [this](const json::Value&, bool error) {
@@ -159,6 +161,14 @@ int LspClient::completion(const std::string& path, int line, int col, int trigge
                     c.insertText = it["insertText"].str();
                     if (c.insertText.empty()) c.insertText = it["textEdit"]["newText"].str();
                     if (c.insertText.empty()) c.insertText = c.label;
+                    if (auto* extra = it["additionalTextEdits"].array())   // header insertion: remember which header
+                        for (const auto& e : *extra) {
+                            const std::string t = e["newText"].str();
+                            const auto at = t.find("#include ");
+                            if (at == std::string::npos) continue;
+                            const auto b = at + 9, nl = t.find('\n', b);
+                            c.include = t.substr(b, nl == std::string::npos ? std::string::npos : nl - b);
+                        }
                     out.push_back(std::move(c));
                 }
             }
@@ -250,6 +260,48 @@ int LspClient::inlayHints(const std::string& path, int firstLine, int lastLine, 
                 if (h["label"].isString()) x.label = h["label"].str();
                 else if (auto* parts = h["label"].array()) for (const auto& p : *parts) x.label += p["value"].str();
                 if (!x.label.empty()) out.push_back(std::move(x));
+            }
+        }
+        cb(std::move(out));
+    });
+}
+
+int LspClient::codeActions(const std::string& path, int line, int col, int endLine, int endCol, const std::vector<LspDiag>& diags,
+                           std::function<void(std::vector<LspFix>)> cb) {
+    auto pos = [](int l, int c) { return json::object().set("line", l).set("character", c); };
+    auto arr = json::array();
+    for (const auto& d : diags) {
+        auto o = json::object();
+        o.set("range", json::object().set("start", pos(d.line, d.col)).set("end", pos(d.endLine, d.endCol)));
+        o.set("message", d.message).set("severity", d.severity);
+        if (!d.code.empty()) o.set("code", d.code);
+        if (!d.source.empty()) o.set("source", d.source);
+        arr.push(std::move(o));
+    }
+    json::Value params = json::object()
+        .set("textDocument", json::object().set("uri", pathToUri(path)))
+        .set("range", json::object().set("start", pos(line, col)).set("end", pos(endLine, endCol)))
+        .set("context", json::object().set("diagnostics", std::move(arr)).set("only", json::array().push("quickfix")));
+    return request("textDocument/codeAction", std::move(params), [cb = std::move(cb), path](const json::Value& r, bool err) {
+        std::vector<LspFix> out;
+        if (!err && r.isArray()) {
+            for (const auto& a : *r.array()) {
+                LspFix f;
+                f.title = a["title"].str();
+                const auto& changes = a["edit"]["changes"];
+                if (auto* obj = changes.object())
+                    for (const auto& [uri, edits] : *obj) {
+                        if (uriToPath(uri) != path) continue;
+                        if (auto* list = edits.array())
+                            for (const auto& e : *list) {
+                                LspEdit x;
+                                x.line = e["range"]["start"]["line"].integer(); x.col = e["range"]["start"]["character"].integer();
+                                x.endLine = e["range"]["end"]["line"].integer(); x.endCol = e["range"]["end"]["character"].integer();
+                                x.text = e["newText"].str();
+                                f.edits.push_back(std::move(x));
+                            }
+                    }
+                if (!f.edits.empty()) out.push_back(std::move(f));
             }
         }
         cb(std::move(out));

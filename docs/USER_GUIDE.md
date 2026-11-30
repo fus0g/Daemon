@@ -141,7 +141,7 @@ keys are left alone. A coloured label means the value is not the default; the ar
 | Appearance | interface font size, animations, start maximized (restart) |
 | General | reopen the last project, restore open tabs |
 | Git | change markers, inline blame |
-| C/C++ intelligence | use clangd, clangd program, clang-tidy checks (off), background indexing |
+| C/C++ intelligence | add includes and imports automatically, use clangd, clangd program, clang-tidy checks (off), background indexing |
 | Performance | build at low priority |
 | Terminal | shell |
 | Notebooks | compiler, extra compiler flags |
@@ -159,6 +159,18 @@ Daemon draws the window chrome (title bar, status bar, gaps between panels) tran
 what is behind it (`ext-background-effect-v1`, supported by GNOME 51+ and KWin). The panels themselves ("islands") are
 opaque, and the code editor is near-black. Without alpha support or the protocol the chrome falls back to a solid colour;
 set `DAEMON_OPAQUE=1` to force that.
+
+## Automatic includes and imports
+Accept a completion for something that is not included yet and Daemon adds the line for it, keeping the block sorted: `#include`
+for headers (clangd knows which), `import` for modules of your own project (Daemon reads what each module exports). The list
+shows what will be added at the right (`+ <vector>`, `import demo.shapes`). Inside a module unit of a project with a `std` module,
+a standard header becomes `import std;`.
+
+- **Alt+Enter** on a line with an error such as "unknown type" or "undeclared identifier": adds the include or import (choose from a
+  menu if there are several), or applies the compiler's own quick fix.
+- **Ctrl+Shift+I** (Edit > Organize Imports): sorts the includes and imports, drops duplicates, removes includes reported as unused.
+- Standard-library suggestions come from clangd's index, which needs a few seconds after a project is opened.
+- Turn it off in Settings > C/C++ intelligence.
 
 ## Paths in CMake files
 Inside a command's arguments, typing a path completes folder and file names: `add_executable(app src/` lists the sources in `src`,

@@ -66,7 +66,8 @@ void App::startLsp() {
         }
         return;
     }
-    std::vector<std::string> argv = {*exe, "--background-index", "--header-insertion=never", "--log=error",
+    std::vector<std::string> argv = {*exe, "--background-index", cfgB("cpp.autoImport") ? "--header-insertion=iwyu" : "--header-insertion=never",
+                                     "--header-insertion-decorators=false", "--log=error",
                                      "--experimental-modules-support",
                                      "--completion-parse=always",  // real AST completions, never the text-based fallback
                                      // Foreground work (completion, diagnostics) runs at normal priority; only the background indexing is
@@ -126,6 +127,7 @@ void App::refreshModules() {
     modules_.clear();
     if (!cmakeOpen_) return;
     modules_ = scanModules(compileCommands(profile()));
+    scanModuleSymbols();
 }
 
 bool App::completeImport(Document& d) {
@@ -474,6 +476,7 @@ void App::requestCompletion(int triggerKind) {
         if (sameWord) {
             // typed past the point of the request inside the same identifier: the list is filtered with the longer prefix
             const bool typedAhead = d.cursor.col > at.col;
+            if (!nbv) addModuleItems(d, at, items);
             showCompletion(std::move(items), at, -1, incomplete);
             if (comp_.open && !(incomplete && typedAhead) && pending != 2) again = false;
         } else if (!pending) return;   // the cursor moved away and nothing new was asked for
@@ -709,9 +712,14 @@ void App::acceptCompletion() {
     if (addParens) text += "()";
     d.select(comp_.anchor, d.cursor);
     d.insertRaw(text);
+    const std::string wantHeader = item.include, wantModule = item.module;
     if (hasParams || ((item.detail.starts_with("command") || item.detail.starts_with("function (this")) && text.ends_with("()")))
         d.setCursor({d.cursor.line, d.cursor.col - 1});
     closeCompletion();
+    if ((!wantHeader.empty() || !wantModule.empty()) && cfgB("cpp.autoImport")) {
+        if (hasParams) { d.setCursor({d.cursor.line, d.cursor.col - 1}); addDependency(d, wantHeader, wantModule); requestSignature(); dirty_ = true; return; }
+        addDependency(d, wantHeader, wantModule);
+    }
     if (pathItem) { requestCMakeCompletion(); return; }
     if (isCall) requestSignature();   // the cursor sits inside the new parentheses: show the parameters right away
     scrollToCursor_ = true;
@@ -881,7 +889,7 @@ void App::drawCompletion() {
         std::string_view lab = it.label;
         while (!lab.empty() && lab.front() == ' ') lab.remove_prefix(1);
         maxLabel = std::max(maxLabel, utf8Length(lab));
-        maxDetail = std::max(maxDetail, utf8Length(it.detail));
+        maxDetail = std::max(maxDetail, !it.module.empty() ? it.module.size() + 7 : !it.include.empty() ? it.include.size() + 2 : utf8Length(it.detail));
     }
     maxDetail = std::min<std::size_t>(maxDetail, 28);
     const float iconW = std::round(26 * s);
@@ -935,8 +943,8 @@ void App::drawCompletion() {
         while (!lab.empty() && lab.front() == ' ') lab.erase(0, 1);
         const float ty = ry + (rowH - line) / 2;
         label(r.x + 10 * s + iconW - 2 * s, ty, lab, theme::text, r.right() - 10 * s - static_cast<float>(maxDetail) * cell);
-        if (!it.detail.empty()) {
-            std::string det = it.detail;
+        if (!it.detail.empty() || !it.include.empty() || !it.module.empty()) {
+            std::string det = !it.module.empty() ? "import " + it.module : !it.include.empty() ? "+ " + it.include : it.detail;
             if (utf8Length(det) > maxDetail) { det.resize(maxDetail); }
             label(r.right() - 10 * s - static_cast<float>(utf8Length(det)) * cell, ty, det, Color::rgb(0x7a7e88));
         }
