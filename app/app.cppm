@@ -891,6 +891,7 @@ private:
     float sideCardH() const { return sidePrompt() ? std::round(L_.rowH * 2 + 22 * S()) : 0; }
 
     void drawSidePrompt();
+    Rect delYes_, delNo_;   // the buttons of the delete question
 
     // ---- dragging files inside the explorer to move them
     struct FileDrag {

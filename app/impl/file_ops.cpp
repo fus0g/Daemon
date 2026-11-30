@@ -46,9 +46,24 @@ void App::drawSidePrompt() {
     fill(card.x + hair, card.y + hair, card.w - 2 * hair, card.h - 2 * hair, Color::rgb(0x0d0e11), 10 * s - hair);
     const Field& f = prompt_.fields[0];
     const float pad = 12 * s;
-    if (prompt_.kind == PromptKind::Delete) {
+    delYes_ = delNo_ = {};
+    if (prompt_.kind == PromptKind::Delete) {   // a question with two buttons (Enter and Esc do the same)
         uiLabel(card.x + pad, card.y + 4 * s, rh, f.label, theme::text, card.right() - pad);
-        uiLabel(card.x + pad, card.y + 4 * s + rh, rh, "Enter - confirm    Esc - cancel", theme::dim, card.right() - pad);
+        const float bh = rh - 6 * s, by = card.y + 4 * s + rh, gap = 8 * s;
+        const float bw = (card.w - 2 * (8 * s) - gap) / 2;
+        delYes_ = {card.x + 8 * s, by, bw, bh};
+        delNo_ = {delYes_.right() + gap, by, bw, bh};
+        auto button = [&](const Rect& r, const std::string& text, bool primary) {
+            const bool hot = r.contains(mx_, my_);
+            if (primary) fill(r, hot ? theme::accent.mix(Color::rgb(0xffffff), 0.14f) : theme::accent, r.h / 2);
+            else {
+                fill(r, Color::rgb(0xffffff, hot ? 60 : 34), r.h / 2);
+                fill(r.x + 1, r.y + 1, r.w - 2, r.h - 2, hot ? Color::rgb(0x15171b) : Color::rgb(0x0a0b0d), r.h / 2 - 1);
+            }
+            uiLabelC(r.x + r.w / 2, r.y, r.h, text, primary ? Color::rgb(0xffffff) : theme::text);
+        };
+        button(delYes_, deleteForever_ ? "Delete" : "Move to Trash", true);
+        button(delNo_, "Cancel", false);
         return;
     }
     uiLabel(card.x + pad, card.y + 4 * s, rh, f.label, theme::dim, card.right() - pad);
@@ -131,7 +146,9 @@ void App::openFileOp(PromptKind kind, const fs::path& target, std::string label,
 void App::beginDelete(const fs::path& p, bool forever) {
     if (!isItem(p)) return;
     deleteForever_ = forever;
-    openFileOp(PromptKind::Delete, p, std::string(forever ? "Permanently delete '" : "Move to Trash '") + p.filename().string() + "'? Enter = yes, Esc = no");
+    std::error_code ec;
+    const std::string what = "'" + p.filename().string() + "'" + (fs::is_directory(p, ec) ? " and its contents" : "");
+    openFileOp(PromptKind::Delete, p, forever ? "Permanently delete " + what + "?" : "Move " + what + " to Trash?");
 }
 
 void App::stageClipboard(const fs::path& p, bool cut) {

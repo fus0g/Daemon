@@ -2,6 +2,8 @@
 // Tests for the services libraries.
 #include <cstdlib>
 #include <poll.h>
+#include <sys/stat.h>
+#include <unistd.h>
 import std;
 import daemon.base.util;
 import daemon.text.buffer;
@@ -64,6 +66,22 @@ static void testFileOps() {
     auto info = readFile(base / "data/Trash/info/b.txt.trashinfo");
     CHECK(info && info->find("[Trash Info]") == 0 && info->find("DeletionDate=") != std::string::npos);
     CHECK(info && info->find("Path=" + fsops::percentEncode((base / "docs/b.txt").string())) != std::string::npos);
+
+    {   // a file on another file system than the home Trash goes to that volume's .Trash-<uid>
+        struct stat a{}, b{};
+        if (::stat("/dev/shm", &a) == 0 && ::stat((base / "data").c_str(), &b) == 0 && a.st_dev != b.st_dev) {
+            const std::string name = "ide-xdev-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".txt";
+            const fs::path file = fs::path("/dev/shm") / name, trashDir = fs::path("/dev/shm") / (".Trash-" + std::to_string(::getuid()));
+            std::ofstream(file) << "x";
+            CHECK(fsops::trash(file).has_value() && !fs::exists(file));
+            CHECK(fs::exists(trashDir / "files" / name));
+            auto xi = readFile(trashDir / "info" / (name + ".trashinfo"));
+            CHECK(xi && xi->find("Path=" + name) != std::string::npos);   // relative to the volume's top
+            std::error_code xec;
+            fs::remove(trashDir / "files" / name, xec);
+            fs::remove(trashDir / "info" / (name + ".trashinfo"), xec);
+        }
+    }
 
     CHECK(fsops::removeForever(base / "docs").has_value() && !fs::exists(base / "docs"));
     CHECK(fsops::isInside(base, base / "src") && !fsops::isInside(base / "src", base));

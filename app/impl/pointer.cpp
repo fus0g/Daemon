@@ -143,6 +143,7 @@ void App::onPointerMove(float lx, float ly) {
         dirty_ = true;
     }
     outlineMoved();
+    if (prompt_.kind == PromptKind::Delete && L_.side.contains(mx_, my_)) dirty_ = true;   // button hover
     int hr = -1;
     if (sidebar_ && !sideGit_ && !sideSearch_ && !sideDebug_ && L_.sideList.contains(mx_, my_)) {
         hr = static_cast<int>(std::floor((my_ - L_.sideList.y + sideScroll_) / L_.sideRow));
@@ -409,6 +410,10 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
         if (sideGit_) {   // the Git view handles its own hits
             if (b == Button::Left && L_.sideList.contains(mx_, my_)) gitPanelClick(); else gitMsgFocus_ = false;
             return;
+        }
+        if (prompt_.kind == PromptKind::Delete && b == Button::Left) {   // the delete question's buttons
+            if (delYes_.contains(mx_, my_)) { finishFileOp(""); dirty_ = true; return; }
+            if (delNo_.contains(mx_, my_)) { closePrompt(); dirty_ = true; return; }
         }
         if (outlineClick(b)) return;
         if (!explorer_.isOpen()) { if (b == Button::Left) browseOpen(false); return; }

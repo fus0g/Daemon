@@ -2,6 +2,7 @@
 // explorer - implementation of module daemon.services.explorer.
 module;
 #include <sys/inotify.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <cerrno>
 module daemon.services.explorer;
@@ -211,6 +212,39 @@ std::string percentEncode(const std::string& s) {
     return out;
 }
 
+namespace {
+
+// A file on another drive or file system cannot be moved into the home Trash: the freedesktop specification puts it into
+// `<top of that volume>/.Trash-<uid>`, with its original path written relative to that top.
+bool trashOnSameVolume(const fs::path& abs, const std::string& date) {
+    struct stat st{};
+    if (::lstat(abs.c_str(), &st) != 0) return false;
+    fs::path top = abs.parent_path();
+    while (top.has_relative_path()) {
+        struct stat up{};
+        if (::stat(top.parent_path().c_str(), &up) != 0 || up.st_dev != st.st_dev) break;
+        top = top.parent_path();
+    }
+    const fs::path base = top / (".Trash-" + std::to_string(::getuid()));
+    std::error_code ec;
+    fs::create_directories(base / "files", ec);
+    fs::create_directories(base / "info", ec);
+    if (ec) return false;
+    fs::permissions(base, fs::perms::owner_all, ec);
+    const std::string name = uniqueName(base / "files", abs.filename().string());
+    {
+        std::ofstream f(base / "info" / (name + ".trashinfo"));
+        if (!f) return false;
+        f << "[Trash Info]\nPath=" << percentEncode(abs.lexically_relative(top).string()) << "\nDeletionDate=" << date << "\n";
+    }
+    fs::rename(abs, base / "files" / name, ec);
+    if (!ec) return true;
+    fs::remove(base / "info" / (name + ".trashinfo"), ec);
+    return false;
+}
+
+}  // namespace
+
 Status trash(const fs::path& path) {
     std::error_code ec;
     fs::path data;
@@ -238,11 +272,11 @@ Status trash(const fs::path& path) {
         f << "[Trash Info]\nPath=" << percentEncode(abs.string()) << "\nDeletionDate=" << date << "\n";
     }
     fs::rename(abs, files / name, ec);
-    if (ec) {
-        fs::remove(info / (name + ".trashinfo"), ec);
-        return std::unexpected("cannot move to Trash (different file system?) - use Shift+Delete to delete permanently");
-    }
-    return {};
+    if (!ec) return {};
+    const bool otherDevice = ec == std::errc::cross_device_link;
+    fs::remove(info / (name + ".trashinfo"), ec);
+    if (otherDevice && trashOnSameVolume(abs, date)) return {};
+    return std::unexpected("cannot move to Trash - use Shift+Delete to delete permanently");
 }
 
 }  // namespace ide::fsops
