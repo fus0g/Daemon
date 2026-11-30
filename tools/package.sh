@@ -115,6 +115,8 @@ cp -a $STAGE/usr %{buildroot}/usr
 %doc %{_docdir}/daemon/CHANGELOG.md
 %{_bindir}/daemon
 %{_prefix}/lib/daemon
+%{_datadir}/daemon
+%{_docdir}/daemon/fish
 %{_datadir}/applications/daemon.desktop
 %{_datadir}/icons/hicolor/*/apps/daemon.*
 EOF
