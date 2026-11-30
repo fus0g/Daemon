@@ -5,6 +5,14 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-30
+
+### Added
+- **The Daemon shell**: fish 4.9.3 now ships with Daemon and is what the integrated terminal starts, with a theme in the editor's colours, a short prompt (folder, git branch, exit code), history suggestions, completion with descriptions and a few abbreviations. It is private to Daemon (your shells and their setup are untouched); add your own settings in `~/.config/daemon/shell.fish`. Settings > Terminal > Shell: `system` brings back your login shell. Packages include it with its licence; from source, run `tools/fetch-fish.sh`.
+
+### Fixed
+- Terminal: private escape sequences such as `CSI > 4;1 m` were taken for ordinary ones (text came out underlined, the cursor could jump) in programs that set keyboard modes, fish among them.
+
 ## [0.14.0] - 2026-11-30
 
 ### Added
@@ -182,7 +190,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.14.0...HEAD
+[Unreleased]: https://example.invalid/compare/v0.15.0...HEAD
+[0.15.0]: https://example.invalid/compare/v0.14.0...v0.15.0
 [0.14.0]: https://example.invalid/compare/v0.13.0...v0.14.0
 [0.13.0]: https://example.invalid/compare/v0.12.2...v0.13.0
 [0.12.2]: https://example.invalid/compare/v0.12.1...v0.12.2

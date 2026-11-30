@@ -143,7 +143,7 @@ keys are left alone. A coloured label means the value is not the default; the ar
 | Git | change markers, inline blame |
 | C/C++ intelligence | add includes and imports automatically, use clangd, clangd program, clang-tidy checks (off), background indexing |
 | Performance | build at low priority |
-| Terminal | shell |
+| Terminal | Daemon shell or system shell, custom shell program |
 | Notebooks | compiler, extra compiler flags |
 | Shaders | error checking on/off, target API (Auto / Vulkan / OpenGL) |
 | Markdown | load images from the web |
@@ -266,9 +266,24 @@ Run panel's terminal (it stops at `main`; type gdb commands there). Use the Debu
 
 ## Integrated terminal
 
-The bottom panel has a **Terminal** tab (Ctrl+` or the terminal button in the activity bar). It runs your `$SHELL` in a real PTY
+The bottom panel has a **Terminal** tab (Ctrl+` or the terminal button in the activity bar). It runs the **Daemon shell** in a real PTY
 in the project folder, with an xterm-256color / truecolor emulator (scrollback, alternate screen, bracketed paste, mouse-wheel
 scrolling). Select with the mouse; copy with Ctrl+Shift+C (or Ctrl+C while text is selected), paste with Ctrl+Shift+V.
+
+### The Daemon shell
+Daemon ships its own copy of [fish](https://fishshell.com) (4.9.3) with a theme in the editor's colours: suggestions from history
+as you type (accept with the right arrow), syntax colouring, Tab completion with descriptions, and a short prompt with the folder,
+git branch (`*` when there are changes) and the exit code of a failed command. A few shortcuts expand when you press space: `ll`,
+`la`, `..`, `gs`, `gd`, `gl`, `cb`.
+
+- It is private to Daemon: your login shell, your own fish setup and other terminals are not touched. History is kept in
+  `~/.local/share/fish/daemon_history`.
+- Your own additions go in `~/.config/daemon/shell.fish`. Your `~/.bashrc` is **not** read; environment variables that Daemon
+  was started with are inherited.
+- fish is not bash: a line like `source env.sh` for a bash script will not work. Type `bash` for a bash prompt, or choose
+  Settings > Terminal > Shell: `system` to use your login shell (open a new terminal afterwards, e.g. after `exit`).
+- Building from source: run `tools/fetch-fish.sh` once (downloads the official release and checks its SHA-256). Without it the
+  terminal uses your login shell.
 
 ## Explorer
 

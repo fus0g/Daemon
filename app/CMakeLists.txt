@@ -68,3 +68,5 @@ target_link_libraries(daemon PRIVATE daemon_app)
 # that ship an older libstdc++. In a plain build tree that directory does not exist and the system libraries are used.
 target_link_options(daemon PRIVATE "LINKER:-rpath,$ORIGIN/../lib/daemon" -Wl,--wrap=sqrtf -Wl,--wrap=acosf)
 install(TARGETS daemon RUNTIME DESTINATION bin)
+# development builds find the shipped shell in the source tree
+set_source_files_properties(impl/terminal_view.cpp PROPERTIES COMPILE_DEFINITIONS "DAEMON_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")

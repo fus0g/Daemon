@@ -32,14 +32,30 @@ namespace ide {
 
 void App::startTerminal() {
     if (termProc_) return;
-    std::string shell = cfgS("terminal.shell");
-    if (shell.empty() || !findExecutable(shell)) shell = std::getenv("SHELL") ? std::getenv("SHELL") : "";
-    if (shell.empty() || !findExecutable(shell)) shell = findExecutable("bash") ? "bash" : "sh";
+    // a program the user named, else the shipped fish, else the login shell
+    std::string custom = cfgS("terminal.shell");
+    if (!custom.empty() && !findExecutable(custom)) { setMessage("Shell not found: " + custom, true, 5); custom.clear(); }
+    std::optional<shell::Launch> own;
+    if (custom.empty() && cfgS("terminal.shellType") == "daemon") {
+        std::error_code ec;
+        const fs::path exe = fs::read_symlink("/proc/self/exe", ec);
+        if (auto bundle = shell::findBundle(ec ? fs::path() : exe.parent_path(), DAEMON_SOURCE_DIR)) {
+            const char* x = std::getenv("XDG_DATA_HOME");
+            const fs::path dataHome = x && *x ? fs::path(x) : fs::path(homeDir()) / ".local/share";
+            if (auto l = shell::bundledLaunch(*bundle, dataHome)) own = std::move(*l);
+            else setMessage("Daemon shell unavailable: " + l.error(), true, 5);
+        }
+    }
+    std::string program = custom;
+    if (program.empty()) program = std::getenv("SHELL") ? std::getenv("SHELL") : "";
+    if (program.empty() || !findExecutable(program)) program = findExecutable("bash") ? "bash" : "sh";
     ProcessOptions o;
     o.usePty = true;
-    o.argv = {shell};
+    o.argv = {program};
+    if (own) o.argv = own->argv;
     o.cwd = cmakeOpen_ ? cmakeRoot_.string() : (explorer_.isOpen() ? explorer_.rootPath().string() : homeDir());
     o.env = {{"TERM", "xterm-256color"}, {"COLORTERM", "truecolor"}, {"TERM_PROGRAM", "daemon"}};
+    if (own) o.env.insert(o.env.end(), own->env.begin(), own->env.end());
     termProc_ = std::make_unique<Process>();
     term_.reset();
     if (auto r = termProc_->start(o); !r) {

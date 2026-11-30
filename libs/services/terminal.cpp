@@ -201,6 +201,12 @@ void Terminal::csi(char f) {
     const bool priv = !csiBuf_.empty() && csiBuf_[0] == '?';
     auto p = params(0);
     auto n = [&](int idx, int def = 1) { return idx < static_cast<int>(p.size()) && p[static_cast<std::size_t>(idx)] > 0 ? p[static_cast<std::size_t>(idx)] : def; };
+    // Private sequences are different commands that share a final letter: `CSI > 4;1 m` sets a keyboard mode (it is not
+    // "underline"), `CSI ? u` / `CSI = 5 u` belong to the kitty keyboard protocol (not "restore cursor"). Shells like fish send
+    // them at start-up; apart from the device queries and the modes below, they are ignored.
+    const char lead = csiBuf_.empty() ? 0 : csiBuf_[0];
+    if ((lead == '>' || lead == '<' || lead == '=') && f != 'c') return;
+    if (priv && f != 'h' && f != 'l' && f != 'J' && f != 'K' && f != 'n' && f != 'c') return;
     wrapNext_ = false;
     switch (f) {
         case 'A': cr_ = std::max(cr_ - n(0), cr_ >= top_ ? top_ : 0); break;

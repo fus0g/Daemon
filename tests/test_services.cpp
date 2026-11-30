@@ -24,6 +24,7 @@ import daemon.services.toolchain;
 import daemon.services.settings;
 import daemon.services.glsl;
 import daemon.services.imports;
+import daemon.services.shell;
 import daemon.ui.font;
 import daemon.ui.draw;
 #include "check.hpp"
@@ -416,6 +417,13 @@ static void testTerminal() {
         CHECK(t.cell(1, 5).fg == 0xFFe06c75u && t.cell(1, 0).fg == 0);
         CHECK(t.cursorRow() == 1 && t.cursorCol() == 6);
     }
+    {   // private sequences that shells send at start-up must not act like their look-alikes
+        Terminal t(20, 5);
+        t.feed("\x1b[>4;1m\x1b[=5u\x1b[>4;0m\x1b[?u" "ab");
+        CHECK(text(t, 0) == "ab" && t.cell(0, 0).attr == 0 && t.cursorCol() == 2);
+        t.feed("\x1b[s\x1b[3;3H\x1b[?u\x1b[<u" "z");   // neither restores the saved cursor
+        CHECK(t.cursorRow() == 2 && text(t, 2) == "  z");
+    }
     {   // cursor movement, erase, backspace editing like a shell does
         Terminal t(20, 5);
         t.feed("abcdef\x1b[3D\x1b[K");
@@ -736,6 +744,35 @@ static void testImports() {
     CHECK(im::organize("int x;\n") == "int x;\n");
 }
 
+static void testShell() {
+    namespace fs = std::filesystem;
+    const fs::path base = fs::temp_directory_path() / ("ide-shell-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(base / "data");
+    const ide::shell::Bundle b{"/opt/x/fish", base / "it's theme.fish"};
+    auto l = ide::shell::bundledLaunch(b, base / "data");
+    CHECK(l && l->bundled && l->argv == std::vector<std::string>({"/opt/x/fish", "-i"}));
+    const fs::path cfg = base / "data/daemon/shell/config";
+    CHECK(l && std::ranges::any_of(l->env, [&](const auto& kv) { return kv.first == "XDG_CONFIG_HOME" && kv.second == cfg.string(); }));
+    auto text = readFile(cfg / "fish/config.fish");
+    CHECK(text && text->find("source '") != std::string::npos && text->find("it\\'s theme.fish'") != std::string::npos);
+    // with the fish of the source tree: the theme loads cleanly, the caller's environment is restored
+    if (auto real = ide::shell::findBundle({}, DAEMON_SOURCE_DIR)) {
+        auto launch = ide::shell::bundledLaunch(*real, base / "data");
+        CHECK(launch.has_value());
+        ProcessOptions o;
+        o.argv = {real->fish.string(), "-i", "-c", "echo shell=$fish_color_command hist=$fish_history xdg=(set -q XDG_CONFIG_HOME; and echo set; or echo unset); type -q fish_prompt; and echo prompt-ok"};
+        o.env = launch->env;
+        o.env.emplace_back("HOME", base.string());
+        const auto r = Process::runCapture(o, 30000);
+        CHECK(r.exitCode == 0);
+        CHECK(r.output.find("shell=56a8f5 hist=daemon xdg=unset") != std::string::npos);
+        CHECK(r.output.find("prompt-ok") != std::string::npos);
+        CHECK(r.output.find("daemon.fish (line") == std::string::npos);   // no errors from the theme
+    }
+    std::error_code ec;
+    fs::remove_all(base, ec);
+}
+
 static void testGlsl() {
     using namespace ide::glsl;
     CHECK(isGlslPath("a/shader.frag") && isGlslPath("x.VERT") && isGlslPath("m.rchit") && isGlslPath("t.glsl") && !isGlslPath("a.cpp"));
@@ -846,6 +883,7 @@ static void testSettings() {
 void runServicesTests() {
     testCMakePaths();
     testImports();
+    testShell();
     testGlsl();
     testSettings();
     testToolchain();

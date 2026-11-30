@@ -34,6 +34,9 @@ LONGDESC="Daemon is a code editor and IDE for Linux with clangd intelligence (C+
 DIST="$ROOT/dist"; BUILD="$ROOT/build-release"; STAGE="$ROOT/build-release/stage"
 mkdir -p "$DIST"
 
+echo "== Fetching the shell Daemon ships"
+tools/fetch-fish.sh
+
 echo "== Building Daemon $VERSION ($HASH) Release"
 cmake -S . -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null
 cmake --build "$BUILD" --target daemon

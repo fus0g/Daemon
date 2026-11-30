@@ -33,6 +33,7 @@ import daemon.services.lsp;
 import daemon.services.settings;
 import daemon.services.glsl;
 import daemon.services.imports;
+import daemon.services.shell;
 
 namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;

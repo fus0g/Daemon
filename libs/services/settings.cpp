@@ -65,7 +65,13 @@ const std::vector<Def>& defs() {
             d.type = Type::Choice; d.def = std::string("auto"); d.choices = {"auto", "vulkan", "opengl"};
             v.push_back(std::move(d));
         }
-        v.push_back(text("terminal.shell", "Terminal", "Shell", "Program started in the terminal. Empty: your login shell ($SHELL)."));
+        {
+            Def d; d.key = "terminal.shellType"; d.section = "Terminal"; d.label = "Shell";
+            d.help = "daemon: the fish shipped with Daemon, with its theme (your own shell setup is not touched). system: your login shell. New terminals use it.";
+            d.type = Type::Choice; d.def = std::string("daemon"); d.choices = {"daemon", "system"};
+            v.push_back(std::move(d));
+        }
+        v.push_back(text("terminal.shell", "Terminal", "Custom shell program", "Started instead of either, when set. Empty: use the choice above."));
 
         v.push_back(text("notebook.compiler", "Notebooks", "Compiler", "g++ 15 or newer that builds the cells. Empty: g++ (the DAEMON_NB_CXX variable wins)."));
         v.push_back(text("notebook.flags", "Notebooks", "Extra compiler flags", "Added to every cell, e.g. -O1 -Wall. %flags in a cell adds to them."));

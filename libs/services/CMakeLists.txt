@@ -11,6 +11,7 @@ target_sources(daemon_services
     notebook.cppm
     project.cppm
     search.cppm
+    shell.cppm
     settings.cppm
     terminal.cppm
     toolchain.cppm
@@ -25,6 +26,7 @@ target_sources(daemon_services
     notebook.cpp
     project.cpp
     search.cpp
+    shell.cpp
     settings.cpp
     terminal.cpp
     toolchain.cpp)

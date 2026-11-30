@@ -26,3 +26,11 @@ Generated protocol code (from the XML above) is produced at build time.
 `libstdc++` and `libgcc_s` (GCC Runtime Library Exception, GPL-3.0-or-later WITH GCC-exception-3.1), `libwayland-client` and
 `libwayland-cursor` (MIT), `libxkbcommon` (MIT-style). Their licence texts are in the originating distribution packages
 (`/usr/share/licenses/...`); include them if you redistribute the packages.
+
+`tools/package.sh` also ships **fish** 4.9.3 (the fish-shell contributors), the shell of the integrated terminal, as the
+unmodified official standalone binary in `<prefix>/lib/daemon/shell/fish`. It is a separate program that Daemon only starts.
+Licence: GPL-2.0 for most of fish, with parts under the PSF, MIT and LGPL-2.0 licences; the texts are installed in
+`<prefix>/share/doc/daemon/fish/` (`COPYING`, `license.rst`), next to `SOURCE`, the address of the matching source archive
+(https://github.com/fish-shell/fish-shell/releases/download/4.9.3/fish-4.9.3.tar.xz). The binary is not stored in this
+repository; `tools/fetch-fish.sh` downloads it with pinned SHA-256 checksums. If you redistribute Daemon packages, keep these
+files and make the source available as GPL-2.0 requires.
