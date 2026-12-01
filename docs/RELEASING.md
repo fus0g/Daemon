@@ -9,11 +9,18 @@ Daemon follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
   into `ide::version()` (welcome screen) and `ide::versionFull()` (`daemon --version`). Builds from commits that are not tagged
   show `x.y.z+<git-hash>` (and `.dirty` with uncommitted changes).
 
+## Committing and releasing are separate
+- A fix or feature is one commit with an ordinary message (no version number in it) and a line under `[Unreleased]` in
+  `CHANGELOG.md`. No version change, no tag. Pushing `main` only builds and tests.
+- A release is made only when the owner asks for one, for everything collected under `[Unreleased]`. To try the packages without
+  releasing, run the Packages workflow by hand.
+
 ## Cutting a release
 1. Make sure `cmake --build build && ./build/tests/daemon_tests` is green and the working tree is clean.
 2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a new `## [x.y.z] - YYYY-MM-DD` heading.
 3. Change the version in `CMakeLists.txt` and in the version badge of `README.md`.
-4. `git commit -am "Release x.y.z"` then `git tag -a vx.y.z -m "Daemon x.y.z"` (tag name = `v` + version).
+4. Commit with an ordinary message (for example "Update the version and changelog"), then `git tag -a vx.y.z -m "Daemon x.y.z"`
+   (tag name = `v` + version).
 5. Re-run CMake (`cmake -S . -B build`) and check `./build/app/daemon --version` prints `Daemon x.y.z` without a `+hash`.
 6. Push the commit and the tag (`git push origin main vX.Y.Z`). **This publishes the release.**
 
