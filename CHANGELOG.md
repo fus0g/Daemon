@@ -5,12 +5,17 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
 ### Added
-- Packages are built by GitHub Actions. New formats besides .deb and .rpm: Arch, Slackware, portable tarball, `.run` installer, AppImage, snap, Flatpak, Void, a container image, and Nix / Gentoo / Guix / Solus recipes (see docs/RELEASING.md for which are tested). Pushes are built and tested by CI.
+- Many more ways to install: besides `.deb` and `.rpm` there are now Arch, Void and Slackware packages, a portable tarball, a `.run` installer, an AppImage, a snap, a Flatpak, a container recipe, and Nix / Gentoo / Guix / Solus recipes. The README has the command for each; docs/RELEASING.md says which are tested.
+- Releases are built, checked and published by GitHub Actions from a version tag; every push is built and tested.
+- README rewritten with the current features and a new screenshot.
 
 ### Fixed
 - Installed packages had no icons on any machine without the source folder: the icon font was never installed.
-- Packages again start on glibc 2.38 (they had come to need 2.43, and the bundled libstdc++ tied them to the build machine's glibc; the GCC runtime is now linked into the program).
+- Packages did not start on older distributions such as Ubuntu 24.04: they needed glibc 2.43 and carried the build machine's libstdc++. They now need glibc 2.38, with the GCC runtime linked into the program.
+- The `.rpm` depends on the Vulkan library itself instead of a Fedora package name.
 
 ## [0.17.1] - 2026-12-01
 
@@ -226,7 +231,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.17.1...HEAD
+[Unreleased]: https://example.invalid/compare/v0.18.0...HEAD
+[0.18.0]: https://example.invalid/compare/v0.17.1...v0.18.0
 [0.17.1]: https://example.invalid/compare/v0.17.0...v0.17.1
 [0.17.0]: https://example.invalid/compare/v0.16.1...v0.17.0
 [0.16.1]: https://example.invalid/compare/v0.16.0...v0.16.1
