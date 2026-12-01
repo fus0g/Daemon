@@ -1,0 +1,218 @@
+# Builds every package format. Runs for version tags (and leaves a DRAFT release) or by hand from the Actions tab.
+name: Packages
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - name: Install build and packaging tools
+        run: >
+          dnf -y install gcc-c++ libstdc++-devel cmake ninja-build wayland-devel libxkbcommon-devel vulkan-headers
+          vulkan-loader-devel glslc git tar xz zstd curl findutils which file binutils rpm-build squashfs-tools
+          desktop-file-utils
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Package
+        run: tools/package.sh deb rpm arch slackware tar run appimage snap source recipes
+      - name: Test
+        run: |
+          cmake --build build-release
+          ./build-release/tests/daemon_tests
+      - name: Check the glibc floor and the bundled assets
+        run: |
+          tools/check-glibc.sh build-release/stage
+          test -f build-release/stage/usr/share/daemon/materialdesignicons.ttf
+          test -x build-release/stage/usr/lib/daemon/shell/fish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/*
+          if-no-files-found: error
+
+  # Install each package on the distribution it is for and start the program.
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: deb on Ubuntu 24.04
+            image: ubuntu:24.04
+            run: apt-get update && apt-get install -y ./daemon-ide_*.deb && daemon --version
+          - name: deb on Debian 13
+            image: debian:trixie
+            run: apt-get update && apt-get install -y ./daemon-ide_*.deb && daemon --version
+          - name: rpm on Fedora
+            image: fedora:latest
+            run: dnf -y install ./daemon-ide-*.x86_64.rpm && daemon --version
+          - name: Arch Linux
+            image: archlinux:latest
+            run: pacman -Syu --noconfirm && pacman -U --noconfirm ./daemon-ide-*.pkg.tar.zst && daemon --version
+          - name: tarball and run installer
+            image: ubuntu:24.04
+            run: >
+              apt-get update && apt-get install -y libvulkan1 xz-utils &&
+              tar -xJf daemon-ide-*-linux-x86_64.tar.xz && ./daemon-ide-*/bin/daemon --version &&
+              sh ./daemon-ide-*.run /opt/d && /opt/d/bin/daemon --version
+          - name: AppImage
+            image: ubuntu:24.04
+            run: apt-get update && apt-get install -y libvulkan1 && chmod +x Daemon-*.AppImage && APPIMAGE_EXTRACT_AND_RUN=1 ./Daemon-*.AppImage --version
+    name: verify ${{ matrix.name }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Install and start
+        env:
+          IMAGE: ${{ matrix.image }}
+          SCRIPT: ${{ matrix.run }}
+        run: docker run --rm -v "$PWD/dist:/dist" -w /dist "$IMAGE" sh -ec "$SCRIPT"
+
+  verify-snap:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Install and start
+        run: |
+          sudo apt-get update && sudo apt-get install -y libvulkan1
+          sudo snap install --dangerous --classic dist/*.snap
+          /snap/bin/daemon-ide --version
+
+  verify-container:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Build the image and start
+        run: |
+          docker build -f packaging/container/Containerfile -t daemon-ide dist
+          docker run --rm daemon-ide --version
+
+  flatpak:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Install Flatpak and the runtime
+        run: |
+          sudo apt-get update && sudo apt-get install -y flatpak
+          flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak --user install -y flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08
+      - name: Bundle
+        run: |
+          mkdir -p out
+          packaging/flatpak/build.sh dist/daemon-ide-*-linux-x86_64.tar.xz out
+          flatpak --user install -y out/*.flatpak
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flatpak
+          path: out/*.flatpak
+          if-no-files-found: error
+
+  void:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Build, install and start
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/w" -w /w ghcr.io/void-linux/void-glibc-full:latest sh -ec '
+            packaging/void/build.sh dist/daemon-ide-*-linux-x86_64.tar.xz out
+            xbps-rindex -a out/*.xbps
+            xbps-install -Syu xbps
+            xbps-install -y --repository="$PWD/out" daemon-ide
+            daemon --version
+            rm -f out/*-repodata'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: void
+          path: out/*.xbps
+          if-no-files-found: error
+
+  nix:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true   # not yet proven
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Build and start
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w nixos/nix sh -ec '
+            tarball="$(ls dist/daemon-ide-*-linux-x86_64.tar.xz)"
+            version="${tarball#dist/daemon-ide-}"; version="${version%-linux-x86_64.tar.xz}"
+            nix-channel --update
+            nix-build -E "with import <nixpkgs> {}; callPackage ./packaging/nix/package.nix { src = ./$tarball; version = \"$version\"; }"
+            ./result/bin/daemon --version'
+
+  alpine:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true   # a source build against musl: not yet proven
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Build
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD:/w" -w /w alpine:edge sh -ec 'packaging/alpine/build.sh dist/daemon-ide-*-source.tar.gz out'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: alpine
+          path: out/*.apk
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [build, verify, verify-snap, verify-container, flatpak, void, nix, alpine]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd out
+          sha256sum * > SHA256SUMS
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Daemon ${TAG#v}" --generate-notes *

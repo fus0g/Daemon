@@ -17,18 +17,31 @@ Daemon follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 5. Re-run CMake (`cmake -S . -B build`) and check `./build/app/daemon --version` prints `Daemon x.y.z` without a `+hash`.
 6. Push the commit and the tag (`git push && git push --tags`) once a remote exists.
 
-## Packages (.deb, .rpm)
-```
-tools/package.sh [deb|rpm|all]        # or: cmake --build build --target package-deb|package-rpm|packages
-```
-Output goes to `dist/` (git-ignored): `daemon-ide_<ver>-1_amd64.deb`, `daemon-ide-<ver>-1.<arch>.rpm`.
-Untagged commits get a pre-release suffix (`0.1.0~git<hash>`, rpm release `0.1.git<hash>`), tagged ones are clean.
+## Packages
+Releases are built on GitHub, not on a developer machine.
 
-How it works: a Release build in `build-release/`, installed into `build-release/stage/usr`, stripped (about 6.5 MB), plus the GCC
-runtime and Wayland/xkbcommon libraries copied to `usr/lib/daemon` (the executable's RUNPATH is `$ORIGIN/../lib/daemon`). `compat.c`
-redirects `sqrtf`/`acosf` to the double versions so the binary only needs **glibc >= 2.38** (Ubuntu 24.04+, Debian 13+, Fedora 39+,
-Arch, openSUSE Tumbleweed). The .deb is assembled with `ar`/`tar` (no dpkg needed); the .rpm with `rpmbuild`.
-An AppImage build existed briefly and was dropped (too slow); the staged tree in `build-release/stage` is what it wrapped, so it can be
-brought back as one more `make_*` function in `tools/package.sh`.
-Installed packages provide `/usr/share/applications/daemon.desktop`, so the first-start self-registration (`installDesktopEntry`) is skipped.
-Vulkan itself and a GPU driver always come from the system (`libvulkan1` / `vulkan-loader` dependency).
+- `.github/workflows/ci.yml` builds and tests every push to `main` and every pull request.
+- `.github/workflows/packages.yml` builds all packages. Run it from the Actions tab to try it; pushing a `vX.Y.Z` tag also creates
+  a **draft** GitHub release with the files and `SHA256SUMS`, which you publish by hand.
+
+| Format | Made by | Checked in CI |
+|---|---|---|
+| `.deb`, `.rpm`, Arch `.pkg.tar.zst`, `.tar.xz`, `.run`, AppImage, `.snap` (classic) | `tools/package.sh` | installed and started |
+| Container image | `packaging/container/Containerfile` | built and started |
+| Void `.xbps` | `packaging/void/build.sh` | installed and started |
+| Flatpak bundle | `packaging/flatpak/build.sh` | built and installed, not started |
+| Alpine `.apk` (source build, musl) | `packaging/alpine/` | built; allowed to fail |
+| Nix | `packaging/nix/package.nix` | built and started; allowed to fail |
+| Slackware `.txz`, source tarball | `tools/package.sh` | no |
+| Gentoo, Guix, Solus recipes (`*-recipes.tar.xz`) | templates in `packaging/` | no |
+
+How it works: a Release build in `build-release/`, installed into `build-release/stage/usr`, stripped, plus the GCC runtime and
+Wayland/xkbcommon libraries copied to `usr/lib/daemon` (RUNPATH `$ORIGIN/../lib/daemon`). The tree is relocatable. `app/compat.c`
+redirects `sqrtf`/`acosf`/`atan2f` so the binary only needs **glibc >= 2.38**; `tools/check-glibc.sh` fails the build if a new
+symbol breaks that. Vulkan and a GPU driver always come from the system.
+
+The Flatpak starts Daemon on the host (`flatpak-spawn --host`) and the snap uses classic confinement, because an IDE must run the
+system's compiler and tools; neither is a sandbox, and neither would be accepted by Flathub / the Snap Store without review.
+The Gentoo, Guix and Solus recipes download from the GitHub release, so they work only once it is published.
+
+`tools/package.sh <format>` still works locally; `cmake --build build --target packages` calls it.

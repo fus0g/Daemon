@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Solus recipe for Daemon @VERSION@:  sudo solbuild build package.yml
+name       : daemon-ide
+version    : @VERSION@
+release    : 1
+source     :
+    - https://github.com/fus0g/Daemon/releases/download/v@VERSION@/daemon-ide-@VERSION@-linux-x86_64.tar.xz : @SHA256@
+license    : GPL-3.0-or-later
+component  : programming.ide
+homepage   : https://github.com/fus0g/Daemon
+summary    : Native Wayland + Vulkan C++ IDE
+description: |
+    A code editor and IDE for Linux with clangd intelligence, CMake projects, a gdb debugger and git.
+rundep     :
+    - vulkan
+strip      : no
+install    : |
+    install -dm00755 $installdir/usr
+    cp -a bin lib share $installdir/usr/

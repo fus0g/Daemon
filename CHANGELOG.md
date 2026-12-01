@@ -5,6 +5,13 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Added
+- Packages are built by GitHub Actions. New formats besides .deb and .rpm: Arch, Slackware, portable tarball, `.run` installer, AppImage, snap, Flatpak, Void, Alpine, a container image, and Nix / Gentoo / Guix / Solus recipes (see docs/RELEASING.md for which are tested). Pushes are built and tested by CI.
+
+### Fixed
+- Installed packages had no icons on any machine without the source folder: the icon font was never installed.
+- Packages again start on glibc 2.38 (they had come to need 2.43).
+
 ## [0.17.1] - 2026-12-01
 
 ### Changed

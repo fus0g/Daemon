@@ -16,6 +16,7 @@ Daemon is a Linux-only IDE: a native **Wayland** client with a **Vulkan 1.3** re
 
 ## Ground rules
 1. **Build and test after every change**: `cmake --build build && ./build/tests/daemon_tests` (must print `all tests passed`).
+   Packages and release builds are made on GitHub Actions (`docs/RELEASING.md`), not on the owner's machine.
 2. **Look at the result.** UI work is judged visually; use `--screenshot` (see `docs/DEVELOPMENT.md`) and read the PNG.
 3. **Commit each finished change** with a clear message. Keep commits focused; do not rewrite history.
 4. **Never kill processes by name or pattern** (only by PID you started). Keep temp files out of the repo.

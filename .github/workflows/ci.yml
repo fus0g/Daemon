@@ -1,0 +1,25 @@
+# Build and test every change. Fedora's container matches the toolchain Daemon is developed with (GCC 16, CMake 4.3).
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - name: Install build tools
+        run: >
+          dnf -y install gcc-c++ libstdc++-devel cmake ninja-build wayland-devel libxkbcommon-devel vulkan-headers
+          vulkan-loader-devel glslc git tar xz curl findutils which
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja
+          cmake --build build
+      - name: Test
+        run: ./build/tests/daemon_tests
