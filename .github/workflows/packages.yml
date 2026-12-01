@@ -146,9 +146,10 @@ jobs:
         run: |
           mkdir -p out
           docker run --rm -v "$PWD:/w" -w /w ghcr.io/void-linux/void-glibc-full:latest sh -ec '
+            xbps-install -Syu xbps
+            xbps-install -y xz
             packaging/void/build.sh dist/daemon-ide-*-linux-x86_64.tar.xz out
             xbps-rindex -a out/*.xbps
-            xbps-install -Syu xbps
             xbps-install -y --repository="$PWD/out" daemon-ide
             daemon --version
             rm -f out/*-repodata'

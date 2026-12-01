@@ -9,5 +9,7 @@ adduser -D builder; addgroup builder abuild; echo "builder ALL=(ALL) NOPASSWD: A
 mkdir -p /tmp/apk && cp "$tarball" /tmp/apk/
 sed "s/@VERSION@/$version/" "$here/APKBUILD" > /tmp/apk/APKBUILD
 chown -R builder /tmp/apk
-su builder -c "abuild-keygen -a -n && cd /tmp/apk && abuild checksum && abuild -r -P /tmp/apk/out"
+su builder -c "abuild-keygen -a -n"
+cp /home/builder/.config/abuild/*.rsa.pub /home/builder/.abuild/*.rsa.pub /etc/apk/keys/ 2>/dev/null || true   # either location
+su builder -c "cd /tmp/apk && abuild checksum && abuild -r -P /tmp/apk/out"
 find /tmp/apk/out -name '*.apk' -exec cp {} "$out/" \;
