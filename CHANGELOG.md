@@ -10,7 +10,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ### Fixed
 - Installed packages had no icons on any machine without the source folder: the icon font was never installed.
-- Packages again start on glibc 2.38 (they had come to need 2.43).
+- Packages again start on glibc 2.38 (they had come to need 2.43, and the bundled libstdc++ tied them to the build machine's glibc; the GCC runtime is now linked into the program).
 
 ## [0.17.1] - 2026-12-01
 

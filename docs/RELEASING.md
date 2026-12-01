@@ -35,8 +35,8 @@ Releases are built on GitHub, not on a developer machine.
 | Slackware `.txz`, source tarball | `tools/package.sh` | no |
 | Gentoo, Guix, Solus recipes (`*-recipes.tar.xz`) | templates in `packaging/` | no |
 
-How it works: a Release build in `build-release/`, installed into `build-release/stage/usr`, stripped, plus the GCC runtime and
-Wayland/xkbcommon libraries copied to `usr/lib/daemon` (RUNPATH `$ORIGIN/../lib/daemon`). The tree is relocatable. `app/compat.c`
+How it works: a Release build in `build-release/`, installed into `build-release/stage/usr`, stripped, with the GCC runtime linked in
+(`DAEMON_STATIC_RUNTIME`) and the Wayland/xkbcommon libraries copied to `usr/lib/daemon` (RUNPATH `$ORIGIN/../lib/daemon`). The tree is relocatable. `app/compat.c`
 redirects `sqrtf`/`acosf`/`atan2f` so the binary only needs **glibc >= 2.38**; `tools/check-glibc.sh` fails the build if a new
 symbol breaks that. Vulkan and a GPU driver always come from the system.
 

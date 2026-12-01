@@ -5,8 +5,8 @@
 #   tools/package.sh [format...]      (default: all)
 #     deb rpm arch slackware tar run appimage snap source recipes
 #
-# One Release build is made in build-release/, installed into a staging tree together with the GCC runtime it was built with
-# (the executable finds it through its RUNPATH), and then wrapped once per format. Needs: cmake, ninja, strip, tar, xz, ar.
+# One Release build is made in build-release/ with the GCC runtime linked in, installed into a staging tree together with the
+# Wayland and xkbcommon libraries (found through the RUNPATH), and then wrapped once per format. Needs: cmake, ninja, strip, tar, xz, ar, libstdc++.a.
 # rpm needs rpmbuild; arch needs zstd; snap needs mksquashfs; appimage downloads a pinned appimagetool; source needs git.
 # `all` skips a format whose tool is missing; naming the format makes that an error.
 # The result needs glibc >= 2.38 (Ubuntu 24.04+, Debian 13+, Fedora 39+, Arch, openSUSE Tumbleweed).
@@ -58,16 +58,16 @@ stage() {
   tools/fetch-fish.sh
   tools/fetch-fonts.sh
   echo "== Building Daemon $VERSION ($HASH) Release"
-  cmake -S . -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null
+  cmake -S . -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DDAEMON_STATIC_RUNTIME=ON >/dev/null
   cmake --build "$BUILD" --target daemon
   echo "== Staging"
   rm -rf "$STAGE"
   DESTDIR="$STAGE" cmake --install "$BUILD" --prefix /usr >/dev/null
   strip --strip-unneeded "$STAGE/usr/bin/daemon"
-  # The GCC runtime and the small Wayland libraries travel with the program (RUNPATH $ORIGIN/../lib/daemon).
+  # The small Wayland libraries travel with the program (RUNPATH $ORIGIN/../lib/daemon).
   mkdir -p "$STAGE/usr/lib/daemon"
   local lib path
-  for lib in libstdc++.so.6 libgcc_s.so.1 libwayland-client.so.0 libwayland-cursor.so.0 libxkbcommon.so.0; do
+  for lib in libwayland-client.so.0 libwayland-cursor.so.0 libxkbcommon.so.0; do
     path="$(ldd "$STAGE/usr/bin/daemon" | awk -v l="$lib" '$1==l {print $3}')"
     [[ -n "$path" ]] && cp -L "$path" "$STAGE/usr/lib/daemon/$lib"
   done
@@ -113,7 +113,6 @@ make_rpm() {
   cat > "$w/SPECS/daemon-ide.spec" <<EOF
 %global debug_package %{nil}
 %global __strip /bin/true
-%global __requires_exclude ^(libstdc\+\+|libgcc_s).*
 %global __provides_exclude_from ^%{_prefix}/lib/daemon/.*
 Name:           daemon-ide
 Version:        $VERSION

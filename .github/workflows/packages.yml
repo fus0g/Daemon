@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Install build and packaging tools
         run: >
-          dnf -y install gcc-c++ libstdc++-devel cmake ninja-build wayland-devel libxkbcommon-devel vulkan-headers
+          dnf -y install gcc-c++ libstdc++-devel libstdc++-static cmake ninja-build wayland-devel libxkbcommon-devel vulkan-headers
           vulkan-loader-devel glslc git tar xz zstd curl findutils which file binutils rpm-build squashfs-tools
           desktop-file-utils
       - uses: actions/checkout@v7

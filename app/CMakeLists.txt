@@ -63,9 +63,13 @@ target_link_libraries(daemon_app PUBLIC daemon_base daemon_text daemon_ui daemon
 add_executable(daemon main.cpp compat.c)
 set_source_files_properties(compat.c PROPERTIES COMPILE_OPTIONS "-fno-builtin-sqrt;-fno-builtin-acos;-fno-builtin-atan2;-O1")
 target_link_libraries(daemon PRIVATE daemon_app)
-# Portability: needs glibc >= 2.38 only (see compat.c). The GCC runtime this was built with is bundled by the packages
-# (tools/package.sh) in <prefix>/lib/daemon, which the executable finds through its RUNPATH, so it also runs on distributions
-# that ship an older libstdc++. In a plain build tree that directory does not exist and the system libraries are used.
+# Portability: needs glibc >= 2.38 only (see compat.c). Packages (tools/package.sh) link the GCC runtime into the program,
+# so it also runs on distributions with an older libstdc++; copying the build machine's libstdc++.so would not do, because that
+# one is tied to the build machine's glibc. The few small libraries the packages carry live in <prefix>/lib/daemon (RUNPATH).
+option(DAEMON_STATIC_RUNTIME "Link libstdc++ and libgcc into the executable (for distributable packages)" OFF)
+if(DAEMON_STATIC_RUNTIME)
+  target_link_options(daemon PRIVATE -static-libstdc++ -static-libgcc)
+endif()
 target_link_options(daemon PRIVATE "LINKER:-rpath,$ORIGIN/../lib/daemon" -Wl,--wrap=sqrtf -Wl,--wrap=acosf -Wl,--wrap=atan2f)
 install(TARGETS daemon RUNTIME DESTINATION bin)
 # development builds find the shipped shell in the source tree

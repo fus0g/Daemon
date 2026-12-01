@@ -22,9 +22,9 @@ monospace font (e.g. Source Code Pro, OFL), clangd, gdb, git and CMake. They are
 Generated protocol code (from the XML above) is produced at build time.
 
 ## Libraries bundled inside release packages
-`tools/package.sh` ships these next to the executable (`<prefix>/lib/daemon`), unmodified, from the build machine:
-`libstdc++` and `libgcc_s` (GCC Runtime Library Exception, GPL-3.0-or-later WITH GCC-exception-3.1), `libwayland-client` and
-`libwayland-cursor` (MIT), `libxkbcommon` (MIT-style). Their licence texts are in the originating distribution packages
+Packages have `libstdc++` and `libgcc` linked into the executable (GPL-3.0-or-later WITH GCC-exception-3.1, GCC Runtime Library
+Exception). `tools/package.sh` ships these next to it (`<prefix>/lib/daemon`), unmodified, from the build machine:
+`libwayland-client` and `libwayland-cursor` (MIT), `libxkbcommon` (MIT-style). Their licence texts are in the originating distribution packages
 (`/usr/share/licenses/...`); include them if you redistribute the packages.
 
 `tools/package.sh` also ships **fish** 4.9.3 (the fish-shell contributors), the shell of the integrated terminal, as the
