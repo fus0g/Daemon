@@ -121,7 +121,7 @@ Release:        $RPM_RELEASE
 Summary:        $DESCRIPTION
 License:        GPL-3.0-or-later
 URL:            $HOMEPAGE
-Requires:       vulkan-loader
+Requires:       libvulkan.so.1()(64bit)
 Recommends:     clang-tools-extra cmake ninja-build gdb git mesa-vulkan-drivers
 %description
 $LONGDESC

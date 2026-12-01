@@ -12,7 +12,7 @@ Daemon follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 ## Cutting a release
 1. Make sure `cmake --build build && ./build/tests/daemon_tests` is green and the working tree is clean.
 2. Move the `[Unreleased]` notes in `CHANGELOG.md` under a new `## [x.y.z] - YYYY-MM-DD` heading.
-3. Change the version in `CMakeLists.txt`.
+3. Change the version in `CMakeLists.txt` and in the version badge of `README.md`.
 4. `git commit -am "Release x.y.z"` then `git tag -a vx.y.z -m "Daemon x.y.z"` (tag name = `v` + version).
 5. Re-run CMake (`cmake -S . -B build`) and check `./build/app/daemon --version` prints `Daemon x.y.z` without a `+hash`.
 6. Push the commit and the tag (`git push && git push --tags`) once a remote exists.
