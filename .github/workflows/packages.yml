@@ -1,4 +1,4 @@
-# Builds every package format. Runs for version tags (and leaves a DRAFT release) or by hand from the Actions tab.
+# Builds every package format. A version tag also PUBLISHES a release once the checks pass; a run by hand only builds.
 name: Packages
 on:
   push:
@@ -27,6 +27,9 @@ jobs:
           fetch-depth: 0
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Check that the tag matches the version and the changelog
+        if: github.ref_type == 'tag'
+        run: tools/release-notes.sh "${GITHUB_REF_NAME#v}"
       - name: Package
         run: tools/package.sh deb rpm arch slackware tar run appimage snap source recipes
       - name: Test
@@ -210,15 +213,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: out
           merge-multiple: true
-      - name: Draft the release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          tools/release-notes.sh "${TAG#v}" > notes.md
           cd out
           sha256sum * > SHA256SUMS
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Daemon ${TAG#v}" --generate-notes *
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Daemon ${TAG#v}" --notes-file ../notes.md *

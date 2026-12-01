@@ -15,14 +15,15 @@ Daemon follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 3. Change the version in `CMakeLists.txt` and in the version badge of `README.md`.
 4. `git commit -am "Release x.y.z"` then `git tag -a vx.y.z -m "Daemon x.y.z"` (tag name = `v` + version).
 5. Re-run CMake (`cmake -S . -B build`) and check `./build/app/daemon --version` prints `Daemon x.y.z` without a `+hash`.
-6. Push the commit and the tag (`git push && git push --tags`) once a remote exists.
+6. Push the commit and the tag (`git push origin main vX.Y.Z`). **This publishes the release.**
 
 ## Packages
 Releases are built on GitHub, not on a developer machine.
 
 - `.github/workflows/ci.yml` builds and tests every push to `main` and every pull request.
-- `.github/workflows/packages.yml` builds all packages. Run it from the Actions tab to try it; pushing a `vX.Y.Z` tag also creates
-  a **draft** GitHub release with the files and `SHA256SUMS`, which you publish by hand.
+- `.github/workflows/packages.yml` builds all packages. Run it from the Actions tab to try it; pushing a `vX.Y.Z` tag also
+  **publishes** a GitHub release with the files and `SHA256SUMS` once the checks pass. Its message is the version's section of
+  `CHANGELOG.md` (`tools/release-notes.sh X.Y.Z` prints it); the run fails if the tag, `CMakeLists.txt` and the changelog disagree.
 
 | Format | Made by | Checked in CI |
 |---|---|---|
