@@ -647,19 +647,22 @@ void App::refilterCompletion() {
     const std::string prefix = ln.substr(static_cast<std::size_t>(comp_.anchor.col), static_cast<std::size_t>(d.cursor.col - comp_.anchor.col));
     const bool dotted = comp_.dotted, pathMode = comp_.path;
     if (!std::ranges::all_of(prefix, [dotted, pathMode](char c) { return identChar(c) || (dotted && (c == '.' || c == ':')) || (pathMode && (c == '.' || c == '-' || c == '+' || c == '~' || c == '@')); })) { closeCompletion(); return; }
-    struct Ranked { int match, kind, used; int idx; };
+    struct Ranked { int match, away, kind, used; int idx; };
     std::vector<Ranked> scored;
     for (int i = 0; i < static_cast<int>(comp_.all.size()); ++i) {
         const auto& it = comp_.all[static_cast<std::size_t>(i)];
         const int sc = matchScore(prefix, it.filterText.empty() ? it.label : it.filterText);
         if (sc < 0) continue;
         const auto used = compUsed_.find(it.label);
-        scored.push_back({sc, comp_.member ? 0 : kindTier(it.kind), used == compUsed_.end() ? 0 : -std::min(used->second, 9), i});
+        const int away = it.include.empty() && it.module.empty() ? 0 : 1;   // would need an #include / import first
+        scored.push_back({sc, away, comp_.member ? 0 : kindTier(it.kind), used == compUsed_.end() ? 0 : -std::min(used->second, 9), i});
     }
-    // Better match first, then types before functions before values before macros, then what you picked before, then the
+    // Better match first, then what is already in scope before what would add an include (your own `unwrap` before an unknown
+    // std::unwrap_reference), then types before functions before values before macros, then what you picked before, then the
     // server's own order (its sort text), then shorter names.
     std::ranges::stable_sort(scored, [&](const Ranked& a, const Ranked& b) {
         if (a.match != b.match) return a.match < b.match;
+        if (a.away != b.away) return a.away < b.away;
         if (a.kind != b.kind) return a.kind < b.kind;
         if (a.used != b.used) return a.used < b.used;
         const auto& x = comp_.all[static_cast<std::size_t>(a.idx)];
