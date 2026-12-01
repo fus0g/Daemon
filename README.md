@@ -70,7 +70,7 @@ usable on a laptop in power-saving mode.
 
 ### Requirements
 - x86_64 Linux with a **Wayland** session and a **Vulkan 1.3** GPU and driver
-- **glibc 2.38 or newer** (Ubuntu 24.04+, Debian 13+, Fedora 39+, Arch, openSUSE Tumbleweed, ...); Alpine uses its own source build
+- **glibc 2.38 or newer** (Ubuntu 24.04+, Debian 13+, Fedora 39+, Arch, openSUSE Tumbleweed, ...)
 
 ### Download
 Get the file for your system from the [releases page](https://github.com/fus0g/Daemon/releases) and run the command in the folder
@@ -87,9 +87,11 @@ you downloaded it to. `SHA256SUMS` lists the checksums (`sha256sum -c SHA256SUMS
 | Arch, Manjaro, EndeavourOS | `daemon-ide-*.pkg.tar.zst` | `sudo pacman -U ./daemon-ide-*.pkg.tar.zst` |
 | Void (glibc) | `daemon-ide-*.xbps` | `xbps-rindex -a daemon-ide-*.xbps && sudo xbps-install --repository="$PWD" daemon-ide` |
 | Slackware (current) | `daemon-ide-*_daemon.txz` | `sudo installpkg daemon-ide-*_daemon.txz` |
-| Alpine (experimental) | `daemon-ide-*.apk` | `sudo apk add --allow-untrusted ./daemon-ide-*.apk` |
 
 Start it with `daemon`, `daemon path/to/project` or from your application menu.
+
+**Alpine** is not supported yet: its GCC 15.2 crashes while compiling Daemon. On **Void**, use the `.xbps`; the portable formats
+below need `libffi.so.8`, which Void does not ship.
 
 ### Any distribution
 
@@ -123,7 +125,7 @@ daemon-ide
 ```
 
 > The Flatpak and the snap are **not sandboxed**: an IDE has to run your compiler, debugger and shell, so both have full access to
-> your system. The installer script and the portable archive need the Vulkan loader (`libvulkan1` / `vulkan-loader`).
+> your system. The installer script and the portable archive need the Vulkan loader (`libvulkan1` / `vulkan-loader`) and `libffi.so.8`.
 
 ### NixOS, Gentoo, Guix, Solus (experimental)
 Download `daemon-ide-*-recipes.tar.xz` and unpack it with `tar -xJf`.

@@ -16,7 +16,7 @@ options="!check"
 
 build() {
 	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-	cmake --build build --target daemon
+	cmake --build build --target daemon -- -k 0   # report every failing file, not just the first
 }
 
 package() {

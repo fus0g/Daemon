@@ -8,6 +8,8 @@ w="$(mktemp -d)"; trap 'rm -rf "$w"' EXIT
 tar -xJf "$tarball" -C "$w"
 mkdir -p "$w/root/usr"
 cp -a "$w/daemon-ide-$version/bin" "$w/daemon-ide-$version/lib" "$w/daemon-ide-$version/share" "$w/root/usr/"
+# Void's libffi is older than the one the bundled Wayland library wants, so this package uses Void's own libraries.
+rm -rf "$w/root/usr/lib/daemon/"libwayland-*.so* "$w/root/usr/lib/daemon/"libxkbcommon.so*
 cd "$out"
 xbps-create -A "$(xbps-uhelper arch)" -n "daemon-ide-${version}_1" -s "Native Wayland + Vulkan C++ IDE" \
-  -l "GPL-3.0-or-later" -H "https://github.com/fus0g/Daemon" -D "vulkan-loader>=0" "$w/root"
+  -l "GPL-3.0-or-later" -H "https://github.com/fus0g/Daemon" -D "vulkan-loader>=0 wayland>=0 libxkbcommon>=0" "$w/root"

@@ -4,6 +4,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      alpine:
+        description: Also try the Alpine build (currently fails inside GCC 15.2)
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -181,7 +186,7 @@ jobs:
   alpine:
     needs: build
     runs-on: ubuntu-latest
-    continue-on-error: true   # a source build against musl: not yet proven
+    if: ${{ inputs.alpine }}   # opt-in: Alpine's GCC 15.2 crashes on Daemon (docs/RELEASING.md)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -200,7 +205,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [build, verify, verify-snap, verify-container, flatpak, void, nix, alpine]
+    needs: [build, verify, verify-snap, verify-container, flatpak, void, nix]
     runs-on: ubuntu-latest
     permissions:
       contents: write

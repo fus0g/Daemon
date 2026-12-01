@@ -30,7 +30,7 @@ Releases are built on GitHub, not on a developer machine.
 | Container image | `packaging/container/Containerfile` | built and started |
 | Void `.xbps` | `packaging/void/build.sh` | installed and started |
 | Flatpak bundle | `packaging/flatpak/build.sh` | built and installed, not started |
-| Alpine `.apk` (source build, musl) | `packaging/alpine/` | built; allowed to fail |
+| Alpine `.apk` (source build, musl) | `packaging/alpine/` | **not available**: GCC 15.2 stops with an internal compiler error in `search.cpp`; opt-in job |
 | Nix | `packaging/nix/package.nix` | built and started; allowed to fail |
 | Slackware `.txz`, source tarball | `tools/package.sh` | no |
 | Gentoo, Guix, Solus recipes (`*-recipes.tar.xz`) | templates in `packaging/` | no |
@@ -43,5 +43,7 @@ symbol breaks that. Vulkan and a GPU driver always come from the system.
 The Flatpak starts Daemon on the host (`flatpak-spawn --host`) and the snap uses classic confinement, because an IDE must run the
 system's compiler and tools; neither is a sandbox, and neither would be accepted by Flathub / the Snap Store without review.
 The Gentoo, Guix and Solus recipes download from the GitHub release, so they work only once it is published.
+
+The Void package drops the bundled Wayland and xkbcommon libraries and uses Void's, because Void has no `libffi.so.8`.
 
 `tools/package.sh <format>` still works locally; `cmake --build build --target packages` calls it.
