@@ -46,6 +46,9 @@ foreach(px 48 64 128 256 512)
   install(FILES assets/icons/${px}x${px}/daemon.png DESTINATION share/icons/hicolor/${px}x${px}/apps)
 endforeach()
 install(FILES assets/daemon.desktop DESTINATION share/applications)
+# The icon font: without it an installed copy has no icons.
+install(FILES third_party/fonts/materialdesignicons.ttf DESTINATION share/daemon)
+install(FILES third_party/fonts/LICENSE-materialdesignicons.txt DESTINATION share/doc/daemon)
 # The integrated terminal's own shell: fish (fetched by tools/fetch-fish.sh) with Daemon's theme.
 install(FILES share/shell/daemon.fish DESTINATION share/daemon/shell)
 # Nerd Fonts (fetched by tools/fetch-fonts.sh): code fonts and the icon symbols.

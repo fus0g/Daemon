@@ -59,11 +59,15 @@ std::expected<void, std::string> FontAtlas::load(const fs::path& code, const fs:
     (void)loadFaces(title_, ui, false);   // same faces, rendered larger, for headings
 
     // ---- Material Design Icons font (Apache-2.0): all file / folder / toolbar / completion icons
-    std::vector<fs::path> remix;
-    for (const char* base : std::array<const char*, 3>{std::getenv("DAEMON_ASSETS"), DAEMON_ASSET_DIR, "/usr/share/daemon"}) {
-        if (!base) continue;
+    // Looked for next to the program first (an installed or unpacked copy is relocatable), the source tree last.
+    std::vector<fs::path> remix, bases;
+    if (const char* env = std::getenv("DAEMON_ASSETS"); env && *env) bases.emplace_back(env);
+    std::error_code xec;
+    if (const fs::path exe = fs::read_symlink("/proc/self/exe", xec); !xec) bases.push_back(exe.parent_path().parent_path() / "share/daemon");
+    bases.emplace_back(DAEMON_ASSET_DIR);
+    for (const fs::path& base : bases) {
         std::error_code ec;
-        if (fs::is_regular_file(fs::path(base) / "materialdesignicons.ttf", ec)) { remix.push_back(fs::path(base) / "materialdesignicons.ttf"); break; }
+        if (fs::is_regular_file(base / "materialdesignicons.ttf", ec)) { remix.push_back(base / "materialdesignicons.ttf"); break; }
     }
     if (!remix.empty()) (void)loadFaces(icons_, remix, false);
     setSizes(16, 13);
