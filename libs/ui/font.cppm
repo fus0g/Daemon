@@ -5,6 +5,7 @@
 // Two font roles share the atlas: the monospace *code* font (cell grid, used in the editor and
 // terminal-like output) and a proportional *UI* font for all chrome, with real advances and kerning.
 module;
+#include <stddef.h>   // stb_truetype 1.28 uses size_t without declaring it
 #include "stb_truetype.h"
 export module daemon.ui.font;
 import std;

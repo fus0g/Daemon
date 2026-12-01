@@ -5,6 +5,11 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-01
+
+### Changed
+- Bundled code updated to the latest upstream: stb_image 2.32 -> 2.34 (adds image size and GIF code-size checks against corrupt files), stb_truetype 1.26 -> 1.28 (font fixes), the xdg-shell and xdg-toplevel-icon protocol files (wording only). Already current: fish 4.9.3, Nerd Fonts 3.5.1, Material Design Icons 7.4.47, NanoSVG, the other two protocols.
+
 ## [0.17.0] - 2026-11-30
 
 ### Added
@@ -214,7 +219,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.17.0...HEAD
+[Unreleased]: https://example.invalid/compare/v0.17.1...HEAD
+[0.17.1]: https://example.invalid/compare/v0.17.0...v0.17.1
 [0.17.0]: https://example.invalid/compare/v0.16.1...v0.17.0
 [0.16.1]: https://example.invalid/compare/v0.16.0...v0.16.1
 [0.16.0]: https://example.invalid/compare/v0.15.1...v0.16.0

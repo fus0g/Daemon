@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // font - implementation of module daemon.ui.font.
 module;
+#include <stddef.h>   // stb_truetype 1.28 uses size_t without declaring it
 #include "stb_truetype.h"
 module daemon.ui.font;
 import std;

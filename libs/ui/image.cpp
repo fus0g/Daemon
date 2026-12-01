@@ -11,6 +11,7 @@ module;
 #include <cstdio>
 #include <cstring>
 #include <cmath>
+#include <stddef.h>   // stb_truetype 1.28 uses size_t without declaring it
 #include "stb_truetype.h"
 #include "nanosvg.h"
 #include "nanosvgrast.h"

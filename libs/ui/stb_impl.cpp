@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Single translation unit that provides the stb_truetype implementation.
 #define STB_TRUETYPE_IMPLEMENTATION
+#include <stddef.h>   // stb_truetype 1.28 uses size_t without declaring it
 #include "stb_truetype.h"
 
 // Image decoding for the Markdown preview: only the formats that matter, from memory (no stdio).
