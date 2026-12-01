@@ -7,6 +7,8 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ### Fixed
 - Completion listed library names that would need a new `#include` above your own functions: typing `unw` showed `std::unwrap_reference` and friends before a template `unwrap` of the file, and with fewer letters it was far down the list. What is already in scope now comes first.
+- The completion list and the parameter hint stayed on screen after clicking elsewhere or scrolling. Both now close, and an answer still on its way does not reopen them.
+- Clicking an entry of the completion list now accepts it (the click used to go through to the text behind it); the wheel scrolls the list.
 
 ## [0.18.0] - 2026-12-01
 

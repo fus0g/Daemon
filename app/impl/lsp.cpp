@@ -703,6 +703,45 @@ bool App::completionKey(const KeyEvent& k) {
     }
 }
 
+void App::dismissCompletion() {
+    closeCompletion();
+    closeSignature();
+    compPending_ = 0;
+    compLocalDue_ = {};
+}
+
+bool App::completionPress(Button b) {
+    if (comp_.open && compRect_.contains(mx_, my_)) {
+        const float top = compRect_.y + 4 * S();
+        const int row = my_ < top || compRowH_ <= 0 ? -1 : static_cast<int>((my_ - top) / compRowH_);
+        const int idx = comp_.scroll + row;
+        if (b == Button::Left && row >= 0 && row < kCompletionRows && idx < static_cast<int>(comp_.shown.size())) {
+            comp_.sel = idx;
+            struct Reset { Document*& o; Document* was; ~Reset() { o = was; } } reset{docOverride_, docOverride_};
+            if (!docs_.empty() && isNotebook(doc()) && comp_.owner != &doc()) docOverride_ = const_cast<Document*>(comp_.owner);
+            acceptCompletion();
+            resetCaret();
+        }
+        return true;
+    }
+    dismissCompletion();
+    return false;
+}
+
+bool App::completionScroll(float dyPx, int steps) {
+    if (!comp_.open || !compRect_.contains(mx_, my_) || compRowH_ <= 0) { dismissCompletion(); return false; }
+    compWheel_ += steps != 0 ? static_cast<float>(steps) * 3 * compRowH_ : dyPx * S();
+    const int by = static_cast<int>(compWheel_ / compRowH_);
+    if (by != 0) {
+        compWheel_ -= static_cast<float>(by) * compRowH_;
+        const int n = static_cast<int>(comp_.shown.size());
+        comp_.scroll = std::clamp(comp_.scroll + by, 0, std::max(0, n - kCompletionRows));
+        comp_.sel = std::clamp(comp_.sel, comp_.scroll, std::max(comp_.scroll, std::min(n, comp_.scroll + kCompletionRows) - 1));
+        dirty_ = true;
+    }
+    return true;
+}
+
 void App::acceptCompletion() {
     if (!comp_.open || comp_.shown.empty() || docs_.empty()) { closeCompletion(); return; }
     Document& d = doc();
@@ -883,6 +922,7 @@ void App::drawSignature() {
 }
 
 void App::drawCompletion() {
+    compRect_ = {};
     if (!comp_.open || comp_.shown.empty() || docs_.empty()) return;
     Document& active = doc();
     const Document& d = comp_.owner ? *comp_.owner : active;
@@ -934,6 +974,8 @@ void App::drawCompletion() {
     }
     x = std::clamp(x, L_.editor.x + 4 * s, std::max(L_.editor.x + 4 * s, L_.editor.right() - w - 4 * s));
     const Rect r{x, y, w, h};
+    compRect_ = r;
+    compRowH_ = rowH;
     glassPanel(r, 10 * s);
     for (int i = 0; i < rows; ++i) {
         const int idx = comp_.scroll + i;

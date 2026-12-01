@@ -354,6 +354,7 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
         if (pressed) dlgClick(b, mx_, my_);
         return;
     }
+    if (pressed && completionPress(b)) return;
     if (pressed && !(panelOpen_ && L_.panel.contains(mx_, my_))) { runFocus_ = false; termFocus_ = false; dbgConFocus_ = false; psel_.active = false; gitMsgFocus_ = false; if (!(sidebar_ && L_.side.contains(mx_, my_))) sFocus_ = -1; }
     if (hover_.show && !hover_.lines.empty() && !menu_.open && hoverRect_.contains(mx_, my_)) {   // the tooltip is selectable
         if (pressed && b == Button::Left) {
@@ -568,6 +569,7 @@ void App::onScroll(float dxPx, float dyPx, int stepsX, int stepsY) {
     if (dlg_.kind != DlgKind::None) { dlgScroll(stepsY != 0 ? static_cast<float>(stepsY) * 3 * 34 * S() : dyPx * S()); dirty_ = true; return; }
     if (menu_.open) closeMenu();
     hideHover();
+    if (completionScroll(stepsY != 0 ? 0.0f : dyPx, stepsY)) return;
     if (Pane* tp = paneAt(mx_, my_); tp && tp->tabsR.contains(mx_, my_)) {   // wheel over the tab strip: move along the tabs
         const float d = stepsY != 0 ? static_cast<float>(stepsY) : (std::abs(dxPx) > std::abs(dyPx) ? dxPx : dyPx);
         if (d != 0) { tp->tabFirst = std::max(0, tp->tabFirst + (d > 0 ? 1 : -1)); tp->tabWheeled = true; dirty_ = true; }

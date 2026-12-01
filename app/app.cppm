@@ -725,6 +725,12 @@ private:
     static int matchScore(std::string_view prefix, std::string_view text);
 
     void closeCompletion() { ++compEpoch_; if (comp_.open) { comp_ = {}; dirty_ = true; } }
+    // The mouse and the popup: a click outside (or scrolling the text) dismisses it, a click on an entry accepts it.
+    void dismissCompletion();                   // also forgets requests still on their way
+    bool completionPress(Button b);             // true: the press was on the popup and is used up
+    bool completionScroll(float dyPx, int steps);
+    Rect compRect_;                             // where the popup was drawn
+    float compRowH_ = 0, compWheel_ = 0;
 
     void requestCompletion(int triggerKind);
 
