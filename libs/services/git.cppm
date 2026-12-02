@@ -117,6 +117,9 @@ struct Branch {
 
 std::vector<Branch> branches(const fs::path& root);
 
+// Restricted Mode (the folder is not trusted): the repository's hooks do not run when Daemon commits, switches branch or pulls.
+inline std::atomic<bool>& restricted() { static std::atomic<bool> r{false}; return r; }
+
 inline Result checkout(const fs::path& root, const std::string& name) { return run(root, {"switch", name}, 60000, true); }
 inline Result fetch(const fs::path& root) { return run(root, {"fetch", "--all", "--prune"}, 120000, true); }
 inline Result pull(const fs::path& root) { return run(root, {"pull", "--ff-only"}, 120000, true); }

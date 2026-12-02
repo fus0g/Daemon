@@ -343,6 +343,29 @@ static void testGit() {
         CHECK(all.size() == 1 && all[0].added() && all[0].newCount == 2);
     }
     if (!ide::git::available()) return;
+    {   // Restricted Mode: a repository's hooks do not run
+        const fs::path repo = fs::temp_directory_path() / "daemon-git-hooks-test";
+        fs::remove_all(repo);
+        fs::create_directories(repo);
+        ide::git::run(repo, {"init", "-q"});
+        ide::git::run(repo, {"config", "user.email", "t@example.com"});
+        ide::git::run(repo, {"config", "user.name", "t"});
+        ide::git::run(repo, {"config", "commit.gpgsign", "false"});
+        const fs::path hook = repo / ".git/hooks/pre-commit", marker = repo / "HOOK-RAN";
+        { std::ofstream(hook) << "#!/bin/sh\ntouch '" << marker.string() << "'\n"; }
+        fs::permissions(hook, fs::perms::owner_all);
+        { std::ofstream(repo / "a.txt") << "x\n"; }
+        ide::git::run(repo, {"add", "a.txt"});
+        ide::git::restricted() = true;
+        CHECK(ide::git::commit(repo, "one").ok());
+        CHECK(!fs::exists(marker));                    // restricted: the hook was not run
+        ide::git::restricted() = false;
+        { std::ofstream(repo / "a.txt") << "y\n"; }
+        ide::git::run(repo, {"add", "a.txt"});
+        CHECK(ide::git::commit(repo, "two").ok());
+        CHECK(fs::exists(marker));                     // trusted: the hook is the user's own and runs
+        fs::remove_all(repo);
+    }
     {   // a repository's core.fsmonitor command must not run when Daemon asks for the status
         const fs::path repo = fs::temp_directory_path() / "daemon-git-fsmonitor-test";
         fs::remove_all(repo);
