@@ -997,6 +997,7 @@ static void testSettings() {
     }
     Settings s;
     CHECK(s.i("editor.tabWidth") == 4 && s.b("editor.minimap") && s.s("terminal.shell").empty());
+    CHECK(!s.b("markdown.remoteImages"));                                      // nothing is fetched from the web unless asked for
     CHECK(s.toText() == "{}\n");
     CHECK(s.set("editor.tabWidth", 2) && s.i("editor.tabWidth") == 2 && !s.isDefault("editor.tabWidth"));
     CHECK(s.set("editor.fontSize", 500) && s.i("editor.fontSize") == 48);      // clamped

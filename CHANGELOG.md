@@ -12,6 +12,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 - Search: a regular expression can no longer crash or hang the search. Lines over 4000 characters (minified files) are skipped in regular-expression mode, and patterns that repeat a repeated group, like `(a+)+`, are refused with a message.
 
 ### Security
+- Markdown preview no longer loads pictures from the web unless you turn on Settings > Markdown > Load images from the web: a README you did not write could otherwise make Daemon contact addresses of its choosing and report that you read it.
 - Git blame and shader checking keep their scratch files in a private, unpredictably named folder instead of a guessable name in `/tmp`, so another user cannot plant a link or swap a file there.
 - Debugger: a folder, program or argument containing a line break or control character is refused, so it cannot become a second gdb command.
 - Git: a repository's `core.fsmonitor` setting (a command git runs on every status) is ignored, so opening a repository that came with its own `.git` folder cannot run a program.

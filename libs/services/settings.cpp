@@ -84,7 +84,7 @@ const std::vector<Def>& defs() {
         v.push_back(text("notebook.compiler", "Notebooks", "Compiler", "g++ 15 or newer that builds the cells. Empty: g++ (the DAEMON_NB_CXX variable wins)."));
         v.push_back(text("notebook.flags", "Notebooks", "Extra compiler flags", "Added to every cell, e.g. -O1 -Wall. %flags in a cell adds to them."));
 
-        v.push_back(boolean("markdown.remoteImages", "Markdown", "Load images from the web", "Preview pictures that are linked with https (cached on disk).", true));
+        v.push_back(boolean("markdown.remoteImages", "Markdown", "Load images from the web", "Preview pictures that are linked with https (cached on disk). Off by default: a document you did not write can make Daemon contact any address, and the address owner learns that you read it.", false));
         v.push_back(boolean("general.toolReminders", "Tools", "Remind me about missing tools", "Open this page at start-up when a tool Daemon needs is missing.", true));
         return v;
     }();
