@@ -55,7 +55,7 @@ std::expected<void, std::string> Document::load(const std::string& file) {
 
 std::expected<void, std::string> Document::save() {
     if (path.empty()) return std::unexpected("no file name");
-    if (!writeFile(path, buf.text())) return std::unexpected("cannot write " + path + ": " + std::strerror(errno));
+    if (!writeFileAtomic(path, buf.text())) return std::unexpected("cannot write " + path + ": " + std::strerror(errno));
     buf.markSaved();
     stampDisk();
     return {};

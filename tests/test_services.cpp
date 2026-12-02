@@ -404,6 +404,28 @@ static void testGit() {
     fs::remove_all(root);
 }
 
+static void testAtomicSave() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "daemon-atomic-save-test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    CHECK(writeFileAtomic(dir / "new.txt", "one"));
+    CHECK(readFile(dir / "new.txt").value_or("") == "one");
+    ::chmod((dir / "new.txt").c_str(), 0640);
+    CHECK(writeFileAtomic(dir / "new.txt", std::string(100000, 'x')));
+    CHECK(readFile(dir / "new.txt")->size() == 100000);
+    struct stat st{};
+    CHECK(::stat((dir / "new.txt").c_str(), &st) == 0 && (st.st_mode & 07777) == 0640);   // permissions kept
+    fs::create_symlink("new.txt", dir / "link.txt");
+    CHECK(writeFileAtomic(dir / "link.txt", "via link"));
+    CHECK(fs::is_symlink(dir / "link.txt") && readFile(dir / "new.txt").value_or("") == "via link");   // the link survives
+    int stray = 0;
+    for (const auto& e : fs::directory_iterator(dir)) stray += e.path().filename().string().starts_with(".daemon-save-");
+    CHECK(stray == 0);                                                                       // no temporary file left behind
+    CHECK(!writeFileAtomic(dir / "missing" / "x.txt", "no folder"));
+    fs::remove_all(dir);
+}
+
 static void testTrustedCompiler() {
     namespace fs = std::filesystem;
     using ide::cmake_detail::trustedCompiler;
@@ -1074,6 +1096,7 @@ void runServicesTests() {
     testGit();
     testTerminal();
     testPaste();
+    testAtomicSave();
     testTrustedCompiler();
     testSearch();
     testGdbMi();

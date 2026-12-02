@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Fixed
+- Saving a file writes a temporary file next to it and renames it over the original, so a full disk or a crash during a save can no longer leave the file empty or half written. Permissions are kept and a symlink is saved through.
+
 ### Security
 - Opening a project no longer runs a program the project names: the compiler listed in `compile_commands.json` is only asked for its default C++ standard when it is found on PATH or is a root-owned system file.
 - Terminal: pasted text no longer carries escape or other control characters, so text copied from a web page cannot end the bracketed paste early and run commands in your shell.

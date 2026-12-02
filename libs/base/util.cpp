@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // util - implementation of module daemon.base.util.
+module;
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 module daemon.base.util;
 import std;
 
@@ -105,6 +112,39 @@ std::optional<std::string> readFile(const std::filesystem::path& p) {
     std::string data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
     if (f.bad()) return std::nullopt;
     return data;
+}
+
+bool writeFileAtomic(const std::filesystem::path& p, std::string_view data) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    fs::path target = p;
+    if (fs::is_symlink(p, ec)) {                      // save the file the link points to, not the link
+        const fs::path real = fs::canonical(p, ec);
+        if (!ec) target = real;
+    }
+    struct stat st{};
+    const bool exists = ::stat(target.c_str(), &st) == 0;
+    if (exists && !S_ISREG(st.st_mode)) return writeFile(target, data);   // a device or a pipe: not ours to rename over
+    std::string tmpl = (target.parent_path() / (".daemon-save-" + target.filename().string() + "-XXXXXX")).string();
+    const int fd = ::mkstemp(tmpl.data());            // 0600, O_EXCL: nobody can plant a link there
+    if (fd < 0) return writeFile(target, data);       // the folder is read-only: write in place
+    bool ok = true;
+    const char* at = data.data();
+    std::size_t left = data.size();
+    while (left > 0 && ok) {
+        const ssize_t n = ::write(fd, at, left);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { ok = false; break; }
+        at += n;
+        left -= static_cast<std::size_t>(n);
+    }
+    if (ok && exists) { ::fchmod(fd, st.st_mode & 07777); (void)!::fchown(fd, st.st_uid, st.st_gid); }
+    else if (ok) { const mode_t um = ::umask(0); ::umask(um); ::fchmod(fd, 0666 & ~um); }
+    if (ok && ::fsync(fd) != 0) ok = false;
+    if (::close(fd) != 0) ok = false;
+    if (ok && ::rename(tmpl.c_str(), target.c_str()) != 0) ok = false;
+    if (!ok) { const int e = errno; ::unlink(tmpl.c_str()); errno = e; }
+    return ok;
 }
 
 bool writeFile(const std::filesystem::path& p, std::string_view data) {
