@@ -69,7 +69,15 @@ struct DaemonState {
     std::string updateSkipped;       // "Skip this version"
     std::string updateToasted;       // the version the toast has already been shown for
     bool updateNotice = false;       // the one-time note that Daemon checks for updates has been shown
+    std::vector<std::string> trusted;      // folders whose authors the user trusts (their sub-folders too)
+    std::vector<std::string> restricted;   // folders the user chose to keep in Restricted Mode (so they are not asked again)
 };
+
+// Whether the user has decided about a project folder. Restricted Mode turns off what a project can make Daemon run by itself:
+// debugger conditions, log messages and watch expressions from .daemon/debug.json, and git hooks.
+enum class Trust { Unknown, Trusted, Restricted };
+Trust trustOf(const DaemonState& st, const fs::path& root);
+void setTrust(DaemonState& st, const fs::path& root, Trust t);   // Unknown forgets the decision
 
 fs::path stateFile();
 

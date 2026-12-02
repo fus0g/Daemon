@@ -415,6 +415,30 @@ static void testGit() {
     fs::remove_all(root);
 }
 
+static void testTrust() {
+    namespace fs = std::filesystem;
+    DaemonState st;
+    CHECK(trustOf(st, "/home/me/proj") == Trust::Unknown);
+    setTrust(st, "/home/me/proj", Trust::Restricted);
+    CHECK(trustOf(st, "/home/me/proj") == Trust::Restricted && trustOf(st, "/home/me/proj/sub") == Trust::Unknown);
+    setTrust(st, "/home/me/proj", Trust::Trusted);
+    CHECK(trustOf(st, "/home/me/proj") == Trust::Trusted && st.restricted.empty() && st.trusted.size() == 1);   // the new answer replaces the old one
+    CHECK(trustOf(st, "/home/me/proj/sub/deeper") == Trust::Trusted);                                           // a trusted folder trusts what is in it
+    CHECK(trustOf(st, "/home/me/project2") == Trust::Unknown && trustOf(st, "/home/me") == Trust::Unknown);   // a sibling or a parent is not trusted
+    CHECK(trustOf(st, "/home/me/proj/../other") == Trust::Unknown);                                              // no escaping through ..
+    setTrust(st, "/home/me/proj/", Trust::Unknown);
+    CHECK(trustOf(st, "/home/me/proj") == Trust::Unknown && st.trusted.empty());
+    setTrust(st, "/a/b", Trust::Trusted);
+    const fs::path dir = fs::temp_directory_path() / "daemon-trust-state-test";
+    fs::remove_all(dir);
+    ::setenv("XDG_STATE_HOME", dir.c_str(), 1);
+    saveState(st);
+    DaemonState back = loadState();
+    CHECK(back.trusted == st.trusted && trustOf(back, "/a/b/c") == Trust::Trusted);                             // it survives a restart
+    ::unsetenv("XDG_STATE_HOME");
+    fs::remove_all(dir);
+}
+
 static void testDesktopExec() {
     CHECK(desktopExecArg("/usr/bin/daemon") == R"("/usr/bin/daemon")");
     CHECK(desktopExecArg("/home/me/my apps/daemon") == R"("/home/me/my apps/daemon")");   // spaces are fine inside the quotes
@@ -1191,6 +1215,7 @@ void runServicesTests() {
     testTempDir();
     testOwnTrashDir();
     testDesktopExec();
+    testTrust();
     testTrustedCompiler();
     testSearch();
     testGdbMi();

@@ -166,6 +166,10 @@ DaemonState loadState() {
     st.updateSkipped = (*j)["updateSkipped"].str();
     st.updateToasted = (*j)["updateToasted"].str();
     st.updateNotice = (*j)["updateNotice"].boolean();
+    if (auto* a = (*j)["trusted"].array())
+        for (const auto& v : *a) if (v.isString()) st.trusted.push_back(v.str());
+    if (auto* a = (*j)["restricted"].array())
+        for (const auto& v : *a) if (v.isString()) st.restricted.push_back(v.str());
     return st;
 }
 
@@ -186,7 +190,40 @@ void saveState(const DaemonState& st) {
     j.set("updateSkipped", st.updateSkipped);
     j.set("updateToasted", st.updateToasted);
     j.set("updateNotice", st.updateNotice);
-    std::ofstream(f, std::ios::binary | std::ios::trunc) << json::dump(j);
+    auto trusted = json::array();
+    for (const auto& r : st.trusted) trusted.push(r);
+    j.set("trusted", std::move(trusted));
+    auto restricted = json::array();
+    for (const auto& r : st.restricted) restricted.push(r);
+    j.set("restricted", std::move(restricted));
+    writeFileAtomic(f, json::dump(j));
+}
+
+namespace {
+fs::path canon(const fs::path& p) {   // "/a/b/" and "/a/b" are the same folder
+    fs::path n = p.lexically_normal();
+    if (!n.has_filename() && n.has_parent_path()) n = n.parent_path();
+    return n;
+}
+bool sameOrInside(const fs::path& parent, const fs::path& child) {
+    const auto rel = canon(child).lexically_relative(canon(parent));
+    return !rel.empty() && *rel.begin() != "..";
+}
+}  // namespace
+
+Trust trustOf(const DaemonState& st, const fs::path& root) {
+    if (root.empty()) return Trust::Unknown;
+    for (const auto& t : st.trusted) if (sameOrInside(t, root)) return Trust::Trusted;   // a trusted folder trusts what is inside it
+    for (const auto& r : st.restricted) if (canon(r) == canon(root)) return Trust::Restricted;
+    return Trust::Unknown;
+}
+
+void setTrust(DaemonState& st, const fs::path& root, Trust t) {
+    const fs::path c = canon(root);
+    std::erase_if(st.trusted, [&](const std::string& x) { return canon(x) == c; });
+    std::erase_if(st.restricted, [&](const std::string& x) { return canon(x) == c; });
+    if (t == Trust::Trusted) st.trusted.push_back(c.string());
+    else if (t == Trust::Restricted) st.restricted.push_back(c.string());
 }
 
 }  // namespace ide
