@@ -124,7 +124,11 @@ private:
         const auto semi = oscBuf_.find(';');
         if (semi == std::string::npos) return;
         const int code = std::atoi(oscBuf_.substr(0, semi).c_str());
-        if (code == 0 || code == 2) { title_ = oscBuf_.substr(semi + 1); ++version_; }
+        if (code == 0 || code == 2) {   // a program names the window: keep it to printable text
+            title_.clear();
+            for (unsigned char c : std::string_view(oscBuf_).substr(semi + 1)) if (c >= 0x20 && c != 0x7f && title_.size() < 200) title_ += static_cast<char>(c);
+            ++version_;
+        }
         if (code == 7777 && semi != std::string::npos && oscBuf_.compare(semi + 1, 5, "open;") == 0 && open_.size() < 8) {
             const auto lineAt = semi + 6, sep = oscBuf_.find(';', lineAt);
             if (sep != std::string::npos && sep + 1 < oscBuf_.size() && oscBuf_[sep + 1] == '/')   // absolute paths only

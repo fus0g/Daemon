@@ -16,6 +16,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 - Clipboard: another program that stops reading while you copy, or drips data while you paste, can no longer freeze Daemon for long (copy and paste give up after 2 seconds), and a program that closes the pipe early can no longer kill it.
 
 ### Security
+- Terminal: the title a program sets keeps only printable characters and at most 200 of them.
 - Markdown preview: a link inside a project that leads outside it (`../../etc/passwd`) is not opened, and a `mailto:` link that attaches a file is not handed to the mail program.
 - Language server: a message that announces more than 256 MB, or a length that is not a number, is dropped instead of being buffered.
 - Updates: the release check and the download use only https (also across redirects), the release answer is capped at 4 MB, and file names that are `.`, `..` or start with `-` are refused.

@@ -503,6 +503,16 @@ static void testTrustedCompiler() {
     fs::remove_all(tmp);
 }
 
+static void testTerminalTitle() {
+    Terminal t(20, 5);
+    t.feed("\x1b]0;my title\x07");
+    CHECK(t.title() == "my title");
+    t.feed("\x1b]2;a\x01" "b\x7f\r\nc\x1b\\");
+    CHECK(t.title() == "abc");                                  // control characters are dropped
+    t.feed("\x1b]0;" + std::string(5000, 'x') + "\x07");
+    CHECK(t.title().size() == 200);
+}
+
 static void testPaste() {
     CHECK(pasteText("ls -la", false) == "ls -la");
     CHECK(pasteText("a\nb", false) == "a\rb");
@@ -1175,6 +1185,7 @@ void runServicesTests() {
     testGit();
     testTerminal();
     testPaste();
+    testTerminalTitle();
     testAtomicSave();
     testSpecialFiles();
     testTempDir();
