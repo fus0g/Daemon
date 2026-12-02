@@ -15,6 +15,7 @@ target_sources(daemon_services
     settings.cppm
     terminal.cppm
     toolchain.cppm
+    update.cppm
   PRIVATE
     cmake.cpp
     explorer.cpp
@@ -29,6 +30,7 @@ target_sources(daemon_services
     shell.cpp
     settings.cpp
     terminal.cpp
-    toolchain.cpp)
+    toolchain.cpp
+    update.cpp)
 target_link_libraries(daemon_services PUBLIC daemon_base)
 target_link_libraries(daemon_services PRIVATE daemon_warnings)

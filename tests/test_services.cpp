@@ -21,6 +21,7 @@ import daemon.services.gdb;
 import daemon.services.terminal;
 import daemon.services.lsp;
 import daemon.services.toolchain;
+import daemon.services.update;
 import daemon.services.settings;
 import daemon.services.glsl;
 import daemon.services.imports;
@@ -914,6 +915,121 @@ static void testSettings() {
     CHECK(sections().size() >= 5);
 }
 
+
+// ---- update service
+static void testUpdate() {
+    namespace up = ide::update;
+    namespace fs = std::filesystem;
+    // versions
+    CHECK(up::parseVersion("v0.18.0").valid && up::parseVersion("0.18.0+3f2a1bc").valid && up::parseVersion("0.19.0-rc1").pre);
+    CHECK(!up::parseVersion("").valid && !up::parseVersion("abc").valid && !up::parseVersion("1").valid && !up::parseVersion("1.2.3x").valid);
+    CHECK(up::isNewer("0.19.0", "0.18.0") && up::isNewer("v0.18.1", "0.18.0") && up::isNewer("1.0.0", "0.99.9") && up::isNewer("0.10.0", "0.9.9"));
+    CHECK(!up::isNewer("0.18.0", "0.18.0") && !up::isNewer("0.18.0", "0.18.0+3f2a1bc") && !up::isNewer("0.17.9", "0.18.0") && !up::isNewer("junk", "0.18.0"));
+    CHECK(up::isNewer("0.19.0", "0.19.0-rc1") && !up::isNewer("0.19.0-rc1", "0.19.0"));
+
+    // detecting how a copy was installed
+    const std::string fedora = "NAME=\"Fedora Linux\"\nID=fedora\nPRETTY_NAME=\"Fedora Linux 45 (Workstation Edition)\"\n";
+    const std::string suse = "ID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\nPRETTY_NAME=\"openSUSE Tumbleweed\"\n";
+    const std::string ubuntu = "ID=ubuntu\nID_LIKE=debian\nPRETTY_NAME=\"Ubuntu 24.04.3 LTS\"\n";
+    auto env = [](std::string exe, std::string marker, std::string os = {}) {
+        up::Environment e; e.exe = std::move(exe); e.marker = std::move(marker); e.osRelease = std::move(os); return e;
+    };
+    {
+        auto i = up::detect(env("/usr/bin/daemon", "rpm\n", fedora));
+        CHECK(i.format == up::Format::Rpm && i.manager == "dnf" && i.selfUpdate && i.distro == "Fedora Linux 45" && i.prefix == "/usr");
+        CHECK(up::detect(env("/usr/bin/daemon", "rpm", suse)).manager == "zypper");
+        CHECK(up::detect(env("/usr/bin/daemon", "rpm", ubuntu)).manager == "rpm");
+        CHECK(up::detect(env("/usr/bin/daemon", "deb", ubuntu)).manager == "apt");
+        CHECK(up::detect(env("/usr/bin/daemon", "arch")).manager == "pacman" && up::detect(env("/usr/bin/daemon", "void")).manager == "xbps");
+        auto t = env("/home/u/.local/bin/daemon", "tar"); t.prefixWritable = true;
+        auto ti = up::detect(t);
+        CHECK(ti.format == up::Format::Tar && ti.writable && ti.selfUpdate && ti.prefix == "/home/u/.local");
+        CHECK(!up::detect(env("/opt/x/bin/daemon", "run")).writable);
+        auto a = env("/tmp/.mount_Daemon/usr/bin/daemon", "appimage"); a.appimage = "/home/u/Apps/Daemon.AppImage"; a.appimageDirWritable = true;
+        auto ai = up::detect(a);
+        CHECK(ai.format == up::Format::AppImage && ai.appimage == "/home/u/Apps/Daemon.AppImage" && ai.writable && ai.selfUpdate);
+        CHECK(up::detect(env("/snap/daemon-ide/12/usr/bin/daemon", "")).format == up::Format::Snap);
+        auto fu = up::detect(env("/home/u/.local/share/flatpak/app/io.github.fus0g.Daemon/current/active/files/bin/daemon", "flatpak"));
+        CHECK(fu.format == up::Format::Flatpak && !fu.systemFlatpak);
+        CHECK(up::detect(env("/var/lib/flatpak/app/io.github.fus0g.Daemon/current/active/files/bin/daemon", "")).systemFlatpak);
+        for (auto path : {"/nix/store/abc-daemon-ide/bin/daemon", "/gnu/store/abc-daemon-ide/bin/daemon", "/opt/daemon-ide/bin/daemon"}) {
+            auto m = up::detect(env(path, "tar"));   // the path wins over a marker the tarball brought along
+            CHECK(m.format == up::Format::Managed && !m.selfUpdate && !m.note.empty());
+        }
+        auto c = env("/usr/bin/daemon", "deb"); c.container = true;
+        CHECK(up::detect(c).format == up::Format::Container);
+        auto b = env("/home/u/ide/build/app/daemon", ""); b.buildTree = true;
+        CHECK(up::detect(b).format == up::Format::Source && !up::detect(b).selfUpdate);
+        auto un = up::detect(env("/usr/bin/daemon", ""));
+        CHECK(un.format == up::Format::Unknown && !un.selfUpdate && !un.note.empty());
+        CHECK(up::formatFromId("appimage") == up::Format::AppImage && up::formatFromId("nonsense") == up::Format::Unknown && up::formatId(up::Format::Slackware) == "slackware");
+    }
+
+    // the release GitHub sends
+    const std::string json = R"({"tag_name":"v0.19.0","draft":false,"prerelease":false,"html_url":"https://github.com/fus0g/Daemon/releases/tag/v0.19.0",
+        "body":"### Added\n- **Update checks**: Daemon now tells you when a newer version exists. It never installs anything on its own.\n- A second `thing`\n### Fixed\n- Third item that is rather long and goes on and on without any sentence break so that it has to be cut at a word somewhere\n---\n**Install:** see the README",
+        "assets":[{"name":"daemon-ide-0.19.0-1.x86_64.rpm","browser_download_url":"https://github.com/fus0g/Daemon/releases/download/v0.19.0/daemon-ide-0.19.0-1.x86_64.rpm","size":12345,"digest":"sha256:ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef0123456789"},
+                  {"name":"Daemon-0.19.0-x86_64.AppImage","browser_download_url":"https://github.com/fus0g/Daemon/releases/download/v0.19.0/Daemon-0.19.0-x86_64.AppImage","size":99},
+                  {"name":"SHA256SUMS","browser_download_url":"https://github.com/fus0g/Daemon/releases/download/v0.19.0/SHA256SUMS","size":5}]})";
+    auto rel = up::parseRelease(json);
+    CHECK(rel && rel->version == "0.19.0" && rel->tag == "v0.19.0" && rel->assets.size() == 3 && rel->page.ends_with("v0.19.0"));
+    CHECK(rel && rel->assets[0].sha256 == "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789" && rel->assets[1].sha256.empty());
+    CHECK(!up::parseRelease("{ nonsense") && !up::parseRelease("{\"tag_name\":\"v0.19.0\",\"prerelease\":true}") && !up::parseRelease("{\"tag_name\":\"v0.19.0\",\"draft\":true}") && !up::parseRelease("{\"tag_name\":\"nightly\"}"));
+    const auto notes = up::noteLines(rel->notes);
+    CHECK(notes.size() == 3 && notes[0] == "Update checks" && notes[1] == "A second thing" && notes[2].ends_with("...") && notes[2].size() <= 96);
+    CHECK(up::noteLines(rel->notes, 2).size() == 2);
+    // which file belongs to which format
+    CHECK(up::pickAsset(*rel, up::Format::Rpm) && up::pickAsset(*rel, up::Format::Rpm)->size == 12345);
+    CHECK(up::pickAsset(*rel, up::Format::AppImage) && !up::pickAsset(*rel, up::Format::Deb) && !up::pickAsset(*rel, up::Format::Managed) && !up::pickAsset(*rel, up::Format::Rpm, "aarch64"));
+    CHECK(up::assetName(up::Format::Deb, "1.2.3") == "daemon-ide_1.2.3-1_amd64.deb" && up::assetName(up::Format::Arch, "1.2.3") == "daemon-ide-1.2.3-1-x86_64.pkg.tar.zst");
+    CHECK(up::assetName(up::Format::Run, "1.2.3") == up::assetName(up::Format::Tar, "1.2.3") && up::assetName(up::Format::Void, "1.2.3") == "daemon-ide-1.2.3_1.x86_64.xbps");
+    CHECK(up::assetName(up::Format::Snap, "1.2.3") == "daemon-ide_1.2.3_amd64.snap" && up::assetName(up::Format::Slackware, "1.2.3") == "daemon-ide-1.2.3-x86_64-1_daemon.txz");
+    // where downloads may come from
+    CHECK(up::allowedUrl("https://github.com/fus0g/Daemon/releases/download/v1/x") && !up::allowedUrl("https://github.com/someone/else/releases/download/v1/x") && !up::allowedUrl("https://evil.example/fus0g/Daemon/"));
+    CHECK(!up::allowedUrl("http://127.0.0.1:8123/x") && up::allowedUrl("http://127.0.0.1:8123/x", "http://127.0.0.1:8123/latest.json") && !up::allowedUrl("http://127.0.0.1:9/x", "http://127.0.0.1:8123/latest.json"));
+    CHECK(up::download({"x", "https://github.com/fus0g/Daemon/x", "", 1}, *std::make_unique<ide::toolchain::Progress>()).error.find("no SHA-256") != std::string::npos);   // no checksum: refused
+
+    // the install commands
+    auto planOf = [](std::string exe, std::string marker, std::string os, bool writable = false) {
+        up::Environment e; e.exe = std::move(exe); e.marker = std::move(marker); e.osRelease = std::move(os); e.prefixWritable = writable;
+        return up::plan(up::detect(e), "/tmp/f", "1.0.0");
+    };
+    CHECK(planOf("/usr/bin/daemon", "deb", ubuntu).at(0).argv == (std::vector<std::string>{"apt-get", "install", "-y", "/tmp/f"}) && planOf("/usr/bin/daemon", "deb", ubuntu).at(0).root);
+    CHECK(planOf("/usr/bin/daemon", "rpm", fedora).at(0).argv.at(0) == "dnf" && planOf("/usr/bin/daemon", "rpm", suse).at(0).argv.at(0) == "zypper");
+    CHECK(planOf("/usr/bin/daemon", "arch", "").at(0).argv.at(0) == "pacman" && planOf("/usr/bin/daemon", "slackware", "").at(0).argv.at(0) == "upgradepkg");
+    CHECK(planOf("/usr/bin/daemon", "void", "").at(0).argv.at(0) == "sh" && planOf("/usr/bin/daemon", "void", "").at(0).root);
+    CHECK(planOf("/snap/daemon-ide/1/usr/bin/daemon", "", "").at(0).argv.at(1) == "install");
+    CHECK(!planOf("/home/u/.local/share/flatpak/app/io.github.fus0g.Daemon/current/active/files/bin/daemon", "", "").at(0).root);
+    CHECK(planOf("/var/lib/flatpak/app/io.github.fus0g.Daemon/current/active/files/bin/daemon", "", "").at(0).root);
+    CHECK(!planOf("/home/u/.local/bin/daemon", "tar", "", true).at(0).root && planOf("/opt/x/bin/daemon", "run", "", false).at(0).root);
+    CHECK(planOf("/home/u/.local/bin/daemon", "tar", "", true).at(0).argv.back() == "/home/u/.local");
+    CHECK(planOf("/nix/store/x/bin/daemon", "", "").empty() && planOf("/usr/bin/daemon", "", "").empty());
+    {
+        up::Environment e; e.exe = "/usr/bin/daemon"; e.marker = "rpm"; e.osRelease = fedora;
+        const std::string line = up::shellCommand(up::plan(up::detect(e), "/tmp/my file.rpm", "1.0.0"));
+        CHECK(line == "sudo dnf install -y '/tmp/my file.rpm'");
+        up::Environment a; a.exe = "/tmp/m/usr/bin/daemon"; a.appimage = "/x/Daemon.AppImage";
+        CHECK(up::restartProgram(up::detect(a)) == "/x/Daemon.AppImage" && up::restartProgram(up::detect(e)) == "/usr/bin/daemon");
+    }
+    // checksums
+    const auto dir = fs::temp_directory_path() / "daemon_update_test";
+    fs::create_directories(dir);
+    { std::ofstream(dir / "abc.txt", std::ios::binary) << "abc"; }
+    CHECK(up::sha256File(dir / "abc.txt") == std::optional<std::string>("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+    CHECK(!up::sha256File(dir / "missing"));
+    // replacing an AppImage in place keeps the old one
+    {
+        const auto img = dir / "Daemon.AppImage", fresh = dir / "new.AppImage";
+        { std::ofstream(img) << "old"; std::ofstream(fresh) << "new"; }
+        up::Environment e; e.exe = "/tmp/m/usr/bin/daemon"; e.appimage = img.string(); e.appimageDirWritable = true;
+        auto r = up::apply(up::detect(e), fresh, "1.0.0", up::Elevation::Direct);
+        CHECK(r.ok && ide::readFile(img).value_or("") == "new" && ide::readFile(dir / "Daemon.AppImage.old").value_or("") == "old" && !fs::exists(dir / "Daemon.AppImage.new"));
+        e.appimage = (dir / "nothing.AppImage").string();
+        CHECK(!up::apply(up::detect(e), fresh, "1.0.0", up::Elevation::Direct).ok);
+    }
+    fs::remove_all(dir);
+}
+
 void runServicesTests() {
     testCMakePaths();
     testImports();
@@ -931,4 +1047,5 @@ void runServicesTests() {
     testTerminal();
     testSearch();
     testGdbMi();
+    testUpdate();
 }
