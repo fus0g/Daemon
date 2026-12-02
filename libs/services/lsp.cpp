@@ -351,6 +351,10 @@ int LspClient::request(const std::string& method, json::Value params, std::funct
     return id;
 }
 
+namespace {
+constexpr std::size_t kMaxMessage = 256u << 20;   // far above any real clangd answer
+}
+
 void LspClient::parseBuffer() {
     while (true) {
         auto hdrEnd = buffer_.find("\r\n\r\n");
@@ -366,8 +370,10 @@ void LspClient::parseBuffer() {
                 })) {
                 auto v = line.substr(15);
                 while (!v.empty() && v.front() == ' ') v.remove_prefix(1);
-                std::from_chars(v.data(), v.data() + v.size(), len);
-                haveLen = true;
+                const auto parsed = std::from_chars(v.data(), v.data() + v.size(), len);
+                haveLen = parsed.ec == std::errc();
+                if (haveLen && len > kMaxMessage) { buffer_.clear(); return; }   // a server that announces gigabytes: drop what it sent
+                if (!haveLen) len = 0;
             }
             if (nl == std::string_view::npos) break;
             headers.remove_prefix(nl + 2);
