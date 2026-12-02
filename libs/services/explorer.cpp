@@ -212,6 +212,12 @@ std::string percentEncode(const std::string& s) {
     return out;
 }
 
+bool ownTrashDir(const fs::path& dir) {
+    struct stat st{};
+    if (::lstat(dir.c_str(), &st) != 0) return errno == ENOENT;
+    return S_ISDIR(st.st_mode) && st.st_uid == ::getuid();
+}
+
 namespace {
 
 // A file on another drive or file system cannot be moved into the home Trash: the freedesktop specification puts it into
@@ -226,6 +232,7 @@ bool trashOnSameVolume(const fs::path& abs, const std::string& date) {
         top = top.parent_path();
     }
     const fs::path base = top / (".Trash-" + std::to_string(::getuid()));
+    if (!ownTrashDir(base)) return false;   // a symlink or somebody else's folder: do not put anything into it
     std::error_code ec;
     fs::create_directories(base / "files", ec);
     fs::create_directories(base / "info", ec);

@@ -415,6 +415,19 @@ static void testGit() {
     fs::remove_all(root);
 }
 
+static void testOwnTrashDir() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "daemon-trashdir-test";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "real");
+    fs::create_symlink(dir / "real", dir / "link");
+    CHECK(fsops::ownTrashDir(dir / "real"));          // a real folder of ours
+    CHECK(fsops::ownTrashDir(dir / "missing"));       // not there yet: we may create it
+    CHECK(!fsops::ownTrashDir(dir / "link"));         // a symlink could point anywhere
+    CHECK(!fsops::ownTrashDir("/"));                  // owned by root
+    fs::remove_all(dir);
+}
+
 static void testTempDir() {
     namespace fs = std::filesystem;
     auto a = makeTempDir("daemon-test"), b = makeTempDir("daemon-test");
@@ -1156,6 +1169,7 @@ void runServicesTests() {
     testAtomicSave();
     testSpecialFiles();
     testTempDir();
+    testOwnTrashDir();
     testTrustedCompiler();
     testSearch();
     testGdbMi();

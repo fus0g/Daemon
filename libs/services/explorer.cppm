@@ -189,6 +189,9 @@ inline Status removeForever(const fs::path& p) {
 }
 
 std::string percentEncode(const std::string& s);
+// The freedesktop spec's rule for a Trash folder that sits in a shared place (the top of a volume): it must be a real directory
+// (not a symlink) that belongs to this user, otherwise someone else could redirect what we put there. A missing folder is fine.
+bool ownTrashDir(const fs::path& dir);
 
 // Moves a file or folder to the freedesktop.org Trash (~/.local/share/Trash).
 Status trash(const fs::path& path);
