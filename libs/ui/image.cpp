@@ -23,7 +23,7 @@ namespace ide {
 
 namespace {
 
-constexpr long long kMaxPixels = 64LL * 1024 * 1024;   // refuse bigger pictures outright
+constexpr long long kMaxPixels = 40LL * 1000 * 1000;   // refuse bigger pictures outright (an 8K screenshot is 33 million; each decoded picture needs about 8 bytes per pixel while it is processed)
 
 // Area-average resize of a premultiplied RGBA image (separable box filter with fractional coverage).
 Image resize(const Image& src, int dw, int dh) {

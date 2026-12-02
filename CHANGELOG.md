@@ -13,6 +13,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 - Clipboard: another program that stops reading while you copy, or drips data while you paste, can no longer freeze Daemon for long (copy and paste give up after 2 seconds), and a program that closes the pipe early can no longer kill it.
 
 ### Security
+- Pictures above 40 million pixels are refused (was 64 million), which bounds the memory a hostile image can take.
 - Markdown preview no longer loads pictures from the web unless you turn on Settings > Markdown > Load images from the web: a README you did not write could otherwise make Daemon contact addresses of its choosing and report that you read it.
 - Git blame and shader checking keep their scratch files in a private, unpredictably named folder instead of a guessable name in `/tmp`, so another user cannot plant a link or swap a file there.
 - Debugger: a folder, program or argument containing a line break or control character is refused, so it cannot become a second gdb command.
