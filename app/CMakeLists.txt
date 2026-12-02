@@ -12,6 +12,7 @@ target_sources(daemon_app
     mdview.cpp
     impl/activity_bar.cpp
     impl/auto_import.cpp
+    impl/update_view.cpp
     impl/build_run.cpp
     impl/core.cpp
     impl/desktop.cpp

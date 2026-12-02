@@ -111,6 +111,8 @@ void App::draw() {
     drawTabDrag();
     drawFileDrag();
     drawToolTip();
+    drawUpdateToast();
+    drawUpdatePanel();
     drawDialog();
     if (L_.csd && !win_.maximized() && !win_.fullscreen()) {  // hairline window outline
         const float s = std::max(1.0f, std::round(S() * 0.5f));
@@ -615,23 +617,24 @@ void App::drawStatus() {
     const Rect& r = L_.status;
     const float s = S();
     carve(r);
+    const float chipW = drawUpdateChip(r);   // the update notice sits at the far right; everything else shifts left of it
     if (docs_.empty()) return;
     Document& d = doc();
     if (isNotebook(d)) {
         const auto& nv = *notebooks_.at(&d);
-        uiLabelR(r.w - std::round(16 * s), r.y, r.h, nv.runnable ? "Notebook - C++" : "Notebook", theme::dim);
+        uiLabelR(r.w - std::round(16 * s) - chipW, r.y, r.h, nv.runnable ? "Notebook - C++" : "Notebook", theme::dim);
         uiLabel(L_.island.x + 8 * s, r.y, r.h, !message_.empty() ? message_ : d.path, !message_.empty() && messageError_ ? Color::rgb(0xe6a23c) : theme::dim, r.w - 220 * s);
         return;
     }
     if (isPreview(d)) {   // nothing editable: just say what is shown
-        uiLabelR(r.w - std::round(16 * s), r.y, r.h, "Markdown preview", theme::dim);
+        uiLabelR(r.w - std::round(16 * s) - chipW, r.y, r.h, "Markdown preview", theme::dim);
         const auto& v = previews_.at(&d);
         const std::string hint = !message_.empty() ? message_ : !v.hoverUrl.empty() ? v.hoverUrl : (v.src ? v.src->path : std::string());
         uiLabel(L_.island.x + 8 * s, r.y, r.h, hint, !message_.empty() && messageError_ ? Color::rgb(0xe6a23c) : theme::dim, r.w - 200 * s);
         return;
     }
 
-    float x = r.w - std::round(16 * s);
+    float x = r.w - std::round(16 * s) - chipW;
     const float gap = std::round(18 * s);
     auto seg = [&](const std::string& t, Color c = theme::dim) { x = uiLabelR(x, r.y, r.h, t, c) - gap; };
     seg(d.lang ? d.lang->name : "Plain Text", theme::text.mix(theme::dim, 0.3f));

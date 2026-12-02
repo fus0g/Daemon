@@ -143,6 +143,11 @@ void App::onPointerMove(float lx, float ly) {
         dirty_ = true;
     }
     if (dragField_) { dragField_->place(caretFromX(dragField_->text, mx_ - dragTextX_), true); resetCaret(); dirty_ = true; }
+    if (upd_.stage != UpdateUi::Stage::Off) {   // hover highlights on the update chip / toast / panel
+        const bool over = (upd_.chip.w > 0 && upd_.chip.contains(mx_, my_)) || (upd_.toastOpen && upd_.toast.contains(mx_, my_)) || (upd_.panelOpen && upd_.panel.contains(mx_, my_));
+        if (over || upd_.hoverAny) dirty_ = true;
+        upd_.hoverAny = over;
+    }
     outlineMoved();
     if (prompt_.kind == PromptKind::Delete && L_.side.contains(mx_, my_)) dirty_ = true;   // button hover
     int hr = -1;
@@ -354,6 +359,8 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
         if (pressed) dlgClick(b, mx_, my_);
         return;
     }
+    if (pressed) lastKeyAt_ = Clock::now();
+    if (pressed && updatePress(b)) return;
     if (pressed && completionPress(b)) return;
     if (pressed && !(panelOpen_ && L_.panel.contains(mx_, my_))) { runFocus_ = false; termFocus_ = false; dbgConFocus_ = false; psel_.active = false; gitMsgFocus_ = false; if (!(sidebar_ && L_.side.contains(mx_, my_))) sFocus_ = -1; }
     if (hover_.show && !hover_.lines.empty() && !menu_.open && hoverRect_.contains(mx_, my_)) {   // the tooltip is selectable

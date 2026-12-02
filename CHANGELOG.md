@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Added
+- Demo of the update notification (not connected to GitHub yet, so nothing is fetched or installed): a chip at the right end of the status bar, a toast that appears once per version and only after 4 s without typing or clicking (it leaves by itself after 14 s, never takes the keyboard), and a panel with what is new, how the update would be installed, download progress and a restart button. Try it with `DAEMON_DEMO_UPDATE=1`; see docs/DEVELOPMENT.md.
+
 ### Fixed
 - Completion listed library names that would need a new `#include` above your own functions: typing `unw` showed `std::unwrap_reference` and friends before a template `unwrap` of the file, and with fewer letters it was far down the list. What is already in scope now comes first.
 - The completion list and the parameter hint stayed on screen after clicking elsewhere or scrolling. Both now close, and an answer still on its way does not reopen them.

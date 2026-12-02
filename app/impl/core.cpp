@@ -80,6 +80,7 @@ std::expected<void, std::string> App::init() {
     if (opt_.files.empty() && opt_.screenshot.empty() && !explorer_.isOpen()) welcomeOpen();   // nothing to open: show the project chooser
     if (!explorer_.isOpen()) gitDetect();
     toolsCheck(opt_.screenshot.empty());   // start-up check; the dialog only opens if something is missing
+    updateDemoInit();
     resetCaret();
     feedKeys(opt_.keys);
     return {};
@@ -436,6 +437,7 @@ std::optional<Clock::time_point> App::nextWake() const {
     auto consider = [&](Clock::time_point p) { if (!t || p < *t) t = p; };
     if (focused_ && opt_.screenshot.empty() && blinking(Clock::now())) consider(nextBlink_);
     if (!message_.empty()) consider(messageUntil_);
+    if (auto uw = updateWake(Clock::now())) consider(*uw);
     if (buildEof_ || runEof_) consider(Clock::now() + std::chrono::milliseconds(30));
     if (lspFlushAt_) consider(*lspFlushAt_);
     if (!bgQueue_.empty() && lsp_) consider(bgNext_);
@@ -539,6 +541,7 @@ void App::update(Clock::time_point now, float dt) {
     if (docs_.empty()) animating_ = false;
     if (stepAnimations(dt)) { animating_ = true; dirty_ = true; }
     barTick(now);
+    updateTick(now);
     settingsPoll(now);
     outlineTick(now);
     inlayTick(now);

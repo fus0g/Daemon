@@ -785,6 +785,34 @@ private:
 
     void drawHover();
 
+    // ---- update notification (demo: nothing is fetched yet; DAEMON_DEMO_UPDATE shows how it will look and behave)
+    // Three layers, from quiet to loud: a chip in the status bar (always there while an update waits), a toast that appears
+    // once per version when you have been idle for a few seconds, and a panel with the details that opens on a click.
+    struct UpdateUi {
+        enum class Stage { Off, Available, Downloading, Installing, Done };
+        Stage stage = Stage::Off;
+        std::string current, latest, format, distro, asset;
+        std::vector<std::string> notes;
+        bool live = false;                       // timed behaviour (the toast waits for a calm moment); false: a fixed state for screenshots
+        bool toastOpen = false, toastDone = false, panelOpen = false, hoverToast = false, hoverAny = false;
+        Clock::time_point appearAfter{}, toastAt{}, toastDeadline{}, panelAt{}, stageAt{};
+        float progress = 0;
+        Rect chip, toast, toastUpdate, toastLater, toastMore, toastClose;
+        Rect panel, panelUpdate, panelSkip, panelClose, panelRestart, panelLater;
+    };
+    UpdateUi upd_;
+    Clock::time_point lastKeyAt_{};
+    void updateDemoInit();
+    void updateTick(Clock::time_point now);
+    std::optional<Clock::time_point> updateWake(Clock::time_point now) const;
+    float drawUpdateChip(const Rect& status);   // returns the width it takes at the right end of the status bar
+    void drawUpdateToast();
+    void drawUpdatePanel();
+    bool updatePress(Button b);                 // true: the press was on the update UI and is used up
+    bool updateKey(const KeyEvent& k);
+    void updateStart();
+    float updateAnim(Clock::time_point since, float seconds) const;
+
     // ---- navigation
 
     void jumpTo(const std::string& path, int line, int u16col);
