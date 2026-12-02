@@ -6,6 +6,10 @@ import std;
 
 export namespace ide {
 
+// Text to type into the shell for a paste. Escape and the other control characters are removed (a pasted ESC[201~ would otherwise
+// end the bracketed paste early and let the rest run as typed commands); tabs and line breaks stay, as \r.
+std::string pasteText(std::string_view text, bool bracketed);
+
 struct TermCell {
     char32_t ch = U' ';
     std::uint32_t fg = 0, bg = 0;   // 0 = default colour, otherwise 0xFF000000 | 0xRRGGBB

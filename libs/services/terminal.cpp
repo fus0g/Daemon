@@ -5,6 +5,19 @@ import std;
 
 namespace ide {
 
+std::string pasteText(std::string_view text, bool bracketed) {
+    std::string out;
+    out.reserve(text.size() + 12);
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(text[i]);
+        if (c == '\r') { if (i + 1 < text.size() && text[i + 1] == '\n') continue; out += '\r'; }   // CRLF is one line break
+        else if (c == '\n') out += '\r';
+        else if (c == '\t' || (c >= 0x20 && c != 0x7f)) out += static_cast<char>(c);
+        // everything else (ESC, BEL, NUL, DEL, the other C0 controls) is dropped
+    }
+    return bracketed ? "\x1b[200~" + out + "\x1b[201~" : out;
+}
+
 std::span<const TermCell> Terminal::viewRow(int r, int offset) const {
     const int idx = r - offset;   // < 0: inside the scrollback
     if (idx >= 0) return {&screen()[static_cast<std::size_t>(idx) * static_cast<std::size_t>(cols_)], static_cast<std::size_t>(cols_)};

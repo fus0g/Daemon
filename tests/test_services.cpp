@@ -404,6 +404,18 @@ static void testGit() {
     fs::remove_all(root);
 }
 
+static void testPaste() {
+    CHECK(pasteText("ls -la", false) == "ls -la");
+    CHECK(pasteText("a\nb", false) == "a\rb");
+    CHECK(pasteText("a\r\nb", false) == "a\rb");
+    CHECK(pasteText("x", true) == "\x1b[200~x\x1b[201~");
+    // the escape that would end the bracketed paste early is gone, so the rest cannot run as typed commands
+    CHECK(pasteText("ok\x1b[201~rm -rf ~", true) == "\x1b[200~ok[201~rm -rf ~\x1b[201~");
+    CHECK(pasteText(std::string("a\0b\x07\x7f", 5), false) == "ab");
+    CHECK(pasteText("tab\there", false) == "tab\there");
+    CHECK(pasteText("h\xc3\xa9llo", false) == "h\xc3\xa9llo");   // UTF-8 stays
+}
+
 static void testTerminal() {
     auto text = [](Terminal& t, int r) {
         std::string out;
@@ -1045,6 +1057,7 @@ void runServicesTests() {
     testProjects();
     testGit();
     testTerminal();
+    testPaste();
     testSearch();
     testGdbMi();
     testUpdate();

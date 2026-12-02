@@ -137,10 +137,7 @@ bool App::termKey(const KeyEvent& k) {
     if (k.ctrl && k.shift && k.key == Key::Char) {
         if (k.ch == 'c') { termCopy(); return true; }
         if (k.ch == 'v') {
-            std::string c = win_.clipboard();
-            std::erase(c, '\r');
-            if (term_.bracketedPaste()) c = "\x1b[200~" + c + "\x1b[201~";
-            termProc_->write(c);
+            termProc_->write(pasteText(win_.clipboard(), term_.bracketedPaste()));
             return true;
         }
         return false;
