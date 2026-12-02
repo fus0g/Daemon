@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Security
+- Updates: the downloaded package is kept in a private folder in your cache (`~/.cache/daemon/updates`, owned by you and checked) instead of a predictable folder in `/tmp`, so another user on the machine cannot swap it before it is installed as root.
+
 ## [0.19.0] - 2026-12-02
 
 ### Added

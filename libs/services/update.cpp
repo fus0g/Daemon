@@ -403,17 +403,38 @@ std::optional<std::string> sha256File(const fs::path& file) {
     return lower(out.substr(0, 64));
 }
 
+namespace {
+
+// <cache>/daemon/updates, created if needed. Empty when it cannot be made safe: a symlink, a folder of another user, or one that
+// others can write to is refused instead of used.
+fs::path privateDownloadDir() {
+    fs::path base;
+    if (const char* x = std::getenv("XDG_CACHE_HOME"); x && *x) base = x;
+    else if (const char* h = std::getenv("HOME"); h && *h) base = fs::path(h) / ".cache";
+    else return {};
+    const fs::path dir = base / "daemon" / "updates";
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    struct stat st{};
+    if (::lstat(dir.c_str(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != ::getuid()) return {};
+    // Readable by everyone (a package manager's sandbox user may need to read the file), writable only by the owner.
+    if (::chmod(dir.c_str(), 0755) != 0) return {};
+    return dir;
+}
+
+}  // namespace
+
 DownloadResult download(const Asset& a, toolchain::Progress& p, std::atomic<int>* step, const std::atomic<bool>* cancel) {
     DownloadResult r;
     const char* over = std::getenv("DAEMON_UPDATE_API");
     if (a.sha256.size() != 64) { r.error = "The release publishes no SHA-256 checksum for this file; refusing to install an unverified download"; return r; }
     if (!allowedUrl(a.url, over ? over : "")) { r.error = "The download address is not in the Daemon repository"; return r; }
     if (a.name.empty() || a.name.find('/') != std::string::npos) { r.error = "Unexpected file name"; return r; }
-    // A world-readable folder: the package manager runs as root (or as its own sandbox user) and must be able to read it.
+    // The package is installed as root afterwards, so nobody else may be able to replace it: the folder lives in the user's own
+    // cache (never in a shared /tmp), must be a real directory owned by this user, and only the owner may write to it.
     std::error_code ec;
-    const fs::path dir = fs::temp_directory_path(ec) / std::format("daemon-update-{}", ::getuid());
-    fs::create_directories(dir, ec);
-    fs::permissions(dir, fs::perms::owner_all | fs::perms::group_read | fs::perms::group_exec | fs::perms::others_read | fs::perms::others_exec, ec);
+    const fs::path dir = privateDownloadDir();
+    if (dir.empty()) { r.error = "Cannot create a private folder for the download"; return r; }
     const fs::path file = dir / a.name;
     fs::remove(file, ec);
     if (step) *step = 0;

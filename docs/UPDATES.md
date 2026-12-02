@@ -49,7 +49,7 @@ cursors come back with the session.
 - Downloads come only from `https://github.com/fus0g/Daemon/`; the file name must be the one `tools/package.sh` produces for the
   detected format; x86_64 only.
 - The release must publish a SHA-256 digest for the file (GitHub does for every asset); a mismatch deletes the download.
-- The file goes into a world-readable folder under `/tmp` so the package manager can read it.
+- The file goes into `~/.cache/daemon/updates`, a folder that must be a real directory owned by you (it is refused otherwise); it is readable by everyone so the package manager can read it, but only you can write to it.
 - Not done yet: signing the checksums, so a compromised GitHub account could publish a bad release (see KNOWN_ISSUES).
 
 ## Command line
