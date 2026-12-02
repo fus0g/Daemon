@@ -404,6 +404,22 @@ static void testGit() {
     fs::remove_all(root);
 }
 
+static void testTrustedCompiler() {
+    namespace fs = std::filesystem;
+    using ide::cmake_detail::trustedCompiler;
+    CHECK(trustedCompiler("g++") || !findExecutable("g++"));   // a name on PATH
+    CHECK(!trustedCompiler(""));
+    CHECK(!trustedCompiler("./evil.sh"));                       // relative path: could be the project's own program
+    CHECK(!trustedCompiler("tools/evil"));
+    CHECK(!trustedCompiler("/nonexistent/compiler"));
+    const fs::path tmp = fs::temp_directory_path() / "daemon-trusted-compiler-test";
+    fs::create_directories(tmp);
+    { std::ofstream(tmp / "cc") << "#!/bin/sh\n"; }
+    ::chmod((tmp / "cc").c_str(), 0755);
+    CHECK(!trustedCompiler((tmp / "cc").string()));             // absolute but owned by the user, not root
+    fs::remove_all(tmp);
+}
+
 static void testPaste() {
     CHECK(pasteText("ls -la", false) == "ls -la");
     CHECK(pasteText("a\nb", false) == "a\rb");
@@ -1058,6 +1074,7 @@ void runServicesTests() {
     testGit();
     testTerminal();
     testPaste();
+    testTrustedCompiler();
     testSearch();
     testGdbMi();
     testUpdate();

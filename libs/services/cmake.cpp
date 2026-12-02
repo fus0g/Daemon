@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // cmake - implementation of module daemon.services.cmake.
+module;
+#include <sys/stat.h>
 module daemon.services.cmake;
 import std;
 import daemon.base.json;
@@ -465,10 +467,19 @@ std::vector<std::string> entryArgs(const json::Value& e) {
     return a;
 }
 
+bool trustedCompiler(const std::string& compiler) {
+    if (compiler.empty()) return false;
+    if (compiler.find('/') == std::string::npos) return findExecutable(compiler).has_value();   // looked up on PATH
+    if (compiler.front() != '/') return false;                                                    // relative: depends on where we run
+    struct stat st{};
+    return ::stat(compiler.c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_uid == 0 && (st.st_mode & (S_IWGRP | S_IWOTH)) == 0;
+}
+
 std::string compilerDefaultStd(const std::string& compiler) {
     static std::unordered_map<std::string, std::string> cache;
     if (auto it = cache.find(compiler); it != cache.end()) return it->second;
     std::string result = "gnu++17";
+    if (!trustedCompiler(compiler)) return result;   // never run a program named by the project's compile database
     ProcessOptions o;
     o.argv = {compiler, "-dM", "-E", "-x", "c++", "/dev/null"};
     auto r = Process::runCapture(o, 10000);

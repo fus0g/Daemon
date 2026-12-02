@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 ## [Unreleased]
 
 ### Security
+- Opening a project no longer runs a program the project names: the compiler listed in `compile_commands.json` is only asked for its default C++ standard when it is found on PATH or is a root-owned system file.
 - Terminal: pasted text no longer carries escape or other control characters, so text copied from a web page cannot end the bracketed paste early and run commands in your shell.
 - Updates: the downloaded package is kept in a private folder in your cache (`~/.cache/daemon/updates`, owned by you and checked) instead of a predictable folder in `/tmp`, so another user on the machine cannot swap it before it is installed as root.
 

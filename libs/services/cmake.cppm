@@ -182,6 +182,10 @@ namespace cmake_detail {
 // The language standard a compiler uses when no -std flag is given (CMake omits -std when it matches this,
 // but clang's own default differs, and without C++20 `module` / `import` are not even keywords).
 std::string compilerDefaultStd(const std::string& compiler);
+// May Daemon run this compiler by itself (to ask for its default standard)? The compile database belongs to the project, so a
+// path in it must not make Daemon run a program the project ships: only a name found on PATH, or an absolute path of a file
+// owned by root (a system or Nix store compiler), qualifies.
+bool trustedCompiler(const std::string& compiler);
 
 inline bool hasStdFlag(const std::vector<std::string>& args) {
     return std::ranges::any_of(args, [](const std::string& a) { return a.starts_with("-std=") || a.starts_with("--std=") || a.starts_with("-std:"); });
