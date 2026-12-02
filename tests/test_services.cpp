@@ -404,6 +404,24 @@ static void testGit() {
     fs::remove_all(root);
 }
 
+static void testSpecialFiles() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "daemon-special-files-test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    CHECK(!readFile("/dev/zero"));                       // would never end
+    CHECK(!readFile(dir));                               // a folder
+    ::mkfifo((dir / "pipe").c_str(), 0600);
+    CHECK(!readFile(dir / "pipe"));                      // would block forever
+    fs::create_symlink("/dev/zero", dir / "zero.txt");
+    Document d;
+    CHECK(!d.load((dir / "zero.txt").string()));         // a symlink to a device is refused too
+    CHECK(!d.load((dir / "pipe").string()));
+    writeFile(dir / "ok.txt", "fine\n");
+    CHECK(d.load((dir / "ok.txt").string()).has_value());
+    fs::remove_all(dir);
+}
+
 static void testAtomicSave() {
     namespace fs = std::filesystem;
     const fs::path dir = fs::temp_directory_path() / "daemon-atomic-save-test";
@@ -1097,6 +1115,7 @@ void runServicesTests() {
     testTerminal();
     testPaste();
     testAtomicSave();
+    testSpecialFiles();
     testTrustedCompiler();
     testSearch();
     testGdbMi();

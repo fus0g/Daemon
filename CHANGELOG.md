@@ -7,6 +7,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ### Fixed
 - Saving a file writes a temporary file next to it and renames it over the original, so a full disk or a crash during a save can no longer leave the file empty or half written. Permissions are kept and a symlink is saved through.
+- Opening a pipe, a device file or a symlink to one (for example `/dev/zero`) no longer freezes Daemon or fills the memory, and a file over 256 MiB is refused before it is read instead of after.
 
 ### Security
 - Opening a project no longer runs a program the project names: the compiler listed in `compile_commands.json` is only asked for its default C++ standard when it is found on PATH or is a root-owned system file.

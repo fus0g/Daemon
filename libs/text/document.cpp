@@ -39,6 +39,9 @@ std::vector<int> matchStarts(std::string_view line, std::string_view needle, boo
 }
 
 std::expected<void, std::string> Document::load(const std::string& file) {
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(file, ec)) return std::unexpected("not a regular file: " + file);
+    if (const auto size = std::filesystem::file_size(file, ec); !ec && size > (256u << 20)) return std::unexpected("file is too large (>256 MiB)");   // before reading it
     auto data = readFile(file);
     if (!data) return std::unexpected("cannot read " + file);
     if (data->size() > (256u << 20)) return std::unexpected("file is too large (>256 MiB)");

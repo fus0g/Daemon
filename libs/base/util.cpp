@@ -107,6 +107,8 @@ int byteColAt(std::string_view line, int dcol, int tabWidth) {
 }
 
 std::optional<std::string> readFile(const std::filesystem::path& p) {
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(p, ec)) return std::nullopt;   // a pipe or a device (/dev/zero) would block or never end
     std::ifstream f(p, std::ios::binary);
     if (!f) return std::nullopt;
     std::string data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
