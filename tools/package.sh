@@ -78,6 +78,14 @@ stage() {
   echo "   $(du -sh "$STAGE" | cut -f1) staged"
 }
 
+# The format marker: share/daemon/INSTALL_FORMAT tells the running program how it was installed, so it can update itself the
+# right way (libs/services/update.cpp). The portable payload writes its own (tar / run).
+mark_format() {
+  case "$1" in
+    deb|rpm|arch|slackware|appimage|snap) mkdir -p "$STAGE/usr/share/daemon"; echo "$1" > "$STAGE/usr/share/daemon/INSTALL_FORMAT" ;;
+  esac
+}
+
 # ------------------------------------------------------------------ .deb
 make_deb() {
   local out="$DIST/daemon-ide_${DEB_VERSION}_${DEB_ARCH}.deb" w="$BUILD/deb"
@@ -200,16 +208,17 @@ EOF
 payload() {
   local w="$BUILD/tar" d="$BUILD/tar/daemon-ide-$VERSION"
   rm -rf "$w"; mkdir -p "$d"; cp -a "$STAGE/usr/." "$d/"
+  echo "$1" > "$d/share/daemon/INSTALL_FORMAT"
   sed -i 's|^Exec=.*|Exec=daemon %F|' "$d/share/applications/daemon.desktop"
   install -m755 packaging/install.sh "$d/install.sh"
 }
 make_tar() {
-  payload
+  payload tar
   tar --owner=0 --group=0 --numeric-owner -C "$BUILD/tar" -cJf "$DIST/$TARBALL" "daemon-ide-$VERSION"
   echo "   $DIST/$TARBALL"
 }
 make_run() {
-  payload
+  payload run
   local out="$DIST/daemon-ide-$VERSION-$ARCH.run"
   cat > "$out" <<EOF
 #!/bin/sh
@@ -306,6 +315,7 @@ make_recipes() {
 if [[ -z "${SKIP_BUILD:-}" && "${TARGETS[*]}" != source ]]; then stage; fi
 for t in "${TARGETS[@]}"; do
   echo "== Packaging $t"
+  mark_format "$t"
   "make_$t"
 done
 echo "== Done: $(ls -1 "$DIST" | tr '\n' ' ')"

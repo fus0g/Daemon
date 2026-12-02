@@ -31,6 +31,9 @@ src_install() {
 	exeinto /opt/daemon-ide/bin
 	doexe bin/daemon
 	[[ -f lib/daemon/shell/fish ]] && fperms +x /opt/daemon-ide/lib/daemon/shell/fish
+	echo managed > "${T}/INSTALL_FORMAT"   # Portage updates it, not Daemon
+	insinto /opt/daemon-ide/share/daemon
+	doins "${T}/INSTALL_FORMAT"
 	dosym ../../opt/daemon-ide/bin/daemon /usr/bin/daemon
 	domenu share/applications/daemon.desktop
 	local f

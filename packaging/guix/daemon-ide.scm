@@ -27,7 +27,7 @@
    (list
     #:strip-binaries? #f
     #:validate-runpath? #f
-    #:install-plan #~'(("bin" "bin") ("lib" "lib") ("share" "share"))
+    #:install-plan #~'(("bin" "bin") ("lib" "lib") ("share" "share"))   ; the /gnu/store path tells Daemon that Guix updates it
     #:phases
     #~(modify-phases %standard-phases
         (add-after 'install 'patch-elf

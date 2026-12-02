@@ -22,6 +22,7 @@ exec flatpak-spawn --host --watch-bus --directory="$PWD" "$files/bin/daemon" "$@
 EOF
 chmod +x "$w/app/files/bin/daemon-flatpak"
 share="$w/app/files/share"
+echo flatpak > "$share/daemon/INSTALL_FORMAT"
 mv "$share/applications/daemon.desktop" "$share/applications/$APP.desktop"
 sed -i "s|^Exec=.*|Exec=daemon-flatpak %F|; s|^Icon=.*|Icon=$APP|" "$share/applications/$APP.desktop"
 for f in "$share"/icons/hicolor/*/apps/daemon.*; do mv "$f" "$(dirname "$f")/$APP.${f##*.}"; done

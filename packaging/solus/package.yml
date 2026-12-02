@@ -17,3 +17,4 @@ strip      : no
 install    : |
     install -dm00755 $installdir/usr
     cp -a bin lib share $installdir/usr/
+    echo managed > $installdir/usr/share/daemon/INSTALL_FORMAT   # eopkg updates it, not Daemon

@@ -16,6 +16,7 @@ stdenv.mkDerivation {
     runHook preInstall
     mkdir -p $out
     cp -r bin lib share $out/
+    echo managed > $out/share/daemon/INSTALL_FORMAT   # Nix updates it, not Daemon
     runHook postInstall
   '';
 
