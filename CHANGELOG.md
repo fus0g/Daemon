@@ -5,6 +5,8 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-02
+
 ### Fixed
 - `daemon --font-size` with something that is not a number prints a message instead of crashing.
 - The launcher entry Daemon writes quotes the program path as the Desktop Entry specification requires, so a path with a quote, `$`, backtick or backslash works and cannot add keys.
