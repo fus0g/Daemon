@@ -100,7 +100,14 @@ extern "C" int daemon_main(int argc, char** argv) {
         if (a == "--new-window") { opts.newWindow = true; continue; }
         if (a == "--screenshot" && i + 1 < argc) { opts.screenshot = argv[++i]; continue; }
         if (a == "--keys" && i + 1 < argc) { opts.keys = argv[++i]; continue; }
-        if (a == "--font-size" && i + 1 < argc) { opts.fontSize = std::stof(argv[++i]); continue; }
+        if (a == "--font-size" && i + 1 < argc) {
+            const std::string_view v = argv[++i];
+            float size = 0;
+            const auto parsed = std::from_chars(v.data(), v.data() + v.size(), size);
+            if (parsed.ec != std::errc() || parsed.ptr != v.data() + v.size() || !(size > 0)) { std::println(std::cerr, "--font-size needs a number, not '{}'", v); return 2; }
+            opts.fontSize = size;
+            continue;
+        }
         if (a.starts_with("--")) { std::println(std::cerr, "unknown option: {}", a); usage(); return 2; }
         opts.files.emplace_back(a);
     }
