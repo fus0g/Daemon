@@ -10,7 +10,9 @@ namespace ide::git {
 
 Result run(const fs::path& cwd, std::vector<std::string> args, int timeoutMs, bool mergeStderr) {
     ProcessOptions o;
-    o.argv = {"git", "--no-optional-locks"};
+    // A repository's own configuration is not ours to obey: core.fsmonitor is a command that git runs on every `git status`, so a
+    // repository that came from somewhere else could run a program the moment its folder is opened.
+    o.argv = {"git", "--no-optional-locks", "-c", "core.fsmonitor=false"};
     for (auto& a : args) o.argv.push_back(std::move(a));
     o.cwd = cwd.string();
     o.mergeStderr = mergeStderr;

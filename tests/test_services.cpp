@@ -343,6 +343,17 @@ static void testGit() {
         CHECK(all.size() == 1 && all[0].added() && all[0].newCount == 2);
     }
     if (!ide::git::available()) return;
+    {   // a repository's core.fsmonitor command must not run when Daemon asks for the status
+        const fs::path repo = fs::temp_directory_path() / "daemon-git-fsmonitor-test";
+        fs::remove_all(repo);
+        fs::create_directories(repo);
+        ide::git::run(repo, {"init", "-q"});
+        const fs::path marker = repo / "RAN";
+        ide::git::run(repo, {"config", "core.fsmonitor", "touch " + marker.string() + " #"});
+        ide::git::status(repo);
+        CHECK(!fs::exists(marker));
+        fs::remove_all(repo);
+    }
     const fs::path root = fs::temp_directory_path() / "daemon-git-test";
     fs::remove_all(root);
     fs::create_directories(root);
