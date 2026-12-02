@@ -5,11 +5,18 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-02
+
 ### Added
 - Updates: Daemon checks GitHub once a day for a newer release (Settings > General > Check for updates; Help > Check for Updates... asks right now) and tells you quietly: a chip in the status bar, one toast per version after 4 s without typing, and a panel with what is new. Update now downloads the file for how this copy was installed (deb, rpm, Arch, Slackware, Void, snap, Flatpak: the package manager, with the system's password prompt or, failing that, the terminal; AppImage and the portable archive replace themselves) after checking its SHA-256, and Restart now brings your tabs back. Copies managed by Nix, Guix, Gentoo, Solus, containers and source builds are only told about the release. See docs/UPDATES.md.
 - `daemon --check-update` and `daemon --update [--yes]`.
 - Packages carry `share/daemon/INSTALL_FORMAT`; the portable installer can replace a running copy.
 - Copies installed from older packages have no updater: update them by hand once.
+
+### Fixed
+- Completion listed library names that would need a new `#include` above your own functions: typing `unw` showed `std::unwrap_reference` and friends before a template `unwrap` of the file, and with fewer letters it was far down the list. What is already in scope now comes first.
+- The completion list and the parameter hint stayed on screen after clicking elsewhere or scrolling. Both now close, and an answer still on its way does not reopen them.
+- Clicking an entry of the completion list now accepts it (the click used to go through to the text behind it); the wheel scrolls the list.
 
 ## [0.18.0] - 2026-12-01
 
@@ -237,7 +244,8 @@ First tagged release.
 ### Performance
 - Prefers the integrated GPU, frame-paced presentation, bounded clangd resource use, idle editor does not wake up.
 
-[Unreleased]: https://example.invalid/compare/v0.18.0...HEAD
+[Unreleased]: https://example.invalid/compare/v0.19.0...HEAD
+[0.19.0]: https://example.invalid/compare/v0.18.0...v0.19.0
 [0.18.0]: https://example.invalid/compare/v0.17.1...v0.18.0
 [0.17.1]: https://example.invalid/compare/v0.17.0...v0.17.1
 [0.17.0]: https://example.invalid/compare/v0.16.1...v0.17.0
