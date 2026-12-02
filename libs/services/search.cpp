@@ -8,9 +8,42 @@ namespace fs = std::filesystem;
 
 namespace ide::search {
 
+namespace {
+
+// std::regex matches recursively and backtracks: a long line can overflow the stack, and a repeated group that is itself repeated,
+// like (a+)+, takes exponential time. Lines past this length are not searched with a regular expression, and such patterns are refused.
+constexpr std::size_t kMaxRegexLine = 4000;
+constexpr std::size_t kMaxRegexPattern = 500;
+
+bool nestedRepeat(std::string_view p) {
+    std::vector<bool> hasRepeat;   // per open group: does it contain a repetition?
+    bool escaped = false, inClass = false;
+    for (std::size_t i = 0; i < p.size(); ++i) {
+        const char c = p[i];
+        if (escaped) { escaped = false; continue; }
+        if (c == '\\') { escaped = true; continue; }
+        if (inClass) { inClass = c != ']'; continue; }
+        if (c == '[') { inClass = true; continue; }
+        const bool rep = c == '*' || c == '+' || c == '{';
+        if (c == '(') hasRepeat.push_back(false);
+        else if (c == ')') {
+            const bool inner = !hasRepeat.empty() && hasRepeat.back();
+            if (!hasRepeat.empty()) hasRepeat.pop_back();
+            const char next = i + 1 < p.size() ? p[i + 1] : '\0';
+            if (inner && (next == '*' || next == '+' || next == '{')) return true;
+            if (inner && !hasRepeat.empty()) hasRepeat.back() = true;
+        } else if (rep && !hasRepeat.empty()) hasRepeat.back() = true;
+    }
+    return false;
+}
+
+}  // namespace
+
 Matcher::Matcher(const Options& o, std::string replacement) : opt_(o), with_(std::move(replacement)) {
     if (o.query.empty()) { error_ = "empty"; return; }
     if (o.regex) {
+        if (o.query.size() > kMaxRegexPattern) { error_ = "The regular expression is too long"; return; }
+        if (nestedRepeat(o.query)) { error_ = "The regular expression repeats a repeated group, which can take forever"; return; }
         try {
             std::string pat = o.wholeWord ? "\\b(?:" + o.query + ")\\b" : o.query;
             auto flags = std::regex::ECMAScript;
@@ -71,6 +104,7 @@ void Matcher::findAll(std::string_view line, std::vector<Hit>& out, bool wantRep
     out.clear();
     if (!ok()) return;
     if (opt_.regex) {
+        if (line.size() > kMaxRegexLine) return;   // see above
         const std::string s(line);
         for (auto it = std::sregex_iterator(s.begin(), s.end(), re_), end = std::sregex_iterator(); it != end; ++it) {
             if (it->length() == 0) continue;

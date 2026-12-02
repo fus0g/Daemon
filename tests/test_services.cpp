@@ -564,6 +564,21 @@ static void testSearch() {
     sr::Matcher mr(r, "<$1>"); mr.findAll("a12 b a7", h, true);
     CHECK(h.size() == 2 && h[0].repl == "<12>" && h[1].repl == "<7>");
     CHECK(!sr::Matcher(sr::Options{.query = "(", .regex = true}).ok());
+    CHECK(!sr::Matcher(sr::Options{.query = "(a+)+b", .regex = true}).ok());       // exponential backtracking
+    CHECK(!sr::Matcher(sr::Options{.query = "(x*y*)*", .regex = true}).ok());
+    CHECK(!sr::Matcher(sr::Options{.query = "((a|b)+c)*", .regex = true}).ok());
+    CHECK(sr::Matcher(sr::Options{.query = "(ab)+c", .regex = true}).ok());        // a repeated group without an inner repeat is fine
+    CHECK(sr::Matcher(sr::Options{.query = "a+(b|c)", .regex = true}).ok());
+    CHECK(sr::Matcher(sr::Options{.query = "[(+*]+x\\(", .regex = true}).ok());       // brackets and escapes are not groups
+    CHECK(!sr::Matcher(sr::Options{.query = std::string(600, 'a'), .regex = true}).ok());
+    {
+        sr::Options lo; lo.regex = true; lo.query = "a.*b";
+        std::vector<sr::Hit> lh;
+        sr::Matcher(lo).findAll(std::string(100000, 'a') + "b", lh);               // a minified line: skipped, no stack overflow
+        CHECK(lh.empty());
+        sr::Matcher(lo).findAll("a1b", lh);
+        CHECK(lh.size() == 1);
+    }
     int n = 0;
     std::string out = sr::replaceInText("one foo\r\nfoo two\nlast", o, "BAR", nullptr, n);
     CHECK(out == "one BAR\r\nBAR two\nlast" && n == 2);
