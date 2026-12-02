@@ -99,6 +99,10 @@ std::optional<Record> parseLine(std::string_view line) {
     }
 }
 
+bool singleLine(std::string_view s) {
+    return std::ranges::none_of(s, [](unsigned char c) { return c < 0x20 || c == 0x7f; });
+}
+
 std::string quote(std::string_view s) {
     std::string out = "\"";
     for (char c : s) {

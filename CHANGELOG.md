@@ -12,6 +12,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 - Search: a regular expression can no longer crash or hang the search. Lines over 4000 characters (minified files) are skipped in regular-expression mode, and patterns that repeat a repeated group, like `(a+)+`, are refused with a message.
 
 ### Security
+- Debugger: a folder, program or argument containing a line break or control character is refused, so it cannot become a second gdb command.
 - Git: a repository's `core.fsmonitor` setting (a command git runs on every status) is ignored, so opening a repository that came with its own `.git` folder cannot run a program.
 - Opening a project no longer runs a program the project names: the compiler listed in `compile_commands.json` is only asked for its default C++ standard when it is found on PATH or is a root-owned system file.
 - Terminal: pasted text no longer carries escape or other control characters, so text copied from a web page cannot end the bracketed paste early and run commands in your shell.

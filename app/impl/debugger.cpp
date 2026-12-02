@@ -199,6 +199,10 @@ void App::dbgApplyBpEdit(int uid, std::string t) {
 
 void App::debugLaunch(const DbgLaunch& L) {
     if (!findExecutable("gdb")) { setMessage("gdb was not found - install it to debug", true, 4); return; }
+    if (!gdb::singleLine(L.cwd) || !gdb::singleLine(L.args) || !gdb::singleLine(L.exe)) {   // a line break would be a second gdb command
+        setMessage("Cannot debug: the folder, program or arguments contain a line break or control character", true, 6);
+        return;
+    }
     if (dbg_) { dbgEnd("Restarting", 0, true); }
     dbgLast_ = L;
     if (runProc_) { win_.unwatch(runProc_->outFd()); runProc_->terminate(); runProc_.reset(); }

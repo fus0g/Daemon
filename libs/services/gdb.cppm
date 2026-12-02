@@ -57,6 +57,9 @@ std::optional<Record> parseLine(std::string_view line);
 
 // MI string argument: "…" with quotes and backslashes escaped.
 std::string quote(std::string_view s);
+// True when `s` can be put into a gdb command line as it is: no line break or other control character, which would end the command
+// and start another one (a folder can be named "x\n-interpreter-exec console \"shell ...\"").
+bool singleLine(std::string_view s);
 
 class Session {
 public:

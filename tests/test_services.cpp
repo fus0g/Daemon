@@ -618,6 +618,8 @@ static void testSearch() {
 }
 
 static void testGdbMi() {
+    CHECK(gdb::singleLine("/home/me/project") && gdb::singleLine("--flag \"a b\" é") && gdb::singleLine(""));
+    CHECK(!gdb::singleLine("/tmp/x\n-interpreter-exec console \"shell id\"") && !gdb::singleLine("a\rb") && !gdb::singleLine(std::string("a\0b", 3)) && !gdb::singleLine("a\x1b[0m"));
     auto r = gdb::parseLine("12^done,bkpt={number=\"1\",type=\"breakpoint\",addr=\"0x1139\",line=\"4\"}");
     CHECK(r && r->kind == '^' && r->token == 12 && r->cls == "done" && r->data["bkpt"]["line"].str() == "4");
     r = gdb::parseLine("*stopped,reason=\"breakpoint-hit\",frame={addr=\"0x1\",func=\"main\",args=[{name=\"argc\",value=\"1\"},{name=\"argv\",value=\"0x7ff\"}],file=\"a.c\",line=\"7\"},thread-id=\"1\"");
