@@ -13,6 +13,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 - Clipboard: another program that stops reading while you copy, or drips data while you paste, can no longer freeze Daemon for long (copy and paste give up after 2 seconds), and a program that closes the pipe early can no longer kill it.
 
 ### Security
+- Updates: the release check and the download use only https (also across redirects), the release answer is capped at 4 MB, and file names that are `.`, `..` or start with `-` are refused.
 - Moving a file to the Trash of another drive refuses a `.Trash-<uid>` folder that is a symlink or belongs to someone else, so on a shared drive nobody can redirect what you delete.
 - Pictures above 40 million pixels are refused (was 64 million), which bounds the memory a hostile image can take.
 - Markdown preview no longer loads pictures from the web unless you turn on Settings > Markdown > Load images from the web: a README you did not write could otherwise make Daemon contact addresses of its choosing and report that you read it.

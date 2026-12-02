@@ -349,7 +349,10 @@ Check checkLatest(std::string_view current) {
     Check c;
     std::string body;
     const std::string ua = "daemon-ide/" + std::string(current);   // nothing about the user or the machine
-    if (!run({"curl", "-fsSL", "--max-time", "20", "--retry", "1", "-A", ua, "-H", "Accept: application/vnd.github+json", apiUrl()}, &body, 40000)) {
+    std::vector<std::string> curl = {"curl", "-fsSL", "--max-time", "20", "--retry", "1", "--max-filesize", "4000000", "-A", ua, "-H", "Accept: application/vnd.github+json"};
+    if (!std::getenv("DAEMON_UPDATE_API")) curl.insert(curl.end(), {"--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5"});
+    curl.insert(curl.end(), {"--url", apiUrl()});
+    if (!run(curl, &body, 40000)) {
         c.error = "Could not reach GitHub (is curl installed and the network up?)";
         return c;
     }
@@ -429,7 +432,7 @@ DownloadResult download(const Asset& a, toolchain::Progress& p, std::atomic<int>
     const char* over = std::getenv("DAEMON_UPDATE_API");
     if (a.sha256.size() != 64) { r.error = "The release publishes no SHA-256 checksum for this file; refusing to install an unverified download"; return r; }
     if (!allowedUrl(a.url, over ? over : "")) { r.error = "The download address is not in the Daemon repository"; return r; }
-    if (a.name.empty() || a.name.find('/') != std::string::npos) { r.error = "Unexpected file name"; return r; }
+    if (a.name.empty() || a.name == "." || a.name == ".." || a.name.find('/') != std::string::npos || a.name.front() == '-') { r.error = "Unexpected file name"; return r; }
     // The package is installed as root afterwards, so nobody else may be able to replace it: the folder lives in the user's own
     // cache (never in a shared /tmp), must be a real directory owned by this user, and only the owner may write to it.
     std::error_code ec;
@@ -450,7 +453,10 @@ DownloadResult download(const Asset& a, toolchain::Progress& p, std::atomic<int>
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
     });
-    const bool ok = run({"curl", "-fL", "--retry", "3", "-sS", "-o", file.string(), a.url}, nullptr, 3'600'000, cancel);
+    std::vector<std::string> curl = {"curl", "-fL", "--retry", "3", "-sS"};
+    if (!over || !*over) curl.insert(curl.end(), {"--proto", "=https", "--proto-redir", "=https", "--max-redirs", "5"});   // never plain http (tests may name another server)
+    curl.insert(curl.end(), {"-o", file.string(), "--url", a.url});
+    const bool ok = run(curl, nullptr, 3'600'000, cancel);
     stop = true;
     poller.join();
     if (!ok) { fs::remove(file, ec); r.error = cancel && *cancel ? "Cancelled" : "The download failed"; return r; }
