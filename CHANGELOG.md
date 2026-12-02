@@ -5,6 +5,13 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-02
+
+0.20.0 was tagged but never published: its build stopped on two tests that assumed they were not run as root. Everything listed under 0.20.0 below is in this release.
+
+### Fixed
+- Two tests no longer assume they run as a non-root user.
+
 ## [0.20.0] - 2026-12-02
 
 ### Fixed
