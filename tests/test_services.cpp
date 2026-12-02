@@ -480,7 +480,13 @@ static void testOwnTrashDir() {
     CHECK(fsops::ownTrashDir(dir / "real"));          // a real folder of ours
     CHECK(fsops::ownTrashDir(dir / "missing"));       // not there yet: we may create it
     CHECK(!fsops::ownTrashDir(dir / "link"));         // a symlink could point anywhere
-    CHECK(!fsops::ownTrashDir("/"));                  // owned by root
+    // somebody else's folder: "/" belongs to root, which is not us unless the tests run as root (a CI container), where we hand
+    // a folder to the user "nobody" instead
+    if (::getuid() != 0) CHECK(!fsops::ownTrashDir("/"));
+    else {
+        fs::create_directories(dir / "other");
+        if (::chown((dir / "other").c_str(), 65534, static_cast<gid_t>(-1)) == 0) CHECK(!fsops::ownTrashDir(dir / "other"));
+    }
     fs::remove_all(dir);
 }
 
@@ -546,7 +552,10 @@ static void testTrustedCompiler() {
     fs::create_directories(tmp);
     { std::ofstream(tmp / "cc") << "#!/bin/sh\n"; }
     ::chmod((tmp / "cc").c_str(), 0755);
-    CHECK(!trustedCompiler((tmp / "cc").string()));             // absolute but owned by the user, not root
+    // absolute but not owned by root: owned by the user running the test, or by "nobody" when that user is root (a CI container)
+    bool notRoot = ::getuid() != 0;
+    if (!notRoot) notRoot = ::chown((tmp / "cc").c_str(), 65534, static_cast<gid_t>(-1)) == 0;
+    if (notRoot) CHECK(!trustedCompiler((tmp / "cc").string()));
     fs::remove_all(tmp);
 }
 
