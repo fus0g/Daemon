@@ -56,6 +56,12 @@ cursors come back with the session.
 `daemon --check-update` (exit 10: an update exists), `daemon --update [--yes]`. Exit codes: 0 up to date or updated, 3 this copy
 cannot update itself, 4 the command needs a terminal, 1 error.
 
+## Tested in CI
+`.github/workflows/packages.yml` job `update-flow` installs each freshly built package in a container (Ubuntu, Debian, Fedora, Arch),
+then runs `tools/test-update.sh`: the real `daemon --check-update` and `daemon --update --yes` as root against a fake newer release
+(a `file://` folder). It proves the detection from the real marker, the file choice, the checksum and the distribution's own install
+command (the package is the same one, so the version does not change). It may fail without blocking a release (`continue-on-error`).
+
 ## Testing without GitHub
 `DAEMON_UPDATE_API=http://127.0.0.1:PORT/latest.json` replaces GitHub (and is the only other place downloads may come from). Serve a
 fake release (a JSON like GitHub's, the files, correct `digest` fields) with `python3 -m http.server` and run the real binary

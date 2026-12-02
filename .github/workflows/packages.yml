@@ -88,6 +88,40 @@ jobs:
           SCRIPT: ${{ matrix.run }}
         run: docker run --rm -v "$PWD/dist:/dist" -w /dist "$IMAGE" sh -ec "$SCRIPT"
 
+  # The update flow itself, as root in each distribution: the freshly built package is installed, then `daemon --update --yes` is run
+  # against a fake newer release (tools/test-update.sh). Proves the detection, the file choice and the package manager's command.
+  update-flow:
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true   # not yet proven on all of them
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: deb on Ubuntu 24.04, image: 'ubuntu:24.04', fmt: deb, prep: 'apt-get update && apt-get install -y curl ca-certificates', install: 'apt-get install -y ./daemon-ide_*_amd64.deb'}
+          - {name: deb on Debian 13, image: 'debian:trixie', fmt: deb, prep: 'apt-get update && apt-get install -y curl ca-certificates', install: 'apt-get install -y ./daemon-ide_*_amd64.deb'}
+          - {name: rpm on Fedora, image: 'fedora:latest', fmt: rpm, prep: 'true', install: 'dnf -y install ./daemon-ide-*.x86_64.rpm'}
+          - {name: Arch Linux, image: 'archlinux:latest', fmt: arch, prep: 'pacman -Syu --noconfirm', install: 'pacman -U --noconfirm ./daemon-ide-*.pkg.tar.zst'}
+    name: update ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Install, then update
+        env:
+          IMAGE: ${{ matrix.image }}
+          FMT: ${{ matrix.fmt }}
+          PREP: ${{ matrix.prep }}
+          INSTALL: ${{ matrix.install }}
+        run: |
+          docker run --rm -v "$PWD/dist:/dist" -v "$PWD/tools:/tools:ro" -w /dist "$IMAGE" sh -ec "
+            $PREP
+            $INSTALL
+            case $FMT in deb) f=\$(ls daemon-ide_*_amd64.deb);; rpm) f=\$(ls daemon-ide-*.x86_64.rpm);; arch) f=\$(ls daemon-ide-*.pkg.tar.zst);; esac
+            sh /tools/test-update.sh $FMT /dist/\$f"
+
   verify-snap:
     needs: build
     runs-on: ubuntu-latest
