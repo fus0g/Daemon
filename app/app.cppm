@@ -807,6 +807,9 @@ private:
     std::optional<Clock::time_point> updateWake(Clock::time_point now) const;
     float drawUpdateChip(const Rect& status);   // returns the width it takes at the right end of the status bar
     void drawUpdateToast();
+    void updateCard(const Rect& r);                                             // island surface with a ring, for the floating cards
+    void updatePill(const Rect& r, std::string_view label, bool primary, char32_t icon = 0);
+    void updateLink(const Rect& r, std::string_view label, bool right);
     void drawUpdatePanel();
     bool updatePress(Button b);                 // true: the press was on the update UI and is used up
     bool updateKey(const KeyEvent& k);

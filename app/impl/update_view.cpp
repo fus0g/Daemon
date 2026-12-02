@@ -23,7 +23,7 @@ namespace fs = std::filesystem;
 namespace ide {
 
 namespace {
-constexpr char32_t kIconUpdate = 0xF06B0, kIconDownload = 0xF01DA, kIconBusy = 0xF006A, kIconDone = 0xF05E0, kIconClose = 0xF0156;
+constexpr char32_t kIconUpdate = 0xF0CE2, kIconDownload = 0xF0B8F, kIconBusy = 0xF04E6, kIconDone = 0xF05E1, kIconClose = 0xF0156;   // outline icons: arrow-up-circle, download, sync, check-circle
 const Color kGreen = Color::rgb(0x6aab73);
 using std::chrono::milliseconds;
 using std::chrono::seconds;
@@ -176,75 +176,97 @@ bool App::updatePress(Button b) {
     return false;
 }
 
+// ---- drawing. One surface language with the rest of the IDE: an island fill with a 1 px ring, outlined pills, outline icons,
+// dim secondary text. Nothing here changes size when its text changes (a moving status bar or a resizing popup is jarring).
+void App::updateCard(const Rect& r) {
+    const float s = S(), hair = std::max(1.0f, std::round(s * 0.7f)), rad = L_.radius;
+    fill(r.x - 2 * s, r.y + 3 * s, r.w + 4 * s, r.h + 6 * s, Color{0, 0, 0, 38}, rad + 3 * s);   // a soft shadow lifts it off the editor
+    fill(r, Color::rgb(0xffffff, 34), rad);
+    fill(r.x + hair, r.y + hair, r.w - 2 * hair, r.h - 2 * hair, theme::sideBg, rad - hair);
+}
+
+void App::updatePill(const Rect& r, std::string_view label, bool primary, char32_t icon) {
+    const float s = S();
+    const bool hot = r.contains(mx_, my_);
+    if (primary) fill(r, hot ? theme::accent.mix(Color::rgb(0xffffff), 0.14f) : theme::accent, r.h / 2);
+    else {
+        fill(r, Color::rgb(0xffffff, hot ? 60 : 34), r.h / 2);
+        fill(r.x + 1, r.y + 1, r.w - 2, r.h - 2, hot ? Color::rgb(0x15171b) : Color::rgb(0x0a0b0d), r.h / 2 - 1);
+    }
+    const Color tc = primary ? Color::rgb(0xffffff) : theme::text;
+    if (icon) {
+        const int ip = std::max(13, static_cast<int>(std::round(uiH() * 1.1f)));
+        const float tw = static_cast<float>(ip) + 8 * s + uiW(label), x0 = r.x + (r.w - tw) / 2;
+        Icons::glyph(dl_, font_, x0, r.y + (r.h - static_cast<float>(ip)) / 2, ip, icon, tc);
+        uiLabel(x0 + static_cast<float>(ip) + 8 * s, r.y, r.h, label, tc);
+    } else uiLabelC(r.x + r.w / 2, r.y, r.h, label, tc);
+}
+
+void App::updateLink(const Rect& r, std::string_view label, bool right) {
+    const bool hot = r.contains(mx_, my_);
+    if (right) uiLabelR(r.right(), r.y, r.h, label, hot ? theme::text : theme::dim);
+    else uiLabel(r.x, r.y, r.h, label, hot ? theme::text : theme::dim);
+}
+
 float App::drawUpdateChip(const Rect& r) {
     using Stage = UpdateUi::Stage;
     upd_.chip = {};
     if (upd_.stage == Stage::Off) return 0;
     const float s = S();
-    std::string text;
-    char32_t icon = kIconUpdate;
-    Color ic = theme::caret;
-    switch (upd_.stage) {
-        case Stage::Available: text = upd_.latest; break;
-        case Stage::Downloading: text = std::format("{}%", static_cast<int>(upd_.progress * 100)); icon = kIconDownload; break;
-        case Stage::Installing: text = "Installing"; icon = kIconBusy; break;
-        default: text = "Restart"; icon = kIconDone; ic = kGreen; break;
-    }
-    const int ip = std::max(12, static_cast<int>(std::round(uiH() * 0.95f)));
-    const float h = std::round(r.h - 6 * s), w = std::round(10 * s + static_cast<float>(ip) + 6 * s + uiW(text) + 12 * s);
+    const int ip = std::max(12, static_cast<int>(std::round(uiH() * 0.98f)));
+    // The width is that of the longest thing it can say, so it never changes when the state does.
+    const float textW = std::max({uiW(upd_.latest), uiW("Updating"), uiW("Restart")});
+    const float h = std::round(r.h - 6 * s), w = std::round(11 * s + static_cast<float>(ip) + 7 * s + textW + 13 * s);
     const Rect c{r.w - std::round(12 * s) - w, r.y + std::round((r.h - h) / 2), w, h};
     upd_.chip = c;
-    const bool hot = c.contains(mx_, my_);
-    fill(c, upd_.panelOpen ? theme::accent.alpha(120) : Color::rgb(0xffffff, hot ? 34 : 16), h / 2);
-    dl_.ring(font_, c.x, c.y, c.w, c.h, Color::rgb(0xffffff, upd_.panelOpen ? 70 : 34), h / 2, std::max(1.0f, std::round(s * 0.7f)));
-    Icons::glyph(dl_, font_, c.x + 10 * s, c.y + (c.h - static_cast<float>(ip)) / 2, ip, icon, ic);
-    uiLabel(c.x + 10 * s + static_cast<float>(ip) + 6 * s, c.y, c.h, text, theme::text);
-    return w + std::round(24 * s);
+    const bool hot = c.contains(mx_, my_) || upd_.panelOpen;
+    fill(c, Color::rgb(0xffffff, hot ? 60 : 34), h / 2);
+    fill(c.x + 1, c.y + 1, c.w - 2, c.h - 2, hot ? Color::rgb(0x15171b) : Color::rgb(0x0a0b0d), h / 2 - 1);
+    std::string text;
+    char32_t icon = kIconUpdate;
+    Color ic = theme::caret, tc = theme::text;
+    switch (upd_.stage) {
+        case Stage::Available: text = upd_.latest; break;
+        case Stage::Downloading: text = "Updating"; icon = kIconDownload; ic = theme::text; tc = theme::dim; break;
+        case Stage::Installing: text = "Updating"; icon = kIconBusy; ic = theme::text; tc = theme::dim; break;
+        default: text = "Restart"; icon = kIconDone; ic = kGreen; break;
+    }
+    const float x0 = c.x + 11 * s;
+    Icons::glyph(dl_, font_, x0, c.y + (c.h - static_cast<float>(ip)) / 2, ip, icon, ic);
+    uiLabel(x0 + static_cast<float>(ip) + 7 * s, c.y, c.h, text, tc);   // left-aligned in a box as wide as the longest text
+    if (upd_.stage == Stage::Downloading) {   // progress is a hairline along the bottom of the pill, not a changing number
+        const float bx = c.x + c.h / 2, bw = c.w - c.h, bh = std::max(1.5f, std::round(1.6f * s));
+        fill(bx, c.bottom() - 4 * s, bw, bh, Color::rgb(0xffffff, 26), bh / 2);
+        fill(bx, c.bottom() - 4 * s, std::max(bh, bw * upd_.progress), bh, theme::accent.mix(Color::rgb(0xffffff), 0.2f), bh / 2);
+    }
+    return w + std::round(22 * s);
 }
 
 void App::drawUpdateToast() {
     upd_.toast = upd_.toastUpdate = upd_.toastLater = upd_.toastMore = upd_.toastClose = {};
     if (upd_.stage != UpdateUi::Stage::Available || !upd_.toastOpen) return;
-    const float s = S(), t = easeInOut(updateAnim(upd_.toastAt, 0.26f));
-    const float w = std::round(352 * s), h = std::round(108 * s);
-    const float x = L_.status.w - std::round(16 * s) - w, y = L_.status.y - std::round(10 * s) - h + (1.0f - t) * std::round(14 * s);
+    const float s = S(), t = easeInOut(updateAnim(upd_.toastAt, 0.22f));
+    const float w = std::round(344 * s), h = std::round(112 * s), pad = std::round(16 * s);
+    const float x = L_.status.w - std::round(14 * s) - w, y = L_.status.y - std::round(10 * s) - h + (1.0f - t) * std::round(10 * s);
     const Rect r{x, y, w, h};
     upd_.toast = r;
-    glassPanel(r, 14 * s);
-    // icon disc
-    const float d = std::round(34 * s);
-    fill(r.x + 16 * s, r.y + 16 * s, d, d, theme::accent, d / 2);
-    const int ip = std::max(14, static_cast<int>(std::round(20 * s)));
-    Icons::glyph(dl_, font_, r.x + 16 * s + (d - static_cast<float>(ip)) / 2, r.y + 16 * s + (d - static_cast<float>(ip)) / 2, ip, kIconUpdate, Color::rgb(0xffffff));
-    const float tx = r.x + 60 * s, maxX = r.right() - 40 * s;
-    uiLabel(tx, r.y + 12 * s, uiH() + 6 * s, "Daemon " + upd_.latest + " is available", theme::text, maxX);
-    uiLabel(tx, r.y + 12 * s + uiH() + 6 * s, uiH() + 4 * s, "You have " + upd_.current + "  -  " + formatName(upd_.format), theme::dim, r.right() - 14 * s);
-    // close
+    updateCard(r);
+    const int ip = std::max(14, static_cast<int>(std::round(uiH() * 1.25f)));
+    const float tx = r.x + pad + static_cast<float>(ip) + 10 * s;
+    Icons::glyph(dl_, font_, r.x + pad, r.y + 14 * s + (std::round(22 * s) - static_cast<float>(ip)) / 2, ip, kIconUpdate, theme::caret);
+    uiLabel(tx, r.y + 14 * s, std::round(22 * s), "Daemon " + upd_.latest + " is available", theme::text, r.right() - 44 * s);
+    uiLabel(tx, r.y + 36 * s, std::round(20 * s), upd_.current + "  \xE2\x86\x92  " + upd_.latest + "   -   " + formatName(upd_.format), theme::dim, r.right() - pad);
     const float cs = std::round(24 * s);
-    upd_.toastClose = {r.right() - cs - 8 * s, r.y + 8 * s, cs, cs};
+    upd_.toastClose = {r.right() - cs - 10 * s, r.y + 11 * s, cs, cs};
     const bool chot = upd_.toastClose.contains(mx_, my_);
-    if (chot) fill(upd_.toastClose, Color::rgb(0xffffff, 34), 6 * s);
+    if (chot) fill(upd_.toastClose, Color::rgb(0xffffff, 28), 6 * s);
     const int cp = std::max(10, static_cast<int>(std::round(13 * s)));
     Icons::glyph(dl_, font_, upd_.toastClose.x + (cs - static_cast<float>(cp)) / 2, upd_.toastClose.y + (cs - static_cast<float>(cp)) / 2, cp, kIconClose, chot ? theme::text : theme::dim);
-    // buttons
-    const float bh = std::round(30 * s), by = r.bottom() - bh - 14 * s;
-    auto button = [&](Rect b, std::string_view label, bool primary) {
-        const bool hot = b.contains(mx_, my_);
-        if (primary) fill(b, hot ? theme::accent.mix(Color::rgb(0xffffff), 0.14f) : theme::accent, b.h / 2);
-        else if (hot) fill(b, Color::rgb(0xffffff, 26), b.h / 2);
-        uiLabelC(b.x + b.w / 2, b.y, b.h, label, primary ? Color::rgb(0xffffff) : (hot ? theme::text : theme::dim));
-    };
-    upd_.toastUpdate = {tx, by, std::round(96 * s), bh};
-    upd_.toastLater = {upd_.toastUpdate.right() + 6 * s, by, std::round(72 * s), bh};
-    upd_.toastMore = {r.right() - std::round(118 * s) - 14 * s, by, std::round(118 * s), bh};
-    button(upd_.toastUpdate, "Update", true);
-    button(upd_.toastLater, "Later", false);
-    button(upd_.toastMore, "What's new", false);
-    // a hairline that runs out: when the card will go away (it stops while the mouse is on it)
-    if (upd_.live && !upd_.hoverToast) {
-        const float total = 14.0f, left = std::clamp(std::chrono::duration<float>(upd_.toastDeadline - Clock::now()).count() / total, 0.0f, 1.0f);
-        fill(r.x + 14 * s, r.bottom() - 3 * s, (r.w - 28 * s) * left, std::max(1.0f, std::round(1.5f * s)), theme::accent.alpha(150), 1 * s);
-    }
+    const float bh = std::round(30 * s), by = r.bottom() - bh - pad;
+    upd_.toastUpdate = {tx, by, std::round(92 * s), bh};
+    upd_.toastMore = {upd_.toastUpdate.right() + 8 * s, by, std::round(104 * s), bh};
+    updatePill(upd_.toastUpdate, "Update", true);
+    updatePill(upd_.toastMore, "What's new", false);
 }
 
 void App::drawUpdatePanel() {
@@ -253,100 +275,108 @@ void App::drawUpdatePanel() {
     if (upd_.stage == Stage::Off || !upd_.panelOpen) return;
     const float s = S();
     const bool root = needsPassword(upd_.format);
-    const float w = std::round(380 * s);
-    const int nNotes = static_cast<int>(upd_.notes.size());
-    float h = 0;
-    switch (upd_.stage) {
-        case Stage::Available: h = 66 + 30 + 12 + 22 + 20.0f * static_cast<float>(nNotes) + 12 + 36 + 28 + 12; break;
-        case Stage::Downloading: case Stage::Installing: h = 66 + 24 + 30 + 18 + 36 + 14; break;
-        default: h = 66 + 44 + 14 + 36 + 14; break;
-    }
-    h = std::round(h * s);
-    const Rect r{L_.status.w - std::round(16 * s) - w, L_.status.y - std::round(10 * s) - h, w, h};
+    const float w = std::round(372 * s), h = std::round(336 * s), pad = std::round(20 * s);   // one height for every state: the card never resizes
+    const Rect r{L_.status.w - std::round(14 * s) - w, L_.status.y - std::round(10 * s) - h, w, h};
     upd_.panel = r;
-    glassPanel(r, 14 * s);
-    const float pad = std::round(18 * s);
-    const float d = std::round(34 * s);
+    updateCard(r);
+    const float lx = r.x + pad, rw = r.w - 2 * pad;
+
+    // header: icon, state, close
     const bool done = upd_.stage == Stage::Done;
-    fill(r.x + pad, r.y + pad, d, d, done ? kGreen.mix(Color::rgb(0x000000), 0.25f) : theme::accent, d / 2);
-    const int ip = std::max(14, static_cast<int>(std::round(20 * s)));
     const char32_t gi = done ? kIconDone : upd_.stage == Stage::Downloading ? kIconDownload : upd_.stage == Stage::Installing ? kIconBusy : kIconUpdate;
-    Icons::glyph(dl_, font_, r.x + pad + (d - static_cast<float>(ip)) / 2, r.y + pad + (d - static_cast<float>(ip)) / 2, ip, gi, Color::rgb(0xffffff));
-    const float tx = r.x + pad + d + 12 * s, maxX = r.right() - 44 * s;
-    const char* head = done ? "Updated" : upd_.stage == Stage::Downloading ? "Downloading" : upd_.stage == Stage::Installing ? "Installing" : "Update available";
-    uiLabel(tx, r.y + pad - 3 * s, uiH() + 6 * s, std::format("{} - Daemon {}", head, upd_.latest), theme::text, maxX);
-    uiLabel(tx, r.y + pad - 3 * s + uiH() + 6 * s, uiH() + 4 * s, done ? "Still running " + upd_.current + " until you restart" : "You have " + upd_.current, theme::dim, maxX);
-    // close
+    const int ip = std::max(15, static_cast<int>(std::round(uiH() * 1.3f)));
+    const float hy = r.y + std::round(14 * s), hh = std::round(28 * s);
+    Icons::glyph(dl_, font_, lx, hy + (hh - static_cast<float>(ip)) / 2, ip, gi, done ? kGreen : theme::caret);
+    const char* head = done ? "Update installed" : upd_.stage == Stage::Downloading ? "Downloading update" : upd_.stage == Stage::Installing ? "Installing update" : "Update available";
+    uiLabel(lx + static_cast<float>(ip) + 10 * s, hy, hh, head, theme::text, r.right() - 56 * s);
     const float cs = std::round(24 * s);
-    upd_.panelClose = {r.right() - cs - 10 * s, r.y + 10 * s, cs, cs};
+    upd_.panelClose = {r.right() - cs - 12 * s, hy + (hh - cs) / 2, cs, cs};
     const bool chot = upd_.panelClose.contains(mx_, my_);
-    if (chot) fill(upd_.panelClose, Color::rgb(0xffffff, 34), 6 * s);
+    if (chot) fill(upd_.panelClose, Color::rgb(0xffffff, 28), 6 * s);
     const int cp = std::max(10, static_cast<int>(std::round(13 * s)));
     Icons::glyph(dl_, font_, upd_.panelClose.x + (cs - static_cast<float>(cp)) / 2, upd_.panelClose.y + (cs - static_cast<float>(cp)) / 2, cp, kIconClose, chot ? theme::text : theme::dim);
 
-    auto button = [&](Rect b, std::string_view label, bool primary, char32_t icon = 0) {
-        const bool hot = b.contains(mx_, my_);
-        if (primary) fill(b, hot ? theme::accent.mix(Color::rgb(0xffffff), 0.14f) : theme::accent, b.h / 2);
-        else if (hot) fill(b, Color::rgb(0xffffff, 26), b.h / 2);
-        const Color tc = primary ? Color::rgb(0xffffff) : (hot ? theme::text : theme::dim);
-        if (icon) {
-            const int bi = std::max(12, static_cast<int>(std::round(uiH() * 1.05f)));
-            const float tw = uiW(label) + static_cast<float>(bi) + 8 * s, x0 = b.x + (b.w - tw) / 2;
-            Icons::glyph(dl_, font_, x0, b.y + (b.h - static_cast<float>(bi)) / 2, bi, icon, tc);
-            uiLabel(x0 + static_cast<float>(bi) + 8 * s, b.y, b.h, label, tc);
-        } else uiLabelC(b.x + b.w / 2, b.y, b.h, label, tc);
+    // facts, as an aligned list
+    float y = hy + hh + std::round(10 * s);
+    const float rowH = std::round(24 * s), col = lx + std::round(78 * s);
+    auto fact = [&](std::string_view key, const std::string& value, Color c = theme::text) {
+        uiLabel(lx, y, rowH, key, theme::dim);
+        uiLabel(col, y, rowH, value, c, r.right() - pad);
+        y += rowH;
     };
-    const float bh = std::round(34 * s);
-    float y = r.y + std::round(66 * s);
-    const float lx = r.x + pad, rw = r.w - 2 * pad;
-    auto divider = [&](float yy) { fill(lx, yy, rw, std::max(1.0f, std::round(0.8f * s)), theme::border); };
+    uiLabel(lx, y, rowH, "Version", theme::dim);
+    float vx = uiLabel(col, y, rowH, upd_.current, theme::dim);
+    vx = uiLabel(vx + 8 * s, y, rowH, "\xE2\x86\x92", theme::dim) + 8 * s;
+    uiLabel(vx, y, rowH, upd_.latest, theme::text);
+    y += rowH;
+    fact("Package", formatName(upd_.format) + (upd_.distro.empty() ? "" : "  -  " + upd_.distro));
+    fact("Install", root ? "Asks for your password" : "No password needed");
+    y += std::round(12 * s);
+    fill(lx, y, rw, std::max(1.0f, std::round(0.8f * s)), theme::border);
+    y += std::round(14 * s);
+    const float regionTop = y, regionH = std::round(122 * s);
 
     if (upd_.stage == Stage::Available) {
-        uiLabel(lx, y, std::round(30 * s), "Installed as", theme::dim);
-        uiLabel(lx + std::round(96 * s), y, std::round(30 * s), formatName(upd_.format) + (upd_.distro.empty() ? "" : "  -  " + upd_.distro), theme::text, r.right() - pad);
-        y += std::round(30 * s);
-        divider(y + 4 * s);
-        y += std::round(12 * s);
-        uiLabel(lx, y, std::round(22 * s), "What's new", theme::dim);
-        y += std::round(22 * s);
+        uiLabel(lx, y, std::round(20 * s), "WHAT'S NEW", theme::lineNum);
+        y += std::round(26 * s);
         for (const auto& n : upd_.notes) {
-            fill(lx + 3 * s, y + (std::round(20 * s) - 4 * s) / 2, 4 * s, 4 * s, theme::accent.mix(Color::rgb(0xffffff), 0.25f), 2 * s);
-            uiLabel(lx + 16 * s, y, std::round(20 * s), n, theme::text, r.right() - pad);
-            y += std::round(20 * s);
+            fill(lx + 1 * s, y + (std::round(22 * s) - 3 * s) / 2, 3 * s, 3 * s, theme::dim, 1.5f * s);
+            uiLabel(lx + 14 * s, y, std::round(22 * s), n, theme::text.mix(theme::dim, 0.25f), r.right() - pad);
+            y += std::round(22 * s);
         }
-        y += std::round(12 * s);
-        upd_.panelUpdate = {lx, y, std::round(140 * s), bh};
-        upd_.panelSkip = {upd_.panelUpdate.right() + 8 * s, y, std::round(150 * s), bh};
-        button(upd_.panelUpdate, "Update now", true, kIconDownload);
-        button(upd_.panelSkip, "Skip this version", false);
-        y += bh + std::round(8 * s);
-        uiLabel(lx, y, std::round(20 * s), root ? "It asks for your password to install system-wide." : "No password needed; Daemon replaces itself.", theme::lineNum, r.right() - pad);
-    } else if (upd_.stage == Stage::Downloading || upd_.stage == Stage::Installing) {
-        const bool dl = upd_.stage == Stage::Downloading;
-        uiLabel(lx, y, std::round(24 * s), dl ? upd_.asset : (root ? "Waiting for your password..." : "Replacing the installed copy..."), theme::dim, r.right() - pad);
-        y += std::round(24 * s);
-        const float bar = std::round(8 * s), by = y + std::round(10 * s);
-        fill(lx, by, rw, bar, Color::rgb(0xffffff, 22), bar / 2);
-        if (dl) fill(lx, by, std::max(bar, rw * upd_.progress), bar, theme::accent, bar / 2);
-        else {   // a segment that runs along: nothing to measure while the package manager works
-            const float ph = snapAnimations() ? 0.35f : std::fmod(std::chrono::duration<float>(Clock::now().time_since_epoch()).count() * 0.8f, 1.0f);
-            const float sw = rw * 0.3f, sx = lx + (rw - sw) * ph;
-            fill(sx, by, sw, bar, theme::accent, bar / 2);
+    } else {
+        // steps: Download - Verify - Install, so you can see what is going on and what comes next
+        const int cur = done ? 3 : upd_.stage == Stage::Installing ? 2 : 0;
+        const char* names[3] = {"Download", "Verify", "Install"};
+        const float sw = rw / 3.0f;
+        for (int i = 0; i < 3; ++i) {
+            const float sx = lx + sw * static_cast<float>(i), rowY = y, rh = std::round(20 * s);
+            const int di = std::max(11, static_cast<int>(std::round(uiH() * 0.85f)));
+            if (i < cur) Icons::glyph(dl_, font_, sx, rowY + (rh - static_cast<float>(di)) / 2, di, 0xF012C, kGreen);   // check
+            else {
+                const float d = std::round(7 * s);
+                if (i == cur) fill(sx + 2 * s, rowY + (rh - d) / 2, d, d, theme::caret, d / 2);
+                else { fill(sx + 2 * s, rowY + (rh - d) / 2, d, d, Color::rgb(0xffffff, 40), d / 2); fill(sx + 3 * s, rowY + (rh - d) / 2 + 1 * s, d - 2 * s, d - 2 * s, theme::sideBg, (d - 2 * s) / 2); }
+            }
+            uiLabel(sx + static_cast<float>(di) + 7 * s, rowY, rh, names[i], i == cur ? theme::text : (i < cur ? theme::dim : theme::lineNum));
         }
         y += std::round(30 * s);
-        uiLabel(lx, y, std::round(18 * s), dl ? std::format("{}%  -  then Daemon {}", static_cast<int>(upd_.progress * 100), root ? "asks for your password" : "installs it") : "Do not close the window.", theme::lineNum, r.right() - pad);
-        y += std::round(24 * s);
-        upd_.panelUpdate = {lx, y, std::round(110 * s), bh};   // Cancel (while downloading)
-        if (dl) button(upd_.panelUpdate, "Cancel", false);
-        else upd_.panelUpdate = {};
-    } else {
-        uiLabel(lx, y, std::round(22 * s), "Restart Daemon to start using it.", theme::text, r.right() - pad);
-        uiLabel(lx, y + std::round(22 * s), std::round(22 * s), "Your tabs, splits and cursors come back.", theme::dim, r.right() - pad);
-        y += std::round(44 * s) + std::round(14 * s);
-        upd_.panelRestart = {lx, y, std::round(140 * s), bh};
-        upd_.panelLater = {upd_.panelRestart.right() + 8 * s, y, std::round(96 * s), bh};
-        button(upd_.panelRestart, "Restart now", true, kIconBusy);
-        button(upd_.panelLater, "Later", false);
+        const float bar = std::max(3.0f, std::round(4 * s));
+        fill(lx, y, rw, bar, Color::rgb(0xffffff, 22), bar / 2);
+        if (upd_.stage == Stage::Downloading) fill(lx, y, std::max(bar, rw * upd_.progress), bar, theme::accent, bar / 2);
+        else if (done) fill(lx, y, rw, bar, kGreen, bar / 2);
+        else {   // nothing to measure while the package manager works: a segment that runs along
+            const float ph = snapAnimations() ? 0.35f : std::fmod(std::chrono::duration<float>(Clock::now().time_since_epoch()).count() * 0.8f, 1.0f);
+            const float sg = rw * 0.28f;
+            fill(lx + (rw - sg) * ph, y, sg, bar, theme::accent, bar / 2);
+        }
+        y += bar + std::round(10 * s);
+        const float lh = std::round(20 * s);
+        const std::string left = upd_.stage == Stage::Downloading ? upd_.asset : done ? "Daemon " + upd_.latest + " is installed" : (root ? "Waiting for your password" : "Replacing the installed copy");
+        uiLabel(lx, y, lh, left, theme::dim, lx + rw - std::round(48 * s));
+        if (upd_.stage == Stage::Downloading) uiLabelR(lx + rw, y, lh, std::format("{}%", static_cast<int>(upd_.progress * 100)), theme::text);   // right-aligned: it does not jitter
+        y += lh + std::round(2 * s);
+        const std::string hint = upd_.stage == Stage::Downloading ? (root ? "Then Daemon asks for your password to install it." : "Then Daemon replaces itself.")
+                               : done ? "Restart to use it. Tabs and cursors come back." : "This takes a few seconds.";
+        uiLabel(lx, y, lh, hint, theme::lineNum, r.right() - pad);
+    }
+
+    // actions: always in the same place
+    const float bh = std::round(34 * s), by = r.bottom() - bh - std::round(18 * s);
+    (void)regionTop; (void)regionH;
+    if (upd_.stage == Stage::Available) {
+        upd_.panelUpdate = {lx, by, std::round(132 * s), bh};
+        updatePill(upd_.panelUpdate, "Update now", true, kIconDownload);
+        upd_.panelSkip = {r.right() - pad - std::round(120 * s), by, std::round(120 * s), bh};
+        updateLink(upd_.panelSkip, "Skip this version", true);
+    } else if (upd_.stage == Stage::Downloading) {
+        upd_.panelUpdate = {lx, by, std::round(96 * s), bh};   // Cancel
+        updatePill(upd_.panelUpdate, "Cancel", false);
+    } else if (done) {
+        upd_.panelRestart = {lx, by, std::round(132 * s), bh};
+        updatePill(upd_.panelRestart, "Restart now", true, kIconBusy);
+        upd_.panelLater = {r.right() - pad - std::round(64 * s), by, std::round(64 * s), bh};
+        updateLink(upd_.panelLater, "Later", true);
     }
 }
 
