@@ -208,6 +208,9 @@ void App::openLink(MdView& v, const std::string& url) {
     const bool web = url.starts_with("http://") || url.starts_with("https://") || url.starts_with("mailto:");
     if (web) {
         if (std::ranges::any_of(url, [](unsigned char c) { return c < 0x20 || c == 0x7f; })) return;
+        std::string low = url;
+        for (auto& c : low) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (url.starts_with("mailto:") && low.find("attach") != std::string::npos) { setMessage("Not opened: this mail link attaches a file", true, 4); return; }
         char* argv[] = {const_cast<char*>("sh"), const_cast<char*>("-c"), const_cast<char*>("exec xdg-open \"$1\" >/dev/null 2>&1 &"),
                         const_cast<char*>("sh"), const_cast<char*>(url.c_str()), nullptr};   // the URL is an argument, never part of the command
         pid_t pid = 0;
@@ -221,6 +224,8 @@ void App::openLink(MdView& v, const std::string& url) {
     fs::path target = rel[0] == '/' && explorer_.isOpen() ? explorer_.rootPath() / rel.substr(1) : fs::path(v.src->path).parent_path() / rel;
     target = target.lexically_normal();
     std::error_code ec;
+    // A link in a document can say ../../anything: inside a project it may lead only to files of that project.
+    if (explorer_.isOpen() && !fsops::isInside(explorer_.rootPath(), target)) { setMessage("This link leads outside the project: " + target.string(), true, 4); return; }
     if (fs::is_regular_file(target, ec)) openFile(target.string());
     else setMessage("Not found: " + target.string(), true, 3);
 }

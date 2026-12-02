@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 ## [Unreleased]
 
 ### Fixed
+- `daemon --font-size` with something that is not a number prints a message instead of crashing.
 - The launcher entry Daemon writes quotes the program path as the Desktop Entry specification requires, so a path with a quote, `$`, backtick or backslash works and cannot add keys.
 - The portable installer (`install.sh`, the `.run` file) refuses an install folder whose name contains `"`, a backtick, `$`, `\`, `|` or `&`, instead of writing a broken launcher entry.
 - Saving a file writes a temporary file next to it and renames it over the original, so a full disk or a crash during a save can no longer leave the file empty or half written. Permissions are kept and a symlink is saved through.
@@ -15,6 +16,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 - Clipboard: another program that stops reading while you copy, or drips data while you paste, can no longer freeze Daemon for long (copy and paste give up after 2 seconds), and a program that closes the pipe early can no longer kill it.
 
 ### Security
+- Markdown preview: a link inside a project that leads outside it (`../../etc/passwd`) is not opened, and a `mailto:` link that attaches a file is not handed to the mail program.
 - Language server: a message that announces more than 256 MB, or a length that is not a number, is dropped instead of being buffered.
 - Updates: the release check and the download use only https (also across redirects), the release answer is capped at 4 MB, and file names that are `.`, `..` or start with `-` are refused.
 - Moving a file to the Trash of another drive refuses a `.Trash-<uid>` folder that is a symlink or belongs to someone else, so on a shared drive nobody can redirect what you delete.
