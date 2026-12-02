@@ -109,6 +109,21 @@ void testMarkdown() {
     }
 }
 
+void testMarkdownDepth() {
+    // endless nesting must neither overflow the stack nor take long
+    const auto t0 = std::chrono::steady_clock::now();
+    CHECK(!md::parse(std::string(200000, '>') + " deep\n").empty());
+    std::string lists;
+    for (int i = 0; i < 20000; ++i) lists += std::string(static_cast<std::size_t>(i % 200) * 2, ' ') + "- item\n";
+    CHECK(!md::parse(lists).empty());
+    std::string mixed;
+    for (int i = 0; i < 5000; ++i) mixed += "> ";
+    CHECK(!md::parse(mixed + "- a\n").empty());
+    CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(10));
+    auto b = md::parse("> > quoted twice\n");                      // ordinary nesting still works
+    CHECK(b.size() == 1 && b[0].kind == md::Kind::Quote && b[0].kids.size() == 1 && b[0].kids[0].kind == md::Kind::Quote);
+}
+
 void testMarkdownLayout() {
     FontAtlas atlas;
     if (!atlas.load()) return;   // no system fonts (headless CI): nothing to measure with

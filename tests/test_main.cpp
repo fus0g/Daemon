@@ -10,6 +10,7 @@ void runServicesTests();
 void runUiTests();
 void testMarkdown();
 void testMarkdownLayout();
+void testMarkdownDepth();
 void testReadOnlyBuffer();
 void testImages();
 void testNotebook();
@@ -21,6 +22,7 @@ int main() {
     runTextTests();
     testMarkdown();
     testMarkdownLayout();
+    testMarkdownDepth();
     testReadOnlyBuffer();
     testImages();
     testNotebook();

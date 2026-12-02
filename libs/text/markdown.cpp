@@ -628,8 +628,23 @@ private:
     std::vector<Span> inlines(std::string_view s) { return Inline(refs_).parse(trim(s)); }
 
 
+    // Quotes and list items hold blocks again. Past this depth the rest is shown as one plain paragraph: ">>>>>...>" or endlessly
+    // indented lists must not be able to exhaust the stack (while parsing, or when the tree is freed).
+    static constexpr int kMaxBlockDepth = 24;
+    int depth_ = 0;
+
     std::vector<Block> blocks(const Lines& L) {
         std::vector<Block> out;
+        if (depth_ >= kMaxBlockDepth) {
+            std::string text;
+            for (const auto& l : L) { if (!text.empty()) text += '\n'; text += l; }
+            Block b;
+            b.kind = Kind::Paragraph;
+            b.spans = inlines(text);
+            if (!b.spans.empty()) out.push_back(std::move(b));
+            return out;
+        }
+        struct DepthGuard { int& d; explicit DepthGuard(int& x) : d(x) { ++d; } ~DepthGuard() { --d; } } depthGuard{depth_};
         const std::size_t n = L.size();
         std::size_t i = 0;
         while (i < n) {
