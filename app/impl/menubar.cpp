@@ -60,7 +60,7 @@ const std::vector<Top>& tops() {
                  K("Step Into", "F11", Key::F11), K("Step Out", "Shift+F11", Key::F11, false, true), K("Toggle Breakpoint", "F9", Key::F9), sep,
                  K("Stop Running Program", "Ctrl+F2", Key::F2, true), C("Reload CMake", "Ctrl+Shift+R", 'r', true, true)}},
         {"Terminal", {C("Open Terminal", "Ctrl+`", '`', true), C("Problems", "Ctrl+Shift+M", 'm', true, true)}},
-        {"Help", {{"Check for Updates..."}, {"Check Toolchain..."}, {"About Daemon"}}},
+        {"Help", {{"Check for Updates..."}, {"Folder Trust..."}, {"Check Toolchain..."}, {"About Daemon"}}},
     };
     return t;
 }
@@ -128,6 +128,7 @@ void App::barOpen(int i) {
         if (e.key == Key::None) {   // Help
             if (label == "About Daemon") add(label, "", [this] { setMessage(std::format("Daemon {} - GPL-3.0-or-later", versionFull()), false, 5); });
             else if (label == "Check for Updates...") add(label, "", [this] { barHide(); updateCheck(true); });
+            else if (label == "Folder Trust...") add(label, "", [this] { barHide(); if (explorer_.isOpen()) trustOpen(); else setMessage("No folder open", false, 3); });
             else add(label, "", [this] { toolsCheck(true); });
             continue;
         }

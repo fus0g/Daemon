@@ -1403,6 +1403,7 @@ private:
         std::string cond, log;             // condition; logpoint message with {expr} parts
         int ignore = 0;
         bool enabled = true, verified = false;
+        bool fromFile = false;             // its condition, message or expression was read from .daemon/debug.json (not typed by the user)
         int id = -1, hits = 0;             // gdb's number / hit count while a session runs
     };
     struct DbgFrame { int level = 0, line = 0; std::string func, file, full, addr; };
@@ -1427,6 +1428,7 @@ private:
     std::vector<std::function<void()>> dbgOps_;
     std::vector<Breakpoint> bps_;
     std::vector<std::string> watches_;
+    std::set<std::string> fileWatches_;   // the watch expressions that came from .daemon/debug.json
     std::vector<DbgFrame> dbgFrames_;
     std::vector<DbgThread> dbgThreads_;
     std::vector<VarP> dbgLocals_, dbgWatchVars_;
@@ -1459,6 +1461,8 @@ private:
     void dbgSave();
 
     void dbgLoad();
+    // Restricted Mode: expressions that the project's own files supply (not typed by the user) are not given to gdb.
+    bool dbgHeld(const Breakpoint& b) const { return restricted() && b.fromFile && (!b.cond.empty() || !b.log.empty() || !b.watch.empty()); }
 
     Breakpoint* dbgBpByUid(int uid) {
         for (auto& b : bps_) if (b.uid == uid) return &b;
@@ -1478,7 +1482,7 @@ private:
     // gdb refuses breakpoint changes while the program runs: interrupt, apply, continue.
     void dbgWhenPaused(std::function<void()> fn);
 
-    static std::string dbgBpCommand(const Breakpoint& b);
+    std::string dbgBpCommand(const Breakpoint& b) const;
 
     void dbgInsert(int uid);
 
@@ -1642,9 +1646,9 @@ private:
         kDlgNew = 1, kDlgOpen = 2, kDlgRecent = 100, kDlgRecentDel = 200, kDlgTmpl = 300,
         kDlgName = 400, kDlgLoc = 401, kDlgBrowseBtn = 402, kDlgStd = 410, kDlgGit = 420, kDlgCreate = 430, kDlgCancel = 431,
         kDlgBm = 500, kDlgPath = 550, kDlgUp = 551, kDlgHidden = 552, kDlgOk = 553, kDlgBrowseCancel = 554, kDlgEntry = 600,
-        kDlgSettings = 3, kDlgNewWindow = 4, kDlgSetupCopy = 700, kDlgSetupRun = 701, kDlgSetupRecheck = 702, kDlgSetupDl = 710,   // the last four: the Tools section of the settings
+        kDlgSettings = 3, kDlgNewWindow = 4, kDlgTrust = 5, kDlgRestrict = 6, kDlgSetupCopy = 700, kDlgSetupRun = 701, kDlgSetupRecheck = 702, kDlgSetupDl = 710,   // the last four: the Tools section of the settings
     };
-    enum class DlgKind { None, Welcome, NewProject, Browse, Settings };
+    enum class DlgKind { None, Welcome, NewProject, Browse, Settings, Trust };
     struct BrowseEntry { std::string name; bool cmake = false; };
     struct Dialog {
         DlgKind kind = DlgKind::None;
@@ -1692,6 +1696,13 @@ private:
     void setupClick(int id);
     bool pickNewWindow_ = false;              // the folder picked next opens in a new window
     void openNewWindow(const std::string& folder = {});   // another Daemon process
+    // Folder trust (app/impl/trust.cpp): Restricted Mode is on in every folder the user has not said they trust.
+    Trust trust_ = Trust::Trusted;
+    bool restricted() const { return explorer_.isOpen() && trust_ != Trust::Trusted; }
+    void trustCheck();                   // after a folder was opened: look up the decision, ask when there is none
+    void trustOpen() { dlg_ = {}; dlg_.kind = DlgKind::Trust; dirty_ = true; }
+    void trustAnswer(Trust t);
+    void drawTrust(const Rect& r);
     void welcomeOpen() { dlg_ = {}; dlg_.kind = DlgKind::Welcome; dirty_ = true; }
 
     std::string uniqueProjectName(const std::string& parent, const std::string& base);

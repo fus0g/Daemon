@@ -127,6 +127,7 @@ void App::openFolder(const std::string& raw) {
     saveState(state_);
     gitReset();
     dbgLoad();
+    trustCheck();
     if (restoreSession()) setMessage("Restored session of " + explorer_.rootPath().filename().string());
     else closeForeignTabs();   // no session for this project: the previous project's saved tabs must not carry over
     dirty_ = true;

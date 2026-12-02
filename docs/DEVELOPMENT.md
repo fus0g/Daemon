@@ -97,3 +97,5 @@ missing), icons, file operations. Add a test function to the matching file and c
   not advertise it). For GNOME, `App::installDesktopEntry` (`app/impl/desktop.cpp`) writes `~/.local/share/applications/daemon.desktop`
   and PNG icons (rendered from the vector logo) on start; the app id `daemon` matches the desktop file. Bump `kIconRev` when the logo changes.
   `DAEMON_NO_INTEGRATION=1` disables it.
+- **Folder trust**: opening a folder shows a modal question (`app/impl/trust.cpp`), which would swallow the keys of a script. Run scripted
+  sessions with `DAEMON_TRUST_FOLDERS=1` (or `=0` for Restricted Mode); use isolated `XDG_CONFIG_HOME` so your own trust list stays untouched.

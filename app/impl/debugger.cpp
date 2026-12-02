@@ -68,7 +68,7 @@ void App::dbgSave() {
 }
 
 void App::dbgLoad() {
-    bps_.clear(); watches_.clear();
+    bps_.clear(); watches_.clear(); fileWatches_.clear();
     const fs::path f = dbgFile();
     if (f.empty()) return;
     auto text = readFile(f);
@@ -84,9 +84,10 @@ void App::dbgLoad() {
             b.line = v["line"].integer(); b.func = v["func"].str(); b.watch = v["watch"].str();
             b.exceptions = v["exceptions"].boolean(); b.cond = v["cond"].str(); b.log = v["log"].str();
             b.ignore = v["ignore"].integer(); b.enabled = v["enabled"].boolean(true);
+            b.fromFile = !b.cond.empty() || !b.log.empty() || !b.watch.empty();
             bps_.push_back(std::move(b));
         }
-    if (auto* a = (*j)["watches"].array()) for (const auto& v : *a) if (v.isString()) watches_.push_back(v.str());
+    if (auto* a = (*j)["watches"].array()) for (const auto& v : *a) if (v.isString()) { watches_.push_back(v.str()); fileWatches_.insert(v.str()); }
 }
 
 std::string App::dbgBpTitle(const Breakpoint& b) const {
@@ -103,11 +104,11 @@ void App::dbgWhenPaused(std::function<void()> fn) {
     if (!dbgInterrupting_) { dbgInterrupting_ = true; dbg_->send("-exec-interrupt --all"); }
 }
 
-std::string App::dbgBpCommand(const Breakpoint& b) {
+std::string App::dbgBpCommand(const Breakpoint& b) const {
     if (b.exceptions) return "-catch-throw";
     if (!b.watch.empty()) return "-break-watch " + gdb::quote(b.watch);
     std::string c = "-break-insert -f";
-    if (!b.cond.empty()) c += " -c " + gdb::quote(b.cond);
+    if (!b.cond.empty() && !dbgHeld(b)) c += " -c " + gdb::quote(b.cond);   // a condition is an expression gdb evaluates (it can call functions)
     if (b.ignore > 0) c += " -i " + std::to_string(b.ignore);
     if (!b.func.empty()) return c + " " + gdb::quote(b.func);
     return c + " --source " + gdb::quote(b.file) + " --line " + std::to_string(b.line);
@@ -116,6 +117,7 @@ std::string App::dbgBpCommand(const Breakpoint& b) {
 void App::dbgInsert(int uid) {
     Breakpoint* b = dbgBpByUid(uid);
     if (!dbg_ || !b) return;
+    if (dbgHeld(*b) && !b->watch.empty()) return;   // Restricted Mode: a watch expression from the project's file
     const bool enabled = b->enabled, isLine = b->func.empty() && b->watch.empty() && !b->exceptions;
     dbg_->send(dbgBpCommand(*b), [this, uid, enabled, isLine](const gdb::Record& r) {
         Breakpoint* p = dbgBpByUid(uid);
@@ -182,6 +184,7 @@ void App::dbgApplyBpEdit(int uid, std::string t) {
     if (!b) return;
     while (!t.empty() && t.front() == ' ') t.erase(0, 1);
     b->cond.clear(); b->log.clear(); b->ignore = 0;
+    b->fromFile = false;   // the user wrote this one
     if (t.starts_with("log:")) { b->log = t.substr(4); while (!b->log.empty() && b->log.front() == ' ') b->log.erase(0, 1); }
     else if (t.starts_with("#")) b->ignore = std::max(0, std::atoi(t.c_str() + 1));
     else b->cond = t;
@@ -229,6 +232,10 @@ void App::debugLaunch(const DbgLaunch& L) {
     dbgOps_.clear(); dbgInterrupting_ = false; dbgEndPending_ = false;
     for (auto& b : bps_) { b.id = -1; b.verified = false; b.hits = 0; }
     dbgConsole("--- Debugging " + L.name + " ---", 4);
+    if (restricted()) {
+        const auto held = std::ranges::count_if(bps_, [&](const Breakpoint& b) { return dbgHeld(b); }) + static_cast<std::ptrdiff_t>(fileWatches_.size());
+        if (held > 0) dbgConsole("Restricted Mode: " + std::to_string(held) + " condition, log message or watch from .daemon/debug.json is not used. Trust the folder (File menu) to use them.", 3);
+    }
     panelOpen_ = true; panelTab_ = 1; panelFollow_[1] = true;
     sidebar_ = true; sideDebug_ = true; sideGit_ = false; sideSearch_ = false; sideFocus_ = false;
     buildStatus_ = "Debugging " + L.name;
@@ -335,7 +342,7 @@ void App::dbgOnStopped(const json::Value& d) {
     if (reason == "breakpoint-hit") {
         if (Breakpoint* b = dbgBpById(std::atoi(d["bkptno"].str().c_str()))) {
             b->hits = std::max(b->hits, 0) + 0;
-            if (!b->log.empty()) { dbgRunLogpoint(b->log); return; }
+            if (!b->log.empty() && !dbgHeld(*b)) { dbgRunLogpoint(b->log); return; }
         }
     }
     dbgThread_ = std::atoi(d["thread-id"].str().c_str());
@@ -498,6 +505,7 @@ void App::dbgRefreshVars() {
         v->path = "watch/" + std::to_string(i) + ":" + v->exp;
         v->value = "...";
         dbgWatchVars_.push_back(v);
+        if (restricted() && fileWatches_.contains(v->exp)) { v->value = "(not evaluated: Restricted Mode)"; continue; }   // from the project's file
         dbgCreateVar(v, gen);
     }
     dbg_->send("-stack-list-variables --no-values", [this, gen](const gdb::Record& r) {

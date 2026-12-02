@@ -215,6 +215,21 @@ left/right/top/bottom edge of a pane splits the editor and moves the tab into th
 draggable. Esc cancels a drag, and a pane disappears when its last tab is closed or dragged out. Each file lives in
 one pane at a time.
 
+## Folder trust and Restricted Mode
+
+The first time you open a folder Daemon asks **"Do you trust this folder?"**. A project can ask Daemon to run things for you, so
+the answer decides whether they are used:
+
+- **Trust Folder**: everything works. Folders you create with New Project are trusted automatically, and a trusted folder trusts
+  the folders inside it.
+- **Restricted Mode** (also Enter or Esc, the safe answer): the project's own files cannot make Daemon run anything by itself.
+  Git hooks do not run; debugger conditions, log messages and watch expressions from `.daemon/debug.json` are not given to gdb
+  (the debug console says how many were held back; ones you type yourself work as usual). You can still read, edit, build and debug.
+  Building and running a project always runs its code, trusted or not.
+
+The answer is remembered per folder in `state.json`. **Help > Folder Trust...** shows the question again so you can change it.
+Scripts and screenshots have nobody to ask: `DAEMON_TRUST_FOLDERS=1` trusts every folder, `DAEMON_TRUST_FOLDERS=0` restricts them.
+
 ## Projects: create, open, recent
 
 With no arguments Daemon starts on a welcome screen (also reachable by clicking the logo or Ctrl+Shift+P):

@@ -16,6 +16,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 - Clipboard: another program that stops reading while you copy, or drips data while you paste, can no longer freeze Daemon for long (copy and paste give up after 2 seconds), and a program that closes the pipe early can no longer kill it.
 
 ### Security
+- Folder trust: the first time a folder is opened Daemon asks whether you trust it. In Restricted Mode (also the answer to Enter or Esc) git hooks do not run and the debugger conditions, log messages and watch expressions from the project's `.daemon/debug.json` are not given to gdb. The answer is remembered per folder; Help > Folder Trust... changes it, and folders made with New Project are trusted. `DAEMON_TRUST_FOLDERS=1` skips the question for scripts.
 - Terminal: the title a program sets keeps only printable characters and at most 200 of them.
 - Markdown preview: a link inside a project that leads outside it (`../../etc/passwd`) is not opened, and a `mailto:` link that attaches a file is not handed to the mail program.
 - Language server: a message that announces more than 256 MB, or a length that is not a number, is dropped instead of being buffered.

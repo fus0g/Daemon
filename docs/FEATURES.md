@@ -26,6 +26,8 @@ expansion, hover values, Debug console, floating control bar.
 
 **Window**: native Wayland with client-side decorations, merged title/toolbar, the logo as a round pill at the left (slides out the menu bar: File, Edit, Selection, View, Go, Run, Terminal, Help) and a round close pill at the right (no minimise / maximise buttons; double-click the title bar to maximise), maximize on launch, compositor blur behind the chrome.
 
+**Folder trust**: a question the first time a folder is opened; Restricted Mode turns off what a project's own files can make Daemon run (git hooks, debugger conditions/log messages/watches from `.daemon/debug.json`); Help > Folder Trust... changes the answer. See `docs/USER_GUIDE.md`.
+
 **Updates**: daily check of the GitHub releases, quiet notice (status-bar chip, one toast per version, details panel), update per installation format (package managers, AppImage, portable archive), `daemon --check-update` / `--update`. See `docs/UPDATES.md`.
 
 ## Shortcuts

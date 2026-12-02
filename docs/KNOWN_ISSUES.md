@@ -30,7 +30,7 @@ Releases up to 0.18.0 have no updater and no INSTALL_FORMAT marker. Checksums ar
 - Folder chooser needs `zenity`; otherwise the built-in browser is used.
 - clangd must be installed for intelligence; gdb for debugging; git for the Git features.
 
-- A project's `.daemon/debug.json` can hold breakpoint conditions and log messages, which gdb evaluates (they can call functions of the program). Debugging a project already runs its program, so Daemon does not filter them; there is no "trust this folder" step yet.
+- Restricted Mode (folder trust) covers git hooks and the expressions from `.daemon/debug.json`. It does not cover git's other configured commands (a `textconv` filter, a `core.sshCommand`), and building or running a project runs its code whatever the answer. The debugger part is not exercised by a test (it needs a running gdb session); the dialog, the stored decisions and the git hooks are.
 
 ## Compiler constraints
 See "Compiler quirks" in `docs/DEVELOPMENT.md` (GCC 16 module bugs; clean the build dir if module files look corrupt).

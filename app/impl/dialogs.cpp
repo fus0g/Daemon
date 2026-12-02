@@ -181,6 +181,8 @@ void App::createProjectFromDialog() {
     state_.lastLocation = spec.parent.string();
     saveState(state_);
     dlgClose();
+    setTrust(state_, r->dir, Trust::Trusted);   // the user has just made it
+    saveState(state_);
     openFolder(r->dir.string());
     openFile(r->mainFile.string());
     if (!r->note.empty()) setMessage("Created " + r->dir.string() + " (" + r->note + ")", false, 4);
@@ -204,6 +206,10 @@ std::size_t App::caretFromX(const std::string& t, float relX) {
 
 void App::dlgKey(const KeyEvent& k) {
     Dialog& d = dlg_;
+    if (d.kind == DlgKind::Trust) {   // the safe answer is the default one: Enter and Esc both keep Restricted Mode
+        if (k.key == Key::Escape || k.key == Key::Enter) trustAnswer(Trust::Restricted);
+        return;
+    }
     if (d.kind == DlgKind::Settings && k.key == Key::Escape) { settingsKey(k); return; }
     if (k.key == Key::Escape) {
         if (d.kind == DlgKind::Browse && !d.forLocation) { dlgClose(); return; }
@@ -279,6 +285,11 @@ void App::dlgClick(Button b, float x, float y) {
         return;
     }
     if (d.kind == DlgKind::Settings) { settingsClick(id, x); return; }
+    if (d.kind == DlgKind::Trust) {
+        if (id == kDlgTrust) trustAnswer(Trust::Trusted);
+        else if (id == kDlgRestrict) trustAnswer(Trust::Restricted);
+        return;
+    }
     auto hitRect = [&](int want) { for (const auto& h : dlgHits_) if (h.id == want) return h.r; return Rect{}; };
     if (id == kDlgNew) { newProjectOpen(); return; }
     if (id == kDlgOpen) { browseOpen(false); return; }
@@ -383,7 +394,8 @@ void App::drawDialog() {
     const float top0 = L_.csd ? L_.title.h : 0;
     fill(0, top0, W, H - top0, Color{0, 0, 0, 150});   // dim everything behind (part of the scene the glass blurs)
     const bool welcome = dlg_.kind == DlgKind::Welcome;
-    const float pw = std::min((welcome ? 840.0f : 940.0f) * s, W - 60 * s), ph = std::min((welcome ? 500.0f : 580.0f) * s, H - 80 * s);
+    const bool trust = dlg_.kind == DlgKind::Trust;
+    const float pw = std::min((trust ? 600.0f : welcome ? 840.0f : 940.0f) * s, W - 60 * s), ph = std::min((trust ? 360.0f : welcome ? 500.0f : 580.0f) * s, H - 80 * s);
     const Rect r{std::round((W - pw) / 2), std::round((H - ph) / 2), std::round(pw), std::round(ph)};
     dlgPanel_ = r;
     dlgHit(r, 0);   // swallows clicks inside the panel
@@ -393,6 +405,7 @@ void App::drawDialog() {
         case DlgKind::NewProject: drawNewProject(r); break;
         case DlgKind::Browse: drawBrowse(r); break;
         case DlgKind::Settings: drawSettings(r); break;
+        case DlgKind::Trust: drawTrust(r); break;
         default: break;
     }
 }
