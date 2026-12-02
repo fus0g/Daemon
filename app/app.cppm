@@ -25,6 +25,7 @@ import daemon.base.process;
 import daemon.services.cmake;
 import daemon.services.project;
 import daemon.services.toolchain;
+import daemon.services.update;
 import daemon.services.notebook;
 import daemon.services.git;
 import daemon.services.search;
@@ -40,6 +41,9 @@ namespace fs = std::filesystem;
 using Clock = std::chrono::steady_clock;
 
 export namespace ide {
+
+// Where the update notification is (see app/impl/update_view.cpp).
+enum class UpdateStage { Off, Checking, UpToDate, Failed, Available, Downloading, Installing, Terminal, Done };
 
 class App {
 public:
@@ -788,21 +792,49 @@ private:
     // ---- update notification (demo: nothing is fetched yet; DAEMON_DEMO_UPDATE shows how it will look and behave)
     // Three layers, from quiet to loud: a chip in the status bar (always there while an update waits), a toast that appears
     // once per version when you have been idle for a few seconds, and a panel with the details that opens on a click.
+    struct UpdateJob {                           // shared between the worker thread and the UI
+        toolchain::Progress prog;
+        std::atomic<int> step{0};                // 0 downloading, 1 checking the checksum, 2 installing
+        std::atomic<bool> cancel{false};
+    };
     struct UpdateUi {
-        enum class Stage { Off, Available, Downloading, Installing, Done };
+        using Stage = UpdateStage;
         Stage stage = Stage::Off;
-        std::string current, latest, format, distro, asset;
+        std::string current, latest, format, distro, asset, page, error, command, log;
         std::vector<std::string> notes;
+        update::Install inst;
+        update::Release rel;
+        bool haveRel = false;                    // the full release (files, notes) has been fetched, not just its version number
+        bool demo = false;                       // DAEMON_DEMO_UPDATE: fake data, for looking at the design
         bool live = false;                       // timed behaviour (the toast waits for a calm moment); false: a fixed state for screenshots
+        bool root = false;                       // installing asks for a password
+        bool manual = false;                     // Daemon cannot do this update itself (package-manager install, container, source)
+        bool user = false;                       // the check was asked for (Help menu), so say "up to date" / what went wrong
+        bool checking = false, startAfterCheck = false;
         bool toastOpen = false, toastDone = false, panelOpen = false, hoverToast = false, hoverAny = false;
-        Clock::time_point appearAfter{}, toastAt{}, toastDeadline{}, panelAt{}, stageAt{};
+        Clock::time_point appearAfter{}, toastAt{}, toastDeadline{}, panelAt{}, stageAt{}, checkAt{};
         float progress = 0;
+        int step = 0;
+        std::shared_ptr<UpdateJob> job;
         Rect chip, toast, toastUpdate, toastLater, toastMore, toastClose;
         Rect panel, panelUpdate, panelSkip, panelClose, panelRestart, panelLater;
     };
     UpdateUi upd_;
     Clock::time_point lastKeyAt_{};
+    void updateInit();                          // reads the install, the saved state and the setting; schedules the first check
     void updateDemoInit();
+    void updateCheck(bool user);                // asks GitHub (on a worker thread); `user`: say so when there is nothing new
+    void updateChecked(const update::Check& c);
+    void updateApplied(const update::Applied& a);
+    void updateFailed(const std::string& why);
+    void updateSkip();
+    void updateRestart();
+    bool restartAfterQuit_ = false;
+    std::string restartProgram_;
+public:
+    // Set when the user chose "Restart now" after an update: what to start once this window has closed.
+    std::optional<std::string> restartTarget() const { return restartAfterQuit_ ? std::optional<std::string>(restartProgram_) : std::nullopt; }
+private:
     void updateTick(Clock::time_point now);
     std::optional<Clock::time_point> updateWake(Clock::time_point now) const;
     float drawUpdateChip(const Rect& status);   // returns the width it takes at the right end of the status bar
@@ -814,6 +846,7 @@ private:
     bool updatePress(Button b);                 // true: the press was on the update UI and is used up
     bool updateKey(const KeyEvent& k);
     void updateStart();
+    void updateCancel();
     float updateAnim(Clock::time_point since, float seconds) const;
 
     // ---- navigation

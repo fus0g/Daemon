@@ -63,6 +63,12 @@ struct DaemonState {
     std::string lastLocation;
     bool setupMuted = false;   // the user asked not to be reminded about missing tools
     std::string lastProject;   // reopened on a plain launch together with its saved session
+    // update notifications (see app/impl/update_view.cpp)
+    long long updateChecked = 0;     // when GitHub was last asked (seconds since the epoch)
+    std::string updateLatest;        // the newest version it knew of, so the notice can show without asking again
+    std::string updateSkipped;       // "Skip this version"
+    std::string updateToasted;       // the version the toast has already been shown for
+    bool updateNotice = false;       // the one-time note that Daemon checks for updates has been shown
 };
 
 fs::path stateFile();

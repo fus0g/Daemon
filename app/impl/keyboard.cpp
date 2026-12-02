@@ -56,7 +56,7 @@ void App::onKey(const KeyEvent& k) {
     lastKeyAt_ = Clock::now();   // the update toast waits until you have stopped typing
     dragField_ = nullptr;
     lastFieldPress_ = nullptr;
-    if (!(k.ctrl && k.key == Key::Char && k.ch == 'q')) quitArmed_ = false;
+    if (!(k.ctrl && k.key == Key::Char && k.ch == 'q')) { quitArmed_ = false; restartAfterQuit_ = false; }   // (a restart asked for but not confirmed is forgotten)
     if (!(k.ctrl && k.key == Key::Char && k.ch == 'w')) closeArmed_ = -1;
     if (dlg_.kind != DlgKind::None) { dlgKey(k); dirty_ = true; return; }
     if (updateKey(k)) return;

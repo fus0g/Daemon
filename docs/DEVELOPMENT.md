@@ -18,7 +18,7 @@ Filter output with `cmake --build build 2>&1 | grep -E " error|FAILED" -A5`.
 Environment variables: `IDE_FONT`, `IDE_UI_FONT` (font files), `DAEMON_ASSETS` (asset dir), `IDE_GPU` (device index),
 `IDE_VALIDATE=1` (Vulkan validation), `IDE_CLANGD` (clangd path), `IDE_LSP_TRACE=1` (LSP traffic to stderr),
 `DAEMON_OPAQUE=1` (no translucent chrome), `DAEMON_ANIMATE=1` (animate in screenshot mode).
-`DAEMON_DEMO_UPDATE=1` shows the (not yet connected) update notification with its real timing; `toast`, `chip`, `panel`, `progress`, `installing` or `done` show one fixed state, and `DAEMON_DEMO_FORMAT=appimage|deb|rpm` picks the packaging format it pretends to have.
+`updcheck` in a `--keys` script is Help > Check for Updates (with `DAEMON_UPDATE_API=http://127.0.0.1:PORT/latest.json` pointing at a local fake release, nothing reaches GitHub). `DAEMON_DEMO_UPDATE=1` shows the (not yet connected) update notification with its real timing; `toast`, `chip`, `panel`, `progress`, `installing`, `done`, `terminal`, `failed`, `checking`, `uptodate` or `manual` show one fixed state, and `DAEMON_DEMO_FORMAT=appimage|deb|rpm` picks the packaging format it pretends to have.
 
 ## Seeing the UI without interaction: screenshots and key scripts
 ```

@@ -6,12 +6,10 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 ## [Unreleased]
 
 ### Added
-- Demo of the update notification (not connected to GitHub yet, so nothing is fetched or installed): a chip at the right end of the status bar, a toast that appears once per version and only after 4 s without typing or clicking (it leaves by itself after 14 s, never takes the keyboard), and a panel with what is new, how the update would be installed, download progress and a restart button. Try it with `DAEMON_DEMO_UPDATE=1`; see docs/DEVELOPMENT.md.
-
-### Fixed
-- Completion listed library names that would need a new `#include` above your own functions: typing `unw` showed `std::unwrap_reference` and friends before a template `unwrap` of the file, and with fewer letters it was far down the list. What is already in scope now comes first.
-- The completion list and the parameter hint stayed on screen after clicking elsewhere or scrolling. Both now close, and an answer still on its way does not reopen them.
-- Clicking an entry of the completion list now accepts it (the click used to go through to the text behind it); the wheel scrolls the list.
+- Updates: Daemon checks GitHub once a day for a newer release (Settings > General > Check for updates; Help > Check for Updates... asks right now) and tells you quietly: a chip in the status bar, one toast per version after 4 s without typing, and a panel with what is new. Update now downloads the file for how this copy was installed (deb, rpm, Arch, Slackware, Void, snap, Flatpak: the package manager, with the system's password prompt or, failing that, the terminal; AppImage and the portable archive replace themselves) after checking its SHA-256, and Restart now brings your tabs back. Copies managed by Nix, Guix, Gentoo, Solus, containers and source builds are only told about the release. See docs/UPDATES.md.
+- `daemon --check-update` and `daemon --update [--yes]`.
+- Packages carry `share/daemon/INSTALL_FORMAT`; the portable installer can replace a running copy.
+- Copies installed from older packages have no updater: update them by hand once.
 
 ## [0.18.0] - 2026-12-01
 

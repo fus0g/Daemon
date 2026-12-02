@@ -161,6 +161,11 @@ DaemonState loadState() {
     st.lastLocation = (*j)["lastLocation"].str();
     st.setupMuted = (*j)["setupMuted"].boolean();
     st.lastProject = (*j)["lastProject"].str();
+    st.updateChecked = static_cast<long long>((*j)["updateChecked"].num());
+    st.updateLatest = (*j)["updateLatest"].str();
+    st.updateSkipped = (*j)["updateSkipped"].str();
+    st.updateToasted = (*j)["updateToasted"].str();
+    st.updateNotice = (*j)["updateNotice"].boolean();
     return st;
 }
 
@@ -176,6 +181,11 @@ void saveState(const DaemonState& st) {
     j.set("lastLocation", st.lastLocation);
     j.set("setupMuted", st.setupMuted);
     j.set("lastProject", st.lastProject);
+    j.set("updateChecked", static_cast<double>(st.updateChecked));
+    j.set("updateLatest", st.updateLatest);
+    j.set("updateSkipped", st.updateSkipped);
+    j.set("updateToasted", st.updateToasted);
+    j.set("updateNotice", st.updateNotice);
     std::ofstream(f, std::ios::binary | std::ios::trunc) << json::dump(j);
 }
 

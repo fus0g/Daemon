@@ -80,7 +80,7 @@ std::expected<void, std::string> App::init() {
     if (opt_.files.empty() && opt_.screenshot.empty() && !explorer_.isOpen()) welcomeOpen();   // nothing to open: show the project chooser
     if (!explorer_.isOpen()) gitDetect();
     toolsCheck(opt_.screenshot.empty());   // start-up check; the dialog only opens if something is missing
-    updateDemoInit();
+    updateInit();
     resetCaret();
     feedKeys(opt_.keys);
     return {};
@@ -118,6 +118,7 @@ void App::stepScript() {
             continue;
         }
         if (tok == "setup") { setupOpen(); pos = next; continue; }   // test hook: open the toolchain dialog
+        if (tok == "updcheck") { updateCheck(true); pos = next; continue; }   // test hook: Help > Check for Updates...
         if (tok.starts_with("mdown:") || tok.starts_with("mup:")) {   // test hook: a left-button press / release at logical x,y (mdown:300,160)
             float x = 0, y = 0;
             const std::string rest(tok.substr(tok.find(':') + 1));

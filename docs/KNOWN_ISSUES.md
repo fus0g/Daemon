@@ -11,6 +11,14 @@ debugger: gutter click, right-click editor menu, hover action buttons (edit valu
 C++ throw breakpoint, set next statement · search result hover buttons (replace/dismiss) and Replace All confirmation ·
 the welcome screen "disappears and comes back" report (fixed by keeping it visible while the sidebar prompt is open; unconfirmed).
 
+## Updates (see docs/UPDATES.md)
+Verified: version logic, install detection, release parsing, asset choice and the install commands (unit tests); the whole check -
+download - checksum - install flow for the portable archive and the AppImage against a fake local release server, from the command line
+and from the window; a wrong checksum and a download from another address are refused; the real GitHub release parses.
+**Not verified** (needs root or other distributions): the package-manager installs themselves (apt, dnf, zypper, pacman, upgradepkg,
+xbps, snap, flatpak), the polkit password prompt, the terminal fallback, restarting after an update, and mouse hover on the notice.
+Releases up to 0.18.0 have no updater and no INSTALL_FORMAT marker. Checksums are not signed. Only x86_64.
+
 ## Known limitations
 - Breakpoints keep their original line numbers when the file is edited above them.
 - Logpoints stop briefly (the gdb console shows "Breakpoint N, ..." lines for them).

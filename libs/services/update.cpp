@@ -69,10 +69,10 @@ std::string originOf(std::string_view url) {
     return std::string(url.substr(0, slash));
 }
 
-bool run(std::vector<std::string> argv, std::string* out = nullptr, int timeoutMs = 60000) {
+bool run(std::vector<std::string> argv, std::string* out = nullptr, int timeoutMs = 60000, const std::atomic<bool>* cancel = nullptr) {
     ProcessOptions o;
     o.argv = std::move(argv);
-    auto r = Process::runCapture(o, timeoutMs);
+    auto r = Process::runCapture(o, timeoutMs, cancel);
     if (out) *out = r.output;
     return r.error.empty() && !r.timedOut && r.exitCode == 0;
 }
@@ -403,7 +403,7 @@ std::optional<std::string> sha256File(const fs::path& file) {
     return lower(out.substr(0, 64));
 }
 
-DownloadResult download(const Asset& a, toolchain::Progress& p, std::atomic<int>* step) {
+DownloadResult download(const Asset& a, toolchain::Progress& p, std::atomic<int>* step, const std::atomic<bool>* cancel) {
     DownloadResult r;
     const char* over = std::getenv("DAEMON_UPDATE_API");
     if (a.sha256.size() != 64) { r.error = "The release publishes no SHA-256 checksum for this file; refusing to install an unverified download"; return r; }
@@ -429,10 +429,10 @@ DownloadResult download(const Asset& a, toolchain::Progress& p, std::atomic<int>
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
     });
-    const bool ok = run({"curl", "-fL", "--retry", "3", "-sS", "-o", file.string(), a.url}, nullptr, 3'600'000);
+    const bool ok = run({"curl", "-fL", "--retry", "3", "-sS", "-o", file.string(), a.url}, nullptr, 3'600'000, cancel);
     stop = true;
     poller.join();
-    if (!ok) { fs::remove(file, ec); r.error = "The download failed"; return r; }
+    if (!ok) { fs::remove(file, ec); r.error = cancel && *cancel ? "Cancelled" : "The download failed"; return r; }
     p.done = a.size > 0 ? a.size : p.done.load();
     if (step) *step = 1;
     p.setPhase("Verifying");

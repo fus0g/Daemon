@@ -153,6 +153,13 @@ Environment variables still win over the file where they existed before: `IDE_CL
 `DAEMON_NB_FLAGS`, `DAEMON_NO_REMOTE_IMAGES`, and `--font-size` on the command line. Zooming with Ctrl+= / Ctrl+- changes
 `editor.fontSize`.
 
+## Updates
+Daemon checks GitHub for a newer release once a day (Settings > General > Check for updates, or `DAEMON_NO_UPDATE_CHECK=1`) and tells you
+quietly: a chip with the version in the status bar, and once per version a small card that appears only after you have stopped typing
+for a few seconds. Click the chip for what is new and the **Update now** button; Help > Check for Updates... asks immediately. The
+update is installed the way Daemon was installed (package manager with your password, replacing the AppImage, ...); **Restart now**
+brings your tabs back. Details, formats and safety: [UPDATES.md](UPDATES.md). `daemon --check-update` / `daemon --update` do the same in a terminal.
+
 ## Text boxes
 Every input box (dialogs, rename and new file cards, find / replace, search, commit message, debug console, settings) edits the
 same way: Shift+arrows/Home/End select, Ctrl+arrows jump by words, Ctrl+A all, Ctrl+C/X/V clipboard, Ctrl+Backspace/Delete a word,

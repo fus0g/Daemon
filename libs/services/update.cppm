@@ -105,8 +105,8 @@ struct DownloadResult {
     std::string error;
     fs::path file;
 };
-// Blocking. `step` (when given) is set to 0 while downloading and 1 while the checksum is checked.
-DownloadResult download(const Asset& a, toolchain::Progress& progress, std::atomic<int>* step = nullptr);
+// Blocking. `step` (when given) is set to 0 while downloading and 1 while the checksum is checked; `cancel` stops the transfer.
+DownloadResult download(const Asset& a, toolchain::Progress& progress, std::atomic<int>* step = nullptr, const std::atomic<bool>* cancel = nullptr);
 
 enum class Elevation { Direct, Pkexec, Sudo };
 struct Applied {
