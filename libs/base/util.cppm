@@ -47,6 +47,10 @@ int byteColAt(std::string_view line, int dcol, int tabWidth);
 std::optional<std::string> readFile(const std::filesystem::path& p);
 
 bool writeFile(const std::filesystem::path& p, std::string_view data);
+// `s` as one quoted argument of a .desktop file's Exec= line: inside quotes " ` $ and \ need a backslash (the Desktop Entry spec),
+// and the backslash itself is an escape of the file format, so each of those characters is written with two. Control characters
+// (a line break would start a new key) are dropped.
+std::string desktopExecArg(std::string_view s);
 // For the user's own files: writes a temporary file next to the target, flushes it to disk and renames it over the target, so a
 // full disk, a crash or a kill never leaves the file empty or half written. Keeps the permissions and writes through a symlink.
 // When the folder does not allow a new file (but the file itself is writable) it falls back to writing in place.

@@ -156,6 +156,17 @@ bool writeFileAtomic(const std::filesystem::path& p, std::string_view data) {
     return ok;
 }
 
+std::string desktopExecArg(std::string_view s) {
+    std::string out = "\"";
+    for (unsigned char c : s) {
+        if (c < 0x20 || c == 0x7f) continue;
+        if (c == '\\') out += R"(\\\\)";                                      // \ in the quoted string, doubled again for the file format
+        else if (c == '"' || c == '`' || c == '$') { out += R"(\\)"; out += static_cast<char>(c); }
+        else out += static_cast<char>(c);
+    }
+    return out + "\"";
+}
+
 bool writeFile(const std::filesystem::path& p, std::string_view data) {
     std::ofstream f(p, std::ios::binary | std::ios::trunc);
     if (!f) return false;

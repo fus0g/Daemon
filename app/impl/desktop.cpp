@@ -30,7 +30,7 @@ void App::installDesktopEntry() {
 
     const std::string entry =
         "[Desktop Entry]\nType=Application\nName=Daemon\nGenericName=C++ IDE\nComment=Wayland + Vulkan C++ IDE\n"
-        "Exec=\"" + exe.string() + "\" %F\nIcon=daemon\nTerminal=false\nCategories=Development;IDE;TextEditor;\n"
+        "Exec=" + desktopExecArg(exe.string()) + " %F\nIcon=daemon\nTerminal=false\nCategories=Development;IDE;TextEditor;\n"
         "StartupWMClass=daemon\nStartupNotify=true\n";
     const fs::path desktop = data / "applications/daemon.desktop";
     bool changed = false;

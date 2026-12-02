@@ -415,6 +415,15 @@ static void testGit() {
     fs::remove_all(root);
 }
 
+static void testDesktopExec() {
+    CHECK(desktopExecArg("/usr/bin/daemon") == R"("/usr/bin/daemon")");
+    CHECK(desktopExecArg("/home/me/my apps/daemon") == R"("/home/me/my apps/daemon")");   // spaces are fine inside the quotes
+    CHECK(desktopExecArg(R"(/a"b)") == R"("/a\\"b")");
+    CHECK(desktopExecArg(R"(/a$b`c)") == R"("/a\\$b\\`c")");
+    CHECK(desktopExecArg(R"(/a\b)") == R"("/a\\\\b")");
+    CHECK(desktopExecArg("/a\nExec=evil") == R"("/aExec=evil")");                         // no new key can be started
+}
+
 static void testOwnTrashDir() {
     namespace fs = std::filesystem;
     const fs::path dir = fs::temp_directory_path() / "daemon-trashdir-test";
@@ -1170,6 +1179,7 @@ void runServicesTests() {
     testSpecialFiles();
     testTempDir();
     testOwnTrashDir();
+    testDesktopExec();
     testTrustedCompiler();
     testSearch();
     testGdbMi();
