@@ -116,6 +116,13 @@ std::optional<std::string> readFile(const std::filesystem::path& p) {
     return data;
 }
 
+std::optional<std::filesystem::path> makeTempDir(std::string_view prefix) {
+    std::error_code ec;
+    std::string tmpl = (std::filesystem::temp_directory_path(ec) / (std::string(prefix) + "-XXXXXX")).string();
+    if (ec || ::mkdtemp(tmpl.data()) == nullptr) return std::nullopt;
+    return std::filesystem::path(tmpl);
+}
+
 bool writeFileAtomic(const std::filesystem::path& p, std::string_view data) {
     namespace fs = std::filesystem;
     std::error_code ec;

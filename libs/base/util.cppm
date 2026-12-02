@@ -51,6 +51,9 @@ bool writeFile(const std::filesystem::path& p, std::string_view data);
 // full disk, a crash or a kill never leaves the file empty or half written. Keeps the permissions and writes through a symlink.
 // When the folder does not allow a new file (but the file itself is writable) it falls back to writing in place.
 bool writeFileAtomic(const std::filesystem::path& p, std::string_view data);
+// A new, empty folder with an unpredictable name (mode 0700) under the temporary folder, for scratch files. Nobody can create it
+// beforehand or put a link in its place, which a name like /tmp/daemon-<pid> allows. nullopt when it cannot be made.
+std::optional<std::filesystem::path> makeTempDir(std::string_view prefix);
 
 // ---------------------------------------------------------------- Log
 

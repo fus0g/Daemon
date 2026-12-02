@@ -415,6 +415,16 @@ static void testGit() {
     fs::remove_all(root);
 }
 
+static void testTempDir() {
+    namespace fs = std::filesystem;
+    auto a = makeTempDir("daemon-test"), b = makeTempDir("daemon-test");
+    CHECK(a && b && *a != *b && fs::is_directory(*a) && fs::is_directory(*b));
+    struct stat st{};
+    CHECK(a && ::stat(a->c_str(), &st) == 0 && (st.st_mode & 0777) == 0700 && st.st_uid == ::getuid());
+    if (a) fs::remove_all(*a);
+    if (b) fs::remove_all(*b);
+}
+
 static void testSpecialFiles() {
     namespace fs = std::filesystem;
     const fs::path dir = fs::temp_directory_path() / "daemon-special-files-test";
@@ -1144,6 +1154,7 @@ void runServicesTests() {
     testPaste();
     testAtomicSave();
     testSpecialFiles();
+    testTempDir();
     testTrustedCompiler();
     testSearch();
     testGdbMi();

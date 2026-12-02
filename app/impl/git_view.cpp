@@ -152,12 +152,14 @@ void App::gitUpdateDoc(Document& d, Clock::time_point now) {
     }
     if (g.head && !g.blameBusy && g.blameVersion != ver && now >= g.blameDue) {
         g.blameBusy = true;
-        const fs::path tmp = fs::temp_directory_path() / std::format("daemon-blame-{}-{}.txt", reinterpret_cast<std::uintptr_t>(&d), ver);
+        const auto scratch = makeTempDir("daemon-blame");   // private folder: nobody else can plant a link where the file goes
+        if (!scratch) { g.blameBusy = false; g.blameVersion = ver; g.blameValid = false; return; }
+        const fs::path tmp = *scratch / "contents.txt";
         std::ofstream(tmp, std::ios::binary | std::ios::trunc) << d.buf.text();
-        spawn([this, root, rel, key, ver, tmp] {
+        spawn([this, root, rel, key, ver, tmp, scratch = *scratch] {
             auto b = git::blame(root, rel, tmp);
             std::error_code ec;
-            fs::remove(tmp, ec);
+            fs::remove_all(scratch, ec);
             return std::function<void()>([this, key, ver, b = std::move(b)]() mutable {
                 if (!docAlive(key)) return;
                 GitDoc& gg = gitDocs_[key];

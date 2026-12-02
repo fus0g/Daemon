@@ -1271,8 +1271,9 @@ std::vector<LspDiag> diagnose(std::string_view text, std::string_view stage, Tar
     const bool isGlslc = fs::path(exe).filename() == "glslc";
 
     std::error_code ec;
-    const fs::path dir = fs::temp_directory_path(ec) / std::format("daemon-glsl-{}", static_cast<long>(::getpid()));
-    fs::create_directories(dir, ec);
+    const auto made = makeTempDir("daemon-glsl");   // unpredictable and private: another user cannot plant or swap files in it
+    if (!made) { error = "cannot create a temporary folder"; return out; }
+    const fs::path dir = *made;
     const std::string base = "shader." + std::string(stage);
     const fs::path file = dir / base;
     if (!writeFile(file, text)) { error = "cannot write a temporary file"; return out; }
