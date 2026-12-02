@@ -182,9 +182,11 @@ std::string Window::clipboard() {
     wl_display_flush(display_);
     std::string out;
     char buf[4096];
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);   // in total: a source that drips bytes cannot hold us
     while (true) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
         pollfd p{fds[0], POLLIN, 0};
-        if (::poll(&p, 1, 500) <= 0) break;  // never hang on a stuck source
+        if (left <= 0 || ::poll(&p, 1, static_cast<int>(std::min<long long>(left, 500))) <= 0) break;  // never hang on a stuck source
         ssize_t n = ::read(fds[0], buf, sizeof buf);
         if (n <= 0) break;
         out.append(buf, static_cast<std::size_t>(n));
@@ -660,8 +662,17 @@ const wl_data_source_listener& Window::dataSourceListener() {
             auto* w = static_cast<Window*>(d);
             const char* p = w->clipboard_.data();
             std::size_t left = w->clipboard_.size();
+            ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) | O_NONBLOCK);   // a receiver that stops reading must not freeze the editor
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
             while (left > 0) {
                 ssize_t n = ::write(fd, p, left);
+                if (n < 0 && errno == EINTR) continue;
+                if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+                    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
+                    pollfd pw{fd, POLLOUT, 0};
+                    if (ms <= 0 || ::poll(&pw, 1, static_cast<int>(ms)) <= 0) break;
+                    continue;
+                }
                 if (n <= 0) break;
                 p += n;
                 left -= static_cast<std::size_t>(n);

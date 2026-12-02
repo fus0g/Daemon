@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // cli - command line handling and the process entry point of Daemon (implementation unit of daemon.app).
 module;
+#include <csignal>
 #include <unistd.h>
 module daemon.app;
 import std;
@@ -83,6 +84,7 @@ void usage() {
 
 // Called by main() (a plain translation unit that does not need to import any module).
 extern "C" int daemon_main(int argc, char** argv) {
+    std::signal(SIGPIPE, SIG_IGN);   // a program that closes its end of a pipe must not be able to kill us (clipboard, shell, tools)
     ide::settings::current() = ide::settings::load();
     ide::Options opts;
     for (int i = 1; i < argc; ++i) {

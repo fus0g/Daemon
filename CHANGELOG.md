@@ -10,6 +10,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 - Opening a pipe, a device file or a symlink to one (for example `/dev/zero`) no longer freezes Daemon or fills the memory, and a file over 256 MiB is refused before it is read instead of after.
 - Markdown: deeply nested quotes and lists (for example a line of `>>>>>...`) no longer crash the preview; nesting past 24 levels is shown as plain text.
 - Search: a regular expression can no longer crash or hang the search. Lines over 4000 characters (minified files) are skipped in regular-expression mode, and patterns that repeat a repeated group, like `(a+)+`, are refused with a message.
+- Clipboard: another program that stops reading while you copy, or drips data while you paste, can no longer freeze Daemon for long (copy and paste give up after 2 seconds), and a program that closes the pipe early can no longer kill it.
 
 ### Security
 - Markdown preview no longer loads pictures from the web unless you turn on Settings > Markdown > Load images from the web: a README you did not write could otherwise make Daemon contact addresses of its choosing and report that you read it.
