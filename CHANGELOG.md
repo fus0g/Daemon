@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Fixed
+- Updates: a package installed inside a container (toolbox, distrobox) is updated with that container's package manager instead of being reported as "runs in a container". Only Daemon's own container image, which now says so in its `INSTALL_FORMAT` marker, is told to pull a newer image.
+
 ## [0.20.2] - 2026-12-03
 
 ### Changed

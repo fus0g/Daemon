@@ -22,9 +22,10 @@ Development builds ("source build") do not check.
 
 ## How it knows how it was installed
 Every package carries `share/daemon/INSTALL_FORMAT` (written by `tools/package.sh`): deb, rpm, arch, slackware, void, tar, run,
-appimage, snap, flatpak. Checks that win over the marker: a container (`/.dockerenv`), `$APPIMAGE`, the program's path under
+appimage, snap, flatpak; Daemon's own container image writes `container`. Checks that win over the marker: `$APPIMAGE`, the program's path under
 `/snap/`, `/flatpak/`, `/nix/store`, `/gnu/store` or `/opt/daemon-ide`. Nix, Guix, Gentoo and Solus write `managed` into the marker
-themselves. A CMake build directory means "source build". Without any of that the format is unknown.
+themselves. A CMake build directory means "source build". Running inside a container does not change anything: a package
+installed in a toolbox or distrobox is updated with that container's package manager. Without any of that the format is unknown.
 `daemon --check-update` prints what was detected.
 
 ## What happens per format

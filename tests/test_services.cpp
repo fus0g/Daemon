@@ -1158,8 +1158,11 @@ static void testUpdate() {
             auto m = up::detect(env(path, "tar"));   // the path wins over a marker the tarball brought along
             CHECK(m.format == up::Format::Managed && !m.selfUpdate && !m.note.empty());
         }
-        auto c = env("/usr/bin/daemon", "deb"); c.container = true;
-        CHECK(up::detect(c).format == up::Format::Container);
+        // a package installed inside a container (toolbox, distrobox, a CI job) is updated by that container's package manager;
+        // only Daemon's own container image says "container" in its marker
+        CHECK(up::detect(env("/usr/bin/daemon", "deb")).format == up::Format::Deb);
+        auto c = up::detect(env("/usr/bin/daemon", "container"));
+        CHECK(c.format == up::Format::Container && !c.selfUpdate && !c.note.empty());
         auto b = env("/home/u/ide/build/app/daemon", ""); b.buildTree = true;
         CHECK(up::detect(b).format == up::Format::Source && !up::detect(b).selfUpdate);
         auto un = up::detect(env("/usr/bin/daemon", ""));

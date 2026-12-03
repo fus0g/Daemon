@@ -40,7 +40,6 @@ struct Environment {
     std::string appimage;        // $APPIMAGE
     std::string marker;          // contents of <prefix>/share/daemon/INSTALL_FORMAT
     std::string osRelease;       // contents of /etc/os-release
-    bool container = false;
     bool buildTree = false;      // the program sits in a CMake build directory
     bool prefixWritable = false;
     bool appimageDirWritable = false;

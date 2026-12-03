@@ -189,7 +189,6 @@ Install detect(const Environment& e) {
     const std::string path = e.exe.string();
     auto managed = [&](std::string note) { in.format = Format::Managed; in.note = std::move(note); return in; };
 
-    if (e.container) { in.format = Format::Container; in.note = "Daemon runs in a container: pull or build a newer image."; return in; }
     if (path.starts_with("/nix/store/")) return managed("Installed with Nix: update it the way you installed it.");
     if (path.starts_with("/gnu/store/")) return managed("Installed with Guix: guix pull && guix package -u daemon-ide");
     if (path.starts_with("/opt/daemon-ide/")) return managed("Installed with Gentoo: sudo emerge --update dev-util/daemon-ide-bin");
@@ -245,7 +244,6 @@ Install detectHere() {
     const fs::path prefix = e.exe.parent_path().parent_path();
     if (auto m = readFile(prefix / "share/daemon/INSTALL_FORMAT")) e.marker = *m;
     if (auto o = readFile("/etc/os-release")) e.osRelease = *o;
-    e.container = fs::exists("/.dockerenv", ec) || fs::exists("/run/.containerenv", ec);
     e.buildTree = fs::exists(prefix / "CMakeCache.txt", ec);
     e.prefixWritable = ::access(prefix.c_str(), W_OK) == 0 && ::access((prefix / "bin").c_str(), W_OK) == 0;
     if (!e.appimage.empty()) e.appimageDirWritable = ::access(fs::path(e.appimage).parent_path().c_str(), W_OK) == 0;

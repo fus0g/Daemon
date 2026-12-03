@@ -8,5 +8,7 @@
 FROM docker.io/library/ubuntu:24.04
 COPY daemon-ide_*_amd64.deb /tmp/daemon-ide.deb
 RUN apt-get update && apt-get install -y /tmp/daemon-ide.deb mesa-vulkan-drivers build-essential clangd cmake ninja-build gdb git \
- && rm -rf /tmp/daemon-ide.deb /var/lib/apt/lists/*
+ && rm -rf /tmp/daemon-ide.deb /var/lib/apt/lists/* \
+ && echo container > /usr/share/daemon/INSTALL_FORMAT
+# (the marker tells the updater that this copy is renewed by pulling a newer image, not by apt)
 ENTRYPOINT ["/usr/bin/daemon"]
