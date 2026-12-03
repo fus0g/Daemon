@@ -55,7 +55,7 @@ const std::vector<Def>& defs() {
         v.push_back(boolean("appearance.startMaximized", "Appearance", "Start maximized", "Open the window maximized.", true, true));
 
         v.push_back(boolean("general.restoreLastProject", "General", "Reopen the last project", "A plain launch continues with the project you closed last.", true));
-        v.push_back(boolean("updates.check", "General", "Check for updates", "Ask GitHub once a day whether a newer Daemon exists. Nothing is ever installed without your click.", true));
+        v.push_back(boolean("updates.check", "General", "Check for updates", "Ask GitHub whether a newer Daemon exists each time Daemon starts. Nothing is ever installed without your click.", true));
         v.push_back(boolean("general.restoreSession", "General", "Restore open tabs", "Reopen the files, splits and cursor positions of a project.", true));
 
         v.push_back(boolean("git.gutter", "Git", "Change markers", "Mark added, changed and removed lines next to the line numbers.", true));

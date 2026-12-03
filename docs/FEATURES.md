@@ -28,7 +28,7 @@ expansion, hover values, Debug console, floating control bar.
 
 **Folder trust**: a question the first time a folder is opened; Restricted Mode turns off what a project's own files can make Daemon run (git hooks, debugger conditions/log messages/watches from `.daemon/debug.json`); Help > Folder Trust... changes the answer. See `docs/USER_GUIDE.md`.
 
-**Updates**: daily check of the GitHub releases, quiet notice (status-bar chip, one toast per version, details panel), update per installation format (package managers, AppImage, portable archive), `daemon --check-update` / `--update`. See `docs/UPDATES.md`.
+**Updates**: a check of the GitHub releases on every start, quiet notice (status-bar chip, one toast per version, details panel), update per installation format (package managers, AppImage, portable archive), `daemon --check-update` / `--update`. See `docs/UPDATES.md`.
 
 ## Shortcuts
 | keys | action |

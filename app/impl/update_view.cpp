@@ -4,7 +4,7 @@
 //   2. a toast above the status bar that appears ONCE per version, and only when you have not typed for a few seconds,
 //      leaves by itself after 14 s (hovering it keeps it) and never takes the keyboard,
 //   3. a panel with the details (what is new, how it will be installed, progress) that opens when you click the chip.
-// Behind it: a check of the GitHub releases once a day (setting "updates.check"), and the update itself, done the way this copy
+// Behind it: a check of the GitHub releases on every start (setting "updates.check"), and the update itself, done the way this copy
 // was installed (libs/services/update). Nothing is installed without a click. DAEMON_DEMO_UPDATE shows the design with fake data.
 module daemon.app;
 import std;
@@ -77,8 +77,7 @@ void App::updateInit() {
         upd_.toastDone = state_.updateToasted == upd_.latest;
         upd_.appearAfter = now + seconds(8);
     }
-    const bool due = nowEpoch() - state_.updateChecked >= 24 * 3600;
-    if (allowed && (due || known)) upd_.checkAt = now + seconds(known ? 6 : 15);   // a moment after start-up, not during it
+    if (allowed) upd_.checkAt = now + seconds(known ? 6 : 15);   // on every start, a moment after start-up (not during it)
 }
 
 void App::updateDemoInit() {
@@ -279,7 +278,7 @@ void App::updateTick(Clock::time_point now) {
         if (!state_.updateNotice) {   // the first time: say that this happens, and where to turn it off
             state_.updateNotice = true;
             saveState(state_);
-            setMessage("Daemon checks GitHub for updates once a day. You can turn this off in Settings > General.", false, 9);
+            setMessage("Daemon checks GitHub for updates when it starts. You can turn this off in Settings > General.", false, 9);
         }
         updateCheck(false);
     }

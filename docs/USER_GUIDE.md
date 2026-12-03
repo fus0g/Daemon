@@ -155,7 +155,7 @@ Environment variables still win over the file where they existed before: `IDE_CL
 `editor.fontSize`.
 
 ## Updates
-Daemon checks GitHub for a newer release once a day (Settings > General > Check for updates, or `DAEMON_NO_UPDATE_CHECK=1`) and tells you
+Daemon checks GitHub for a newer release every time it starts (Settings > General > Check for updates, or `DAEMON_NO_UPDATE_CHECK=1`) and tells you
 quietly: a chip with the version in the status bar, and once per version a small card that appears only after you have stopped typing
 for a few seconds. Click the chip for what is new and the **Update now** button; Help > Check for Updates... asks immediately. The
 update is installed the way Daemon was installed (package manager with your password, replacing the AppImage, ...); **Restart now**

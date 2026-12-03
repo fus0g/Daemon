@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Changed
+- Daemon checks GitHub for a newer release every time it starts (a few seconds after start-up), instead of at most once a day. Settings > General > Check for updates still turns it off.
+
 ### Fixed
 - A launcher entry that Daemon wrote into `~/.local/share/applications` before a package was installed (it can point at a build folder) is removed once the package's own launcher exists, so the menu starts the installed version.
 

@@ -11,11 +11,11 @@ Three layers, from quiet to loud (design: restrained, nothing moves when its tex
    it) and never takes the keyboard;
 3. a **panel** (click the chip, the toast's "What's new", or Help > Check for Updates...): what is new, how it will be installed,
    progress (Download - Verify - Install), restart.
-`Skip this version` hides it for good. Settings > General > "Check for updates" turns the daily check off;
+`Skip this version` hides it for good. Settings > General > "Check for updates" turns the check off;
 `DAEMON_NO_UPDATE_CHECK=1` does too. The first check shows a one-time note that it happens.
 
 ## The check
-Once a day (and a few seconds after start-up when a newer version was found earlier) Daemon asks
+Every time it starts (15 seconds after start-up, 6 when a newer version was found earlier) Daemon asks
 `https://api.github.com/repos/fus0g/Daemon/releases/latest` with a generic user agent (`daemon-ide/<version>`). Only stable
 releases count. The result (version number, time, skipped version) is kept in `state.json`; it is never sent anywhere.
 Development builds ("source build") do not check.
