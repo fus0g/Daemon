@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Fixed
+- A launcher entry that Daemon wrote into `~/.local/share/applications` before a package was installed (it can point at a build folder) is removed once the package's own launcher exists, so the menu starts the installed version.
+
 ## [0.20.1] - 2026-12-02
 
 0.20.0 was tagged but never published: its build stopped on two tests that assumed they were not run as root. Everything listed under 0.20.0 below is in this release.

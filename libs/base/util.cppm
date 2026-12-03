@@ -51,6 +51,8 @@ bool writeFile(const std::filesystem::path& p, std::string_view data);
 // and the backslash itself is an escape of the file format, so each of those characters is written with two. Control characters
 // (a line break would start a new key) are dropped.
 std::string desktopExecArg(std::string_view s);
+// True when `text` is a launcher entry that Daemon wrote itself (app/impl/desktop.cpp), as opposed to one a user made or a package installed.
+bool isDaemonLauncherEntry(std::string_view text);
 // For the user's own files: writes a temporary file next to the target, flushes it to disk and renames it over the target, so a
 // full disk, a crash or a kill never leaves the file empty or half written. Keeps the permissions and writes through a symlink.
 // When the folder does not allow a new file (but the file itself is writable) it falls back to writing in place.

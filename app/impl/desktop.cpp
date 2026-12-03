@@ -15,9 +15,17 @@ namespace fs = std::filesystem;
 void App::installDesktopEntry() {
     if (!opt_.screenshot.empty() || std::getenv("DAEMON_NO_INTEGRATION")) return;
     std::error_code ec;
-    // An installed package (deb / rpm) already provides the launcher entry and icons: do not shadow it.
+    // An installed package (deb / rpm) already provides the launcher entry and icons: do not shadow it. An entry of our own from
+    // before the package was installed would shadow it (it can point at a build folder, so the menu starts another version): remove it.
     for (const char* sys : {"/usr/share/applications/daemon.desktop", "/usr/local/share/applications/daemon.desktop"})
-        if (fs::exists(sys, ec)) return;
+        if (fs::exists(sys, ec)) {
+            fs::path base;
+            if (const char* x = std::getenv("XDG_DATA_HOME"); x && *x) base = x;
+            else if (const char* h = std::getenv("HOME"); h && *h) base = fs::path(h) / ".local/share";
+            const fs::path mine = base / "applications/daemon.desktop";
+            if (!base.empty()) if (auto text = readFile(mine); text && isDaemonLauncherEntry(*text)) fs::remove(mine, ec);
+            return;
+        }
     // Inside an AppImage /proc/self/exe is a temporary mount point; the launcher must point at the .AppImage file itself.
     fs::path exe = fs::read_symlink("/proc/self/exe", ec);
     if (const char* ai = std::getenv("APPIMAGE"); ai && *ai) exe = ai;

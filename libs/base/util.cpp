@@ -156,6 +156,10 @@ bool writeFileAtomic(const std::filesystem::path& p, std::string_view data) {
     return ok;
 }
 
+bool isDaemonLauncherEntry(std::string_view text) {
+    return text.starts_with("[Desktop Entry]\nType=Application\nName=Daemon\nGenericName=C++ IDE\nComment=Wayland + Vulkan C++ IDE\n");
+}
+
 std::string desktopExecArg(std::string_view s) {
     std::string out = "\"";
     for (unsigned char c : s) {

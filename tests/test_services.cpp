@@ -462,6 +462,13 @@ static void testTrust() {
     fs::remove_all(dir);
 }
 
+static void testDaemonLauncherEntry() {
+    const std::string mine = "[Desktop Entry]\nType=Application\nName=Daemon\nGenericName=C++ IDE\nComment=Wayland + Vulkan C++ IDE\nExec=\"/x/daemon\" %F\n";
+    CHECK(isDaemonLauncherEntry(mine));
+    CHECK(!isDaemonLauncherEntry("[Desktop Entry]\nType=Application\nName=Daemon\nExec=/usr/bin/daemon\n"));   // a package's or a person's own entry
+    CHECK(!isDaemonLauncherEntry("") && !isDaemonLauncherEntry("[Desktop Entry]\nName=Other\n"));
+}
+
 static void testDesktopExec() {
     CHECK(desktopExecArg("/usr/bin/daemon") == R"("/usr/bin/daemon")");
     CHECK(desktopExecArg("/home/me/my apps/daemon") == R"("/home/me/my apps/daemon")");   // spaces are fine inside the quotes
@@ -1247,6 +1254,7 @@ void runServicesTests() {
     testTempDir();
     testOwnTrashDir();
     testDesktopExec();
+    testDaemonLauncherEntry();
     testTrust();
     testTrustedCompiler();
     testSearch();
