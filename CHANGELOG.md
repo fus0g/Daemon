@@ -5,6 +5,8 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-03
+
 ### Changed
 - Daemon checks GitHub for a newer release every time it starts (a few seconds after start-up), instead of at most once a day. Settings > General > Check for updates still turns it off.
 
