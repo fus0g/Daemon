@@ -57,7 +57,10 @@ std::expected<void, std::string> App::init() {
         if (const char* g = std::getenv("IDE_GPU")) rc.gpu = std::atoi(g);
         rc.opaque = std::getenv("DAEMON_OPAQUE") != nullptr;
         rc.simulateDeviceLoss = std::getenv("DAEMON_TEST_REBUILD") != nullptr;
+        // IDE_SOFTWARE=1 draws on the CPU, 0 never does; by default the CPU renderer takes over only when Vulkan cannot start.
+        if (const char* sw = std::getenv("IDE_SOFTWARE"); sw && *sw) rc.software = *sw == '0' ? SoftwareMode::Never : SoftwareMode::Always;
         ren_.configure(rc);
+        ren_.setSoftwarePresenter([this](std::span<const std::uint8_t> px, int w, int h) { return win_.presentPixels(px, w, h); });
     }
 
     win_.onResize = [this](int w, int h, int s) { onResize(w, h, s); };

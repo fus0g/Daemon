@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Added
+- Software rendering: when Vulkan cannot start (a virtual machine, an old GPU, no driver) Daemon now draws on the CPU instead of failing. `IDE_SOFTWARE=1` forces it, `0` forbids it. A full frame takes about 47 ms; the pixels match the GPU's to within 1/255.
+
 ### Changed
 - The window and renderer framework (Wayland, Vulkan, drawing, fonts, icons) is now its own MIT-licensed project, [darksister](https://github.com/fus0g/darksister), that Daemon builds against (CMake downloads it when it configures; source tarballs carry it). Nothing changes for users. Building from a git checkout now needs `git` and network access, or `-DDARKSISTER_SOURCE_DIR`.
 
