@@ -15,7 +15,7 @@ import daemon.ui.vulkan;
 import daemon.ui.wayland;
 import daemon.text.document;
 import daemon.services.explorer;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.base.json;
 import daemon.base.process;
 import daemon.services.cmake;

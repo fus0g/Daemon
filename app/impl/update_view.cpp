@@ -16,7 +16,7 @@ import daemon.ui.draw;
 import daemon.ui.geometry;
 import daemon.app.theme;
 import daemon.text.document;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.app.options;
 import daemon.services.project;
 import daemon.services.toolchain;

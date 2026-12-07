@@ -15,7 +15,7 @@ import daemon.ui.vulkan;
 import daemon.ui.wayland;
 import daemon.text.document;
 import daemon.services.explorer;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.base.json;
 import daemon.base.process;
 import daemon.services.cmake;
@@ -737,7 +737,7 @@ void App::drawPanel() {
     if (runProc_ && panelTab_ == 1)
         uiLabelR(panelClear_.x - 14 * s, p.y, hh, runFocus_ ? "Typing goes to the program  \xC2\xB7  Esc to release" : "Click here to type input", runFocus_ ? Color::rgb(0xe6e8ec) : theme::lineNum);
     const int ci = std::max(8, static_cast<int>(std::round(uiH() * 0.7f)));
-    Icons::tool(dl_, font_, std::round(panelClose_.x + (xs - static_cast<float>(ci)) / 2), std::round(panelClose_.y + (xs - static_cast<float>(ci)) / 2), ci,
+    AppIcons::tool(dl_, font_, std::round(panelClose_.x + (xs - static_cast<float>(ci)) / 2), std::round(panelClose_.y + (xs - static_cast<float>(ci)) / 2), ci,
                 ToolIcon::Close, theme::dim);
 }
 

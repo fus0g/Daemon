@@ -7,7 +7,7 @@
 module daemon.app;
 import std;
 import daemon.base.util;
-import daemon.ui.icons;
+import daemon.app.icons;
 
 namespace ide {
 namespace fs = std::filesystem;

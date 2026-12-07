@@ -15,7 +15,7 @@ import daemon.ui.vulkan;
 import daemon.ui.wayland;
 import daemon.text.document;
 import daemon.services.explorer;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.base.json;
 import daemon.base.process;
 import daemon.services.cmake;
@@ -435,7 +435,7 @@ void App::drawWelcome(const Rect& r) {
     dlgSide(r, sideW);
     const float lx = r.x + 40 * s, cw0 = sideW - 64 * s;
     const int ls = static_cast<int>(std::round(44 * s));
-    Icons::logo(dl_, font_, lx, r.y + 48 * s, ls, theme::accent);
+    AppIcons::logo(dl_, font_, lx, r.y + 48 * s, ls, theme::accent);
     const float ty = r.y + 48 * s + static_cast<float>(ls) + 20 * s;
     dl_.titleText(font_, lx, ty, "Daemon", theme::text);
     const float sub = ty + font_.titleLineHeight() + 2 * s;
@@ -484,7 +484,7 @@ void App::drawWelcome(const Rect& r) {
         if (hot) fill(row, theme::sideSel, 8 * s);
         const fs::path p(recent[i]);
         const int ip = static_cast<int>(std::round(iconSize() * 1.4f));
-        Icons::folder(dl_, font_, rx, y + (rowH2 - 4 * s - static_cast<float>(ip)) / 2, ip, p.filename().string(), false);
+        AppIcons::folder(dl_, font_, rx, y + (rowH2 - 4 * s - static_cast<float>(ip)) / 2, ip, p.filename().string(), false);
         const float tx = rx + static_cast<float>(ip) + 14 * s;
         std::string where = p.parent_path().string();
         if (!home.empty() && where.starts_with(home)) where = "~" + where.substr(home.size());
@@ -496,7 +496,7 @@ void App::drawWelcome(const Rect& r) {
             dlgHit(del, kDlgRecentDel + static_cast<int>(i));
             if (dlgHot(kDlgRecentDel + static_cast<int>(i))) fill(del, Color::rgb(0xffffff, 40), 6 * s);
             const int cs = std::max(10, static_cast<int>(std::round(uiH() * 0.8f)));
-            Icons::tool(dl_, font_, del.x + (bs - static_cast<float>(cs)) / 2, del.y + (bs - static_cast<float>(cs)) / 2, cs, ToolIcon::Close, theme::dim);
+            AppIcons::tool(dl_, font_, del.x + (bs - static_cast<float>(cs)) / 2, del.y + (bs - static_cast<float>(cs)) / 2, cs, ToolIcon::Close, theme::dim);
         }
     }
 }

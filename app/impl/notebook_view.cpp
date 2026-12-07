@@ -9,7 +9,7 @@ import daemon.ui.input;
 import daemon.ui.font;
 import daemon.ui.draw;
 import daemon.ui.geometry;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.app.theme;
 import daemon.app.mdview;
 import daemon.text.buffer;

@@ -10,7 +10,7 @@ import daemon.text.buffer;
 import daemon.text.syntax;
 import daemon.text.document;
 import daemon.services.explorer;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.base.json;
 import daemon.base.process;
 import daemon.services.cmake;

@@ -10,7 +10,7 @@ import daemon.ui.draw;
 import daemon.ui.geometry;
 import daemon.app.theme;
 import daemon.text.document;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.services.settings;
 import daemon.services.project;
 namespace fs = std::filesystem;

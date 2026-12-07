@@ -10,7 +10,7 @@ import daemon.text.buffer;
 import daemon.text.syntax;
 import daemon.text.document;
 import daemon.services.explorer;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.base.json;
 import daemon.base.process;
 import daemon.services.cmake;
@@ -43,13 +43,13 @@ static void testIcons() {
     FontAtlas atlas;
     if (atlas.load()) {
         DrawList dl;
-        Icons::file(dl, atlas, 0, 0, 18, "main.cpp");
-        Icons::folder(dl, atlas, 0, 0, 18, "src", true);
+        AppIcons::file(dl, atlas, 0, 0, 18, "main.cpp");
+        AppIcons::folder(dl, atlas, 0, 0, 18, "src", true);
         Icons::chevron(dl, atlas, 0, 0, 12, true, Color::rgb(0xffffff));
         const std::size_t perFile = atlas.hasIcons() ? 1 : 3;  // one font glyph, or three vector layers
         CHECK(dl.size() == perFile + (atlas.hasIcons() ? 1 : 2) + 1);
         std::size_t before = dl.size();
-        Icons::file(dl, atlas, 0, 0, 18, "main.cpp");
+        AppIcons::file(dl, atlas, 0, 0, 18, "main.cpp");
         CHECK(dl.size() == before + perFile);
     }
 }

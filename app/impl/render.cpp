@@ -15,7 +15,7 @@ import daemon.ui.vulkan;
 import daemon.ui.wayland;
 import daemon.text.document;
 import daemon.services.explorer;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.base.json;
 import daemon.base.process;
 import daemon.services.cmake;
@@ -144,13 +144,13 @@ void App::drawTitleBar() {
     const bool hotClose = hoverBtn_ == 3;
     pill(c, hotClose, theme::danger);
     const int ip = std::max(12, static_cast<int>(std::round(uiH() * 0.9f)));
-    Icons::tool(dl_, font_, std::round(c.x + (c.w - static_cast<float>(ip)) / 2), std::round(c.y + (c.h - static_cast<float>(ip)) / 2), ip, ToolIcon::Close,
+    AppIcons::tool(dl_, font_, std::round(c.x + (c.w - static_cast<float>(ip)) / 2), std::round(c.y + (c.h - static_cast<float>(ip)) / 2), ip, ToolIcon::Close,
                 hotClose ? Color::rgb(0xffffff) : theme::text);
     // logo: a circular pill at the left, opens the project list
     const Rect lg0 = logoPill();
     pill(lg0, hoverBtn_ == 4, Color::rgb(0x23252b));
     const int ls = std::max(12, static_cast<int>(std::round(lg0.w * 0.6f)));
-    Icons::logo(dl_, font_, std::round(lg0.x + (lg0.w - static_cast<float>(ls)) / 2), std::round(lg0.y + (lg0.h - static_cast<float>(ls)) / 2), ls, theme::accent);
+    AppIcons::logo(dl_, font_, std::round(lg0.x + (lg0.w - static_cast<float>(ls)) / 2), std::round(lg0.y + (lg0.h - static_cast<float>(ls)) / 2), ls, theme::accent);
 
     std::string title = docs_.empty() ? "Daemon" : doc().name + (doc().modified() ? " \xE2\x80\xA2" : "");
     if (explorer_.isOpen()) title += "  \xE2\x80\x94  " + explorer_.rootName();
@@ -321,7 +321,7 @@ void App::drawTabs(Pane& p) {
         } else if (active || hover) {
             const float bs = std::round(18 * s);
             if (overClose) fill(e.close.x + (e.close.w - bs) / 2, t.y + (t.h - bs) / 2 + s, bs, bs, Color::rgb(0xffffff, 28), 5 * s);
-            Icons::tool(dl_, font_, std::round(e.close.x + (e.close.w - static_cast<float>(xs)) / 2), std::round(t.y + (t.h - static_cast<float>(xs)) / 2 + s), xs,
+            AppIcons::tool(dl_, font_, std::round(e.close.x + (e.close.w - static_cast<float>(xs)) / 2), std::round(t.y + (t.h - static_cast<float>(xs)) / 2 + s), xs,
                         ToolIcon::Close, overClose ? Color::rgb(0xffffff) : theme::dim);
         }
     }

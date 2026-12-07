@@ -19,7 +19,7 @@ import daemon.ui.vulkan;
 import daemon.ui.wayland;
 import daemon.text.document;
 import daemon.services.explorer;
-import daemon.ui.icons;
+import daemon.app.icons;
 import daemon.base.json;
 import daemon.base.process;
 import daemon.services.cmake;
@@ -1794,10 +1794,10 @@ private:
     float iconSize() const { return static_cast<float>(iconPx()); }
 
     void drawFileIcon(float x, float y, std::string_view name, float alpha = 1.0f) {
-        Icons::file(dl_, font_, x, y, iconPx(), name, alpha);
+        AppIcons::file(dl_, font_, x, y, iconPx(), name, alpha);
     }
     void drawFolderIcon(float x, float y, std::string_view name, bool open, float alpha = 1.0f) {
-        Icons::folder(dl_, font_, x, y, iconPx(), name, open, alpha);
+        AppIcons::folder(dl_, font_, x, y, iconPx(), name, open, alpha);
     }
 
     void drawSidebar();
