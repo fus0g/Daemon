@@ -9,7 +9,7 @@ module;
 #include <unistd.h>
 module daemon.base.util;
 import std;
-import daemon.ui.util;
+import darksister.util;
 
 namespace ide {
 

@@ -5,13 +5,14 @@
 module daemon.app;
 import std;
 import daemon.base.util;
-import daemon.ui.input;
+import darksister.input;
 import daemon.text.buffer;
 import daemon.text.document;
-import daemon.ui.geometry;
+import darksister.geometry;
 import daemon.services.lsp;
 import daemon.services.cmake;
 import daemon.services.imports;
+using namespace darksister;
 namespace fs = std::filesystem;
 
 namespace ide {

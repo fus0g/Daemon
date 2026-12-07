@@ -2,8 +2,9 @@
 // daemon.app.theme - the IDE colour theme (colours of the islands, text and syntax).
 export module daemon.app.theme;
 import std;
-import daemon.ui.draw;
+import darksister.draw;
 import daemon.text.syntax;
+using namespace darksister;
 
 export namespace ide {
 

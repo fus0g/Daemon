@@ -22,19 +22,29 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 find_package(PkgConfig REQUIRED)
-find_package(Vulkan REQUIRED)
-pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
-pkg_check_modules(WAYLAND_CURSOR REQUIRED IMPORTED_TARGET wayland-cursor)
-pkg_check_modules(XKBCOMMON      REQUIRED IMPORTED_TARGET xkbcommon)
 
-set(GEN_DIR ${CMAKE_BINARY_DIR}/gen)   # generated protocol headers and compiled shaders
-file(MAKE_DIRECTORY ${GEN_DIR})
+# The window and renderer framework (Wayland, Vulkan, drawing, fonts, icons) is its own project, darksister:
+# https://github.com/fus0g/darksister. Where it comes from, in this order:
+#   -DDARKSISTER_SOURCE_DIR=<checkout>   a copy you are working on together with Daemon
+#   third_party/darksister               a source tarball of Daemon carries the version it was built with
+#   otherwise it is downloaded from GitHub (the tag below) when CMake configures
+include(FetchContent)
+set(DARKSISTER_SOURCE_DIR "" CACHE PATH "A checkout of darksister to build instead of downloading it")
+if(DARKSISTER_SOURCE_DIR)
+  set(FETCHCONTENT_SOURCE_DIR_DARKSISTER ${DARKSISTER_SOURCE_DIR})
+elseif(EXISTS ${CMAKE_SOURCE_DIR}/third_party/darksister/CMakeLists.txt)
+  set(FETCHCONTENT_SOURCE_DIR_DARKSISTER ${CMAKE_SOURCE_DIR}/third_party/darksister)
+endif()
+set(DARKSISTER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(DARKSISTER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(darksister GIT_REPOSITORY https://github.com/fus0g/darksister.git GIT_TAG v0.1.0)
+FetchContent_MakeAvailable(darksister)
 
 # Warning flags shared by every Daemon library.
 add_library(daemon_warnings INTERFACE)
 target_compile_options(daemon_warnings INTERFACE -Wall -Wextra -Wno-missing-field-initializers)
 
-add_subdirectory(libs)      # base, text, ui (window + renderer framework), services
+add_subdirectory(libs)      # base, text, services
 add_subdirectory(app)       # the IDE: application library + `daemon` executable
 
 enable_testing()
@@ -47,8 +57,8 @@ foreach(px 48 64 128 256 512)
 endforeach()
 install(FILES assets/daemon.desktop DESTINATION share/applications)
 # The icon font: without it an installed copy has no icons.
-install(FILES third_party/fonts/materialdesignicons.ttf DESTINATION share/daemon)
-install(FILES third_party/fonts/LICENSE-materialdesignicons.txt DESTINATION share/doc/daemon)
+install(FILES ${DARKSISTER_ICON_FONT} DESTINATION share/daemon)
+install(FILES ${darksister_SOURCE_DIR}/third_party/fonts/LICENSE-materialdesignicons.txt DESTINATION share/doc/daemon)
 # The integrated terminal's own shell: fish (fetched by tools/fetch-fish.sh) with Daemon's theme.
 install(FILES share/shell/daemon.fish DESTINATION share/daemon/shell)
 # Nerd Fonts (fetched by tools/fetch-fonts.sh): code fonts and the icon symbols.

@@ -18,8 +18,9 @@ import daemon.services.search;
 import daemon.services.gdb;
 import daemon.services.terminal;
 import daemon.services.lsp;
-import daemon.ui.font;
-import daemon.ui.draw;
+import darksister.font;
+import darksister.draw;
+using namespace darksister;
 #include "check.hpp"
 
 using namespace ide;

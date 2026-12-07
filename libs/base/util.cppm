@@ -2,11 +2,24 @@
 // daemon.util — UTF-8 helpers, file I/O and a tiny PNG writer (used for --screenshot).
 export module daemon.base.util;
 import std;
-export import daemon.ui.util;   // the UTF-8, file-reading and PNG helpers live with the UI framework, which must not import the application
+export import darksister.util;   // the UTF-8, file-reading and PNG helpers live in the UI framework, which must not import the application
 
 export namespace ide {
 
-// ---------------------------------------------------------------- UTF-8 (decodeUtf8, appendUtf8, utf8Next/Prev: daemon.ui.util)
+// darksister's helpers, under the names the rest of Daemon has always used.
+using darksister::kReplacementChar;
+using darksister::decodeUtf8;
+using darksister::appendUtf8;
+using darksister::utf8Next;
+using darksister::utf8Prev;
+using darksister::utf8Length;
+using darksister::readFile;
+using darksister::crc32;
+using darksister::writePng;
+using darksister::setLogSink;
+using darksister::logMessage;
+
+// ---------------------------------------------------------------- UTF-8 (decodeUtf8, appendUtf8, utf8Next/Prev: darksister.util)
 
 // Display column (in cells) of byte offset `byteCol`, expanding tabs.
 int displayCol(std::string_view line, int byteCol, int tabWidth);

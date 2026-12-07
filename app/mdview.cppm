@@ -3,10 +3,11 @@
 // boxes in document coordinates (origin at the top-left of the content). Drawing is a scan over the visible items.
 export module daemon.app.mdview;
 import std;
-import daemon.ui.draw;
-import daemon.ui.font;
-import daemon.ui.geometry;
+import darksister.draw;
+import darksister.font;
+import darksister.geometry;
 import daemon.text.markdown;
+using namespace darksister;
 
 export namespace ide {
 

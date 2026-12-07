@@ -5,15 +5,16 @@
 module daemon.app;
 import std;
 import daemon.base.util;
-import daemon.ui.input;
+import darksister.input;
 import daemon.text.buffer;
-import daemon.ui.font;
-import daemon.ui.draw;
-import daemon.ui.geometry;
+import darksister.font;
+import darksister.draw;
+import darksister.geometry;
 import daemon.app.theme;
 import daemon.text.document;
 import daemon.services.lsp;
 import daemon.services.settings;
+using namespace darksister;
 using Clock = std::chrono::steady_clock;
 
 namespace ide {

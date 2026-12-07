@@ -3,9 +3,10 @@
 // control icons, and the application mark (the crimson helm).
 export module daemon.app.icons;
 import std;
-import daemon.ui.draw;
-export import daemon.ui.icons;
-import daemon.ui.font;
+import darksister.draw;
+export import darksister.icons;
+import darksister.font;
+using namespace darksister;
 
 namespace fs = std::filesystem;
 

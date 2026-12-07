@@ -62,7 +62,7 @@ if(GIT_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/.git")
   endif()
 endif()
 set_source_files_properties(options.cpp PROPERTIES COMPILE_DEFINITIONS "DAEMON_VERSION=\"${PROJECT_VERSION}\";DAEMON_VERSION_FULL=\"${DAEMON_VERSION_FULL}\"")
-target_link_libraries(daemon_app PUBLIC daemon_base daemon_text daemon_ui daemon_services PRIVATE daemon_warnings)
+target_link_libraries(daemon_app PUBLIC daemon_base daemon_text darksister::darksister daemon_services PRIVATE daemon_warnings)
 
 add_executable(daemon main.cpp compat.c)
 set_source_files_properties(compat.c PROPERTIES COMPILE_OPTIONS "-fno-builtin-sqrt;-fno-builtin-acos;-fno-builtin-atan2;-O1")

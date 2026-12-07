@@ -3,11 +3,12 @@
 import std;
 import daemon.text.markdown;
 import daemon.text.buffer;
-import daemon.ui.font;
+import darksister.font;
 import daemon.app.mdview;
-import daemon.ui.image;
+import darksister.image;
 import daemon.base.util;
 import daemon.services.notebook;
+using namespace darksister;
 #include "check.hpp"
 
 using namespace ide;

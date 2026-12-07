@@ -5,10 +5,10 @@ module;
 module daemon.app;
 import std;
 import daemon.base.util;
-import daemon.ui.input;
-import daemon.ui.font;
-import daemon.ui.draw;
-import daemon.ui.geometry;
+import darksister.input;
+import darksister.font;
+import darksister.draw;
+import darksister.geometry;
 import daemon.app.icons;
 import daemon.app.theme;
 import daemon.app.mdview;
@@ -19,6 +19,7 @@ import daemon.services.notebook;
 import daemon.services.lsp;
 import daemon.base.json;
 import daemon.base.process;
+using namespace darksister;
 
 namespace ide {
 

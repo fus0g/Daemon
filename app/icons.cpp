@@ -2,8 +2,9 @@
 // icons - implementation of module daemon.app.icons.
 module daemon.app.icons;
 import std;
-import daemon.ui.draw;
-import daemon.ui.font;
+import darksister.draw;
+import darksister.font;
+using namespace darksister;
 namespace fs = std::filesystem;
 
 namespace ide {

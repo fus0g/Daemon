@@ -7,14 +7,15 @@
 module daemon.app;
 import std;
 import daemon.base.util;
-import daemon.ui.input;
-import daemon.ui.font;
-import daemon.ui.draw;
-import daemon.ui.geometry;
+import darksister.input;
+import darksister.font;
+import darksister.draw;
+import darksister.geometry;
 import daemon.app.theme;
 import daemon.services.explorer;
 import daemon.services.project;
 import daemon.services.git;
+using namespace darksister;
 
 namespace ide {
 

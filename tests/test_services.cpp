@@ -26,8 +26,9 @@ import daemon.services.settings;
 import daemon.services.glsl;
 import daemon.services.imports;
 import daemon.services.shell;
-import daemon.ui.font;
-import daemon.ui.draw;
+import darksister.font;
+import darksister.draw;
+using namespace darksister;
 #include "check.hpp"
 
 using namespace ide;
