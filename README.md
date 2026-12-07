@@ -229,6 +229,7 @@ The full list is in the [user guide](docs/USER_GUIDE.md#keys).
 | `IDE_FONT`, `IDE_UI_FONT` | code / interface font files |
 | `IDE_CLANGD=/path` | clangd binary |
 | `IDE_GPU=<index>` | choose the Vulkan device |
+| `IDE_SCALE=1.5` | pretend the screen is at 150% (for checking fractional scales on a 100% display; needs compositor support for `wp_viewporter`) |
 | `IDE_SOFTWARE=1` / `0` | draw on the CPU / never draw on the CPU (by default the CPU renderer takes over by itself only when Vulkan cannot start) |
 | `DAEMON_OPAQUE=1` | no translucency |
 

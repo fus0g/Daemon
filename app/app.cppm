@@ -271,7 +271,7 @@ private:
     Document* docOverride_ = nullptr;
     float lh() const { return font_.lineHeight(); }
     float cw() const { return font_.cellW(); }
-    float S() const { return static_cast<float>(scale_); }
+    float S() const { return scale_; }
 
     // ============================================================ documents & files
 
@@ -483,7 +483,7 @@ private:
         for (auto& d : docs_) { d->scrollY *= ratio; d->targetY *= ratio; d->scrollX *= ratio; }
     }
 
-    void onResize(int w, int h, int s);
+    void onResize(int w, int h, float s);
 
     void zoom(float delta, bool reset = false);
 
@@ -1979,7 +1979,8 @@ private:
     int matchCount_ = 0;
     std::string overwriteArmed_;
 
-    int scale_ = 1, wLog_ = 1280, hLog_ = 800;
+    float scale_ = 1;                  // logical -> physical pixels: 1, 1.25, 1.5, 2 ... (darksister's fractional scaling)
+    int wLog_ = 1280, hLog_ = 800;
     float fontSize_ = 14;
     bool rendererReady_ = false, running_ = true, dirty_ = true, skipped_ = false, animating_ = false;
     bool focused_ = true, caretOn_ = true, scrollToCursor_ = false;

@@ -85,7 +85,7 @@ bool App::stepAnimations(float dt) {
 }
 
 void App::layout() {
-    const float W = static_cast<float>(wLog_ * scale_), H = static_cast<float>(hLog_ * scale_);
+    const float W = static_cast<float>(physical(wLog_, scale_)), H = static_cast<float>(physical(hLog_, scale_));
     const float s = S(), uh = uiH();
     L_.csd = !win_.serverDecorations() && !win_.fullscreen();
     const float titleH = L_.csd ? std::round(uh + 18 * s) : 0;

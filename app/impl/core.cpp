@@ -63,7 +63,7 @@ std::expected<void, std::string> App::init() {
         ren_.setSoftwarePresenter([this](std::span<const std::uint8_t> px, int w, int h) { return win_.presentPixels(px, w, h); });
     }
 
-    win_.onResize = [this](int w, int h, int s) { onResize(w, h, s); };
+    win_.onResize = [this](int w, int h, float s) { onResize(w, h, s); };
     win_.onKey = [this](const KeyEvent& k) { onKey(k); };
     win_.onPointerMove = [this](float x, float y) { onPointerMove(x, y); };
     win_.onPointerButton = [this](Button b, bool p, float x, float y) { onPointerButton(b, p, x, y); };
@@ -71,7 +71,9 @@ std::expected<void, std::string> App::init() {
     win_.watch(fsw_.fd(), [this] { if (fsw_.drain()) { fsPending_ = true; fsEventAt_ = Clock::now(); dirty_ = true; } });
     win_.onFocus = [this](bool f) { focused_ = f; resetCaret(); dirty_ = true; if (f) gitNextPoll_ = {}; };
     win_.onClose = [this] { requestQuit(); };
-    if (auto r = win_.create("Daemon", 1280, 800, {.appId = "daemon", .iconName = "daemon"}); !r) return r;
+    float forceScale = 0;   // IDE_SCALE=1.5 pretends the screen is at 150% (for checking fractional scales on a 100% display)
+    if (const char* sc = std::getenv("IDE_SCALE"); sc && *sc) forceScale = std::strtof(sc, nullptr);
+    if (auto r = win_.create("Daemon", 1280, 800, {.appId = "daemon", .iconName = "daemon", .forceScale = forceScale}); !r) return r;
     win_.setIcon(appIconPixels(256), 256);   // compositors that support xdg-toplevel-icon (KDE, ...)
     installDesktopEntry();                   // the rest (GNOME) match the app id to a .desktop file
     if (opt_.screenshot.empty() && cfgB("appearance.startMaximized")) win_.setMaximized();   // start maximized (captures keep a fixed size)
@@ -82,7 +84,7 @@ std::expected<void, std::string> App::init() {
     focused_ = win_.focused();
     applyFonts();
     if (auto r = ren_.init(win_.display(), win_.surface()); !r) return r;
-    ren_.setExtent(static_cast<std::uint32_t>(wLog_ * scale_), static_cast<std::uint32_t>(hLog_ * scale_));
+    ren_.setExtent(static_cast<std::uint32_t>(physical(wLog_, scale_)), static_cast<std::uint32_t>(physical(hLog_, scale_)));
     ren_.setPictures(&pics_);
     setSvgTextFont(font_.uiFontPath());
     rendererReady_ = true;
@@ -652,17 +654,17 @@ void App::screenshotStep() {
     }
 }
 
-void App::onResize(int w, int h, int s) {
+void App::onResize(int w, int h, float s) {
     wLog_ = w;
     hLog_ = h;
     if (s != scale_) {
-        float ratio = static_cast<float>(s) / static_cast<float>(scale_);
+        float ratio = s / scale_;
         scale_ = s;
         rescaleViews(ratio);
         applyFonts();
     }
     if (rendererReady_)
-        ren_.setExtent(static_cast<std::uint32_t>(wLog_ * scale_), static_cast<std::uint32_t>(hLog_ * scale_));
+        ren_.setExtent(static_cast<std::uint32_t>(physical(wLog_, scale_)), static_cast<std::uint32_t>(physical(hLog_, scale_)));
     dirty_ = true;
 }
 

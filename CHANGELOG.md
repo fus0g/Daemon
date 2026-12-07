@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 ## [Unreleased]
 
 ### Added
+- Fractional display scales: on a 125% or 150% screen Daemon now renders at the real resolution (crisp text and lines) instead of being enlarged by the compositor. `IDE_SCALE=1.5` tries a scale on any screen.
 - Software rendering: when Vulkan cannot start (a virtual machine, an old GPU, no driver) Daemon now draws on the CPU instead of failing. `IDE_SOFTWARE=1` forces it, `0` forbids it. A full frame takes about 47 ms; the pixels match the GPU's to within 1/255.
 
 ### Changed
