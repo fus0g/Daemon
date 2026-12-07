@@ -22,6 +22,13 @@ import daemon.ui.util;
 
 export namespace ide {
 
+// What identifies the program to the compositor: the Wayland app id (it matches the program's .desktop file, which is where
+// GNOME and others take the taskbar icon from) and the themed icon name (empty: the app id).
+struct WindowConfig {
+    std::string appId = "darksister";
+    std::string iconName;
+};
+
 class Window {
 public:
     // ---- callbacks (all coordinates are logical pixels; sizes exclude the buffer scale)
@@ -39,7 +46,7 @@ public:
     Window& operator=(const Window&) = delete;
     ~Window() { destroy(); }
 
-    std::expected<void, std::string> create(std::string_view title, int width, int height);
+    std::expected<void, std::string> create(std::string_view title, int width, int height, const WindowConfig& config = {});
 
     // Dispatches events, waiting at most `timeoutMs` (-1 = forever). False once the window should close.
     bool pump(int timeoutMs);
@@ -208,6 +215,7 @@ private:
     bool pendingMaximized_ = false, pendingFullscreen_ = false, pendingActivated_ = false;
     wl_callback* frameCb_ = nullptr;
     std::chrono::steady_clock::time_point frameAsked_{};
+    std::string iconName_;
     bool maximized_ = false, fullscreen_ = false, focused_ = false, configured_ = false, closed_ = false,
          serverDeco_ = false;
 

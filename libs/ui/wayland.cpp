@@ -22,7 +22,7 @@ import daemon.ui.util;
 
 namespace ide {
 
-std::expected<void, std::string> Window::create(std::string_view title, int width, int height) {
+std::expected<void, std::string> Window::create(std::string_view title, int width, int height, const WindowConfig& config) {
     width_ = width;
     height_ = height;
     display_ = wl_display_connect(nullptr);
@@ -47,7 +47,8 @@ std::expected<void, std::string> Window::create(std::string_view title, int widt
     toplevel_ = xdg_surface_get_toplevel(xdg_surface_);
     xdg_toplevel_add_listener(toplevel_, &toplevelListener(), this);
     setTitle(title);
-    xdg_toplevel_set_app_id(toplevel_, "daemon");
+    xdg_toplevel_set_app_id(toplevel_, config.appId.c_str());
+    iconName_ = config.iconName.empty() ? config.appId : config.iconName;
     xdg_toplevel_set_min_size(toplevel_, 480, 320);
     updateBlur();
     if (decoration_mgr_) {
@@ -71,7 +72,7 @@ std::expected<void, std::string> Window::create(std::string_view title, int widt
 void Window::setIcon(const std::vector<std::uint32_t>& argb, int size) {
     if (!icon_mgr_ || !shm_ || !toplevel_ || size <= 0 || argb.size() < static_cast<std::size_t>(size) * size) return;
     const std::size_t bytes = static_cast<std::size_t>(size) * size * 4;
-    int fd = ::memfd_create("daemon-icon", MFD_CLOEXEC);
+    int fd = ::memfd_create("window-icon", MFD_CLOEXEC);
     if (fd < 0) return;
     if (::ftruncate(fd, static_cast<off_t>(bytes)) < 0) { ::close(fd); return; }
     void* map = ::mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
@@ -83,7 +84,7 @@ void Window::setIcon(const std::vector<std::uint32_t>& argb, int size) {
     wl_shm_pool_destroy(pool);
     ::close(fd);
     xdg_toplevel_icon_v1* icon = xdg_toplevel_icon_manager_v1_create_icon(icon_mgr_);
-    xdg_toplevel_icon_v1_set_name(icon, "daemon");   // a themed icon wins when installed, the pixels are the fallback
+    xdg_toplevel_icon_v1_set_name(icon, iconName_.c_str());   // a themed icon wins when installed, the pixels are the fallback
     xdg_toplevel_icon_v1_add_buffer(icon, buf, 1);
     xdg_toplevel_icon_manager_v1_set_icon(icon_mgr_, toplevel_, icon);
     xdg_toplevel_icon_v1_destroy(icon);

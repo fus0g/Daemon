@@ -39,6 +39,7 @@ fs::path App::nerdFontDir() {
 }
 
 fs::path App::codeFontFile() {
+    if (const char* env = std::getenv("IDE_FONT"); env && *env) return env;   // beats the setting
     const std::string family = cfgS("editor.fontFamily");
     const char* file = family == "JetBrains Mono" ? "JetBrainsMonoNerdFontMono-Regular.ttf"
         : family == "Fira Code" ? "FiraCodeNerdFontMono-Regular.ttf"

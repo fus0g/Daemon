@@ -69,8 +69,7 @@ RenderStatus Renderer::render(const DrawList& dl, FontAtlas& font, Color clear) 
             if (std::chrono::steady_clock::now() < nextRebuild_) return RenderStatus::Failed;
             if (!rebuild()) return RenderStatus::Failed;
         }
-        static const bool testRebuild = std::getenv("DAEMON_TEST_REBUILD") != nullptr;  // debug: simulate device loss
-        if (testRebuild && ++testFrames_ % 4 == 0) { rebuild(); return RenderStatus::Failed; }
+        if (cfg_.simulateDeviceLoss && ++testFrames_ % 4 == 0) { rebuild(); return RenderStatus::Failed; }
         try {
             stalled_ = false;
             RenderStatus st = renderImpl(dl, font, clear);
@@ -133,12 +132,12 @@ void Renderer::recoverFrames() {
 
 void Renderer::createInstance() {
         VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
-        app.pApplicationName = "ide";
+        app.pApplicationName = cfg_.appName.c_str();
         app.apiVersion = VK_API_VERSION_1_3;
 
         std::vector<const char*> exts{VK_KHR_SURFACE_EXTENSION_NAME, VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME};
         std::vector<const char*> layers;
-        if (const char* v = std::getenv("IDE_VALIDATE"); v && *v == '1') layers.push_back("VK_LAYER_KHRONOS_validation");
+        if (cfg_.validation) layers.push_back("VK_LAYER_KHRONOS_validation");
 
         VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
         ci.pApplicationInfo = &app;
@@ -156,8 +155,7 @@ void Renderer::pickDevice() {
         std::vector<VkPhysicalDevice> devs(n);
         vkEnumeratePhysicalDevices(instance_, &n, devs.data());
 
-        int forced = -1;
-        if (const char* g = std::getenv("IDE_GPU")) forced = std::atoi(g);
+        const int forced = cfg_.gpu;
 
         int bestScore = -1;
         for (std::uint32_t d = 0; d < n; ++d) {
@@ -194,7 +192,7 @@ void Renderer::pickDevice() {
             int score = 1;
             switch (props.deviceType) {
                 // A 2D UI needs no discrete GPU: the integrated one draws far less power, keeps the dGPU
-                // asleep and avoids cross-GPU copies to the compositor. IDE_GPU=<index> overrides.
+                // asleep and avoids cross-GPU copies to the compositor. Config::gpu overrides.
                 case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU: score = 1000; break;
                 case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU: score = 500; break;
                 case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU: score = 100; break;

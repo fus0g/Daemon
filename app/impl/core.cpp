@@ -38,7 +38,26 @@ std::expected<void, std::string> App::init() {
     fontSize_ = opt_.fontSize != 14 ? opt_.fontSize : static_cast<float>(cfgI("editor.fontSize"));   // --font-size beats the setting
     syncDocDefaults();
     const fs::path fontDir = nerdFontDir();
-    if (auto r = font_.load(codeFontFile(), fontDir.empty() ? fs::path() : fontDir / "SymbolsNerdFontMono-Regular.ttf"); !r) return r;
+    FontSources fonts;
+    fonts.code = codeFontFile();
+    if (const char* f = std::getenv("IDE_UI_FONT"); f && *f) fonts.ui = f;
+    if (!fontDir.empty()) fonts.symbols = fontDir / "SymbolsNerdFontMono-Regular.ttf";
+    if (const char* d = std::getenv("DAEMON_ASSETS"); d && *d) fonts.iconDirs.emplace_back(d);   // the icon font: the program's own share folder
+    {
+        std::error_code xec;
+        if (const fs::path exe = fs::read_symlink("/proc/self/exe", xec); !xec) fonts.iconDirs.push_back(exe.parent_path().parent_path() / "share/daemon");
+    }
+    if (auto r = font_.load(fonts); !r) return r;
+    {   // the renderer and window are told what Daemon wants; the UI framework reads no environment variables of its own
+        RendererConfig rc;
+        rc.appName = "daemon";
+        const char* validate = std::getenv("IDE_VALIDATE");
+        rc.validation = validate && *validate == '1';
+        if (const char* g = std::getenv("IDE_GPU")) rc.gpu = std::atoi(g);
+        rc.opaque = std::getenv("DAEMON_OPAQUE") != nullptr;
+        rc.simulateDeviceLoss = std::getenv("DAEMON_TEST_REBUILD") != nullptr;
+        ren_.configure(rc);
+    }
 
     win_.onResize = [this](int w, int h, int s) { onResize(w, h, s); };
     win_.onKey = [this](const KeyEvent& k) { onKey(k); };
@@ -48,7 +67,7 @@ std::expected<void, std::string> App::init() {
     win_.watch(fsw_.fd(), [this] { if (fsw_.drain()) { fsPending_ = true; fsEventAt_ = Clock::now(); dirty_ = true; } });
     win_.onFocus = [this](bool f) { focused_ = f; resetCaret(); dirty_ = true; if (f) gitNextPoll_ = {}; };
     win_.onClose = [this] { requestQuit(); };
-    if (auto r = win_.create("Daemon", 1280, 800); !r) return r;
+    if (auto r = win_.create("Daemon", 1280, 800, {.appId = "daemon", .iconName = "daemon"}); !r) return r;
     win_.setIcon(appIconPixels(256), 256);   // compositors that support xdg-toplevel-icon (KDE, ...)
     installDesktopEntry();                   // the rest (GNOME) match the app id to a .desktop file
     if (opt_.screenshot.empty() && cfgB("appearance.startMaximized")) win_.setMaximized();   // start maximized (captures keep a fixed size)

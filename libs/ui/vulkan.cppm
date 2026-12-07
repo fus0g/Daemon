@@ -49,12 +49,23 @@ export namespace ide {
 
 enum class RenderStatus { Presented, Skipped, Failed };
 
+// What a program may ask of the renderer. Set it before init(); the library reads no environment variables itself.
+struct RendererConfig {
+    std::string appName = "darksister";   // reported to the Vulkan driver
+    bool validation = false;              // enable VK_LAYER_KHRONOS_validation when it is installed
+    int gpu = -1;                         // index of the physical device to use (-1: the best one)
+    bool opaque = false;                  // never ask the compositor for a translucent window
+    bool simulateDeviceLoss = false;      // debugging: lose the device every few frames, to exercise the recovery
+};
+
 class Renderer {
 public:
     Renderer() = default;
     Renderer(const Renderer&) = delete;
     Renderer& operator=(const Renderer&) = delete;
     ~Renderer() { destroy(); }
+
+    void configure(const RendererConfig& config) { cfg_ = config; noAlpha_ = config.opaque; }
 
     // `wlDisplay` / `wlSurface` are the wl_display* and wl_surface* of the window.
     std::expected<void, std::string> init(void* wlDisplay, void* wlSurface);
@@ -210,7 +221,8 @@ private:
     VkImage sceneImage_ = VK_NULL_HANDLE;
     VkDeviceMemory sceneMem_ = VK_NULL_HANDLE;
     VkImageView sceneView_ = VK_NULL_HANDLE;
-    bool translucent_ = false, probed_ = false, noAlpha_ = std::getenv("DAEMON_OPAQUE") != nullptr;
+    RendererConfig cfg_;
+    bool translucent_ = false, probed_ = false, noAlpha_ = false;
 
     std::array<Frame, kFramesInFlight> frames_{};
     int frameIdx_ = 0;

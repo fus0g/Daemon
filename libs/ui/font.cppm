@@ -24,13 +24,21 @@ struct Glyph {
     bool empty = true;                     // nothing to draw (space)
 };
 
+// Where the fonts come from. Every member is optional: an empty one means "find a suitable font on the system".
+struct FontSources {
+    std::filesystem::path code;      // preferred code (monospace) font file
+    std::filesystem::path ui;        // preferred interface font file
+    std::filesystem::path symbols;   // a fallback with icon glyphs (Nerd Font), used behind any code font
+    std::vector<std::filesystem::path> iconDirs;   // folders searched for materialdesignicons.ttf, before the ones below
+};
+
 class FontAtlas {
 public:
     static constexpr int Size = 2048;
 
-    // Finds fonts on the system. Overrides: $IDE_FONT (code) and $IDE_UI_FONT (interface). `code` is the preferred code font
-    // file (empty: pick a system monospace); `symbols` is a fallback with the Nerd Font icons, used behind any code font.
-    std::expected<void, std::string> load(const std::filesystem::path& code = {}, const std::filesystem::path& symbols = {});
+    // Finds fonts on the system and loads them. The icon font is also looked for in <program>/../share/darksister and in the
+    // folder of this library's own copy (DARKSISTER_ASSET_DIR, set at build time).
+    std::expected<void, std::string> load(const FontSources& sources = {});
     // Switches the code font (empty: a system one). Call setSizes() afterwards.
     std::expected<void, std::string> setCodeFont(const std::filesystem::path& code);
     bool hasSymbols() const { return !symbols_.empty(); }

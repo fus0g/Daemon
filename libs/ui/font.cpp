@@ -13,8 +13,7 @@ namespace ide {
 std::expected<void, std::string> FontAtlas::setCodeFont(const fs::path& code) {
     std::error_code ec;
     std::vector<fs::path> chosen;
-    if (const char* env = std::getenv("IDE_FONT"); env && *env) chosen.emplace_back(env);
-    else if (!code.empty() && fs::is_regular_file(code, ec)) chosen.push_back(code);
+    if (!code.empty() && fs::is_regular_file(code, ec)) chosen.push_back(code);
     else if (auto p = pick(system_, {"jetbrainsmono-regular", "jetbrainsmono[", "cascadiacode", "firacode-regular",
                                      "firamono-regular", "sourcecodepro-regular", "sourcecodepro[",
                                      "adwaitamono-regular", "dejavusansmono.ttf", "liberationmono-regular",
@@ -22,7 +21,7 @@ std::expected<void, std::string> FontAtlas::setCodeFont(const fs::path& code) {
         chosen.push_back(*p);
     else if (auto q = pickAnyMono(system_))
         chosen.push_back(*q);
-    if (chosen.empty()) return std::unexpected("no monospace font found; set IDE_FONT=/path/to/font.ttf");
+    if (chosen.empty()) return std::unexpected("no monospace font found: install one, or give the path of a font file");
     if (!symbols_.empty()) chosen.push_back(symbols_);   // the icons, behind whatever the code font is
     addFallbacks(system_, chosen);
     if (auto r = loadFaces(code_, chosen, true); !r) return r;
@@ -30,7 +29,7 @@ std::expected<void, std::string> FontAtlas::setCodeFont(const fs::path& code) {
     return {};
 }
 
-std::expected<void, std::string> FontAtlas::load(const fs::path& code, const fs::path& symbols) {
+std::expected<void, std::string> FontAtlas::load(const FontSources& sources) {
     std::vector<fs::path>& all = system_;
     all.clear();
     for (const char* dir : {"/usr/share/fonts", "/usr/local/share/fonts"}) scan(dir, all);
@@ -39,13 +38,13 @@ std::expected<void, std::string> FontAtlas::load(const fs::path& code, const fs:
         scan(fs::path(home) / ".fonts", all);
     }
     std::error_code sec;
-    symbols_ = !symbols.empty() && fs::is_regular_file(symbols, sec) ? symbols : fs::path();
-    if (auto r = setCodeFont(code); !r) return r;
+    symbols_ = !sources.symbols.empty() && fs::is_regular_file(sources.symbols, sec) ? sources.symbols : fs::path();
+    if (auto r = setCodeFont(sources.code); !r) return r;
     const std::vector<fs::path> chosen = {fs::path(fontPath_)};
 
     // ---- UI font: a modern humanist sans (Inter / Adwaita Sans first)
     std::vector<fs::path> ui;
-    if (const char* env = std::getenv("IDE_UI_FONT"); env && *env) ui.emplace_back(env);
+    if (!sources.ui.empty() && fs::is_regular_file(sources.ui, sec)) ui.push_back(sources.ui);
     else if (auto p = pick(all, {"adwaitasans-regular", "inter-regular", "inter[", "inter.", "cantarell-vf", "notosans[",
                                  "notosans-regular", "opensans-regular", "liberationsans-regular", "dejavusans.ttf"}))
         ui.push_back(*p);
@@ -61,10 +60,10 @@ std::expected<void, std::string> FontAtlas::load(const fs::path& code, const fs:
     // ---- Material Design Icons font (Apache-2.0): all file / folder / toolbar / completion icons
     // Looked for next to the program first (an installed or unpacked copy is relocatable), the source tree last.
     std::vector<fs::path> remix, bases;
-    if (const char* env = std::getenv("DAEMON_ASSETS"); env && *env) bases.emplace_back(env);
+    bases = sources.iconDirs;
     std::error_code xec;
-    if (const fs::path exe = fs::read_symlink("/proc/self/exe", xec); !xec) bases.push_back(exe.parent_path().parent_path() / "share/daemon");
-    bases.emplace_back(DAEMON_ASSET_DIR);
+    if (const fs::path exe = fs::read_symlink("/proc/self/exe", xec); !xec) bases.push_back(exe.parent_path().parent_path() / "share/darksister");
+    bases.emplace_back(DARKSISTER_ASSET_DIR);
     for (const fs::path& base : bases) {
         std::error_code ec;
         if (fs::is_regular_file(base / "materialdesignicons.ttf", ec)) { remix.push_back(base / "materialdesignicons.ttf"); break; }

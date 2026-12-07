@@ -81,5 +81,5 @@ target_link_libraries(daemon_ui PUBLIC daemon_protocols Vulkan::Vulkan
 add_dependencies(daemon_ui daemon_shaders)
 set_source_files_properties(vulkan.cppm PROPERTIES OBJECT_DEPENDS "${SHADER_INCS}")
 target_include_directories(daemon_ui PRIVATE ${GEN_DIR} ${PROJECT_SOURCE_DIR}/third_party/stb ${PROJECT_SOURCE_DIR}/third_party/nanosvg)
-target_compile_definitions(daemon_ui PRIVATE DAEMON_ASSET_DIR="${PROJECT_SOURCE_DIR}/third_party/fonts")
+target_compile_definitions(daemon_ui PRIVATE DARKSISTER_ASSET_DIR="${PROJECT_SOURCE_DIR}/third_party/fonts")
 set_source_files_properties(stb_impl.cpp svg_impl.cpp PROPERTIES COMPILE_OPTIONS "-w")
