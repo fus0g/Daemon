@@ -46,6 +46,7 @@ breakpoint line tracking on edits · disassembly/registers panels · test explor
 actions through LSP · keymap customisation and colour themes · Windows/macOS are out of scope (Wayland + Vulkan only).
 
 ## X11
-- X11 is CPU-rendered and opaque (no translucent chrome, no blur); a Vulkan surface on X11 would need libxcb, which darksister avoids.
-- Not implemented on X11: input methods / compose and dead keys, drag and drop, selections too large for one X request (no INCR).
-- Verified only against Xwayland on one machine; native Xorg and other window managers are untested.
+- Not implemented: input methods (XIM, IBus, Fcitx), drag-and-drop sources, and screens that are not 24 / 30 / 32 bit TrueColor. Compose and dead keys work.
+- Vulkan on X11 needs libxcb.so.1 and a driver with VK_KHR_xcb_surface (Mesa has both); without them the CPU renderer is used.
+- Verified only against Xwayland on one machine (with its compositing manager); native Xorg without a compositor, and other window managers, are untested. Blur works only where the compositor honours `_KDE_NET_WM_BLUR_BEHIND_REGION`.
+- File drops arrive only on X11; Wayland does not deliver them yet.

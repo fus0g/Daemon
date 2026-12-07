@@ -71,6 +71,7 @@ std::expected<void, std::string> App::init() {
     win_.watch(fsw_.fd(), [this] { if (fsw_.drain()) { fsPending_ = true; fsEventAt_ = Clock::now(); dirty_ = true; } });
     win_.onFocus = [this](bool f) { focused_ = f; resetCaret(); dirty_ = true; if (f) gitNextPoll_ = {}; };
     win_.onClose = [this] { requestQuit(); };
+    win_.onDropFiles = [this](const std::vector<std::string>& paths) { for (const auto& p : paths) openFile(p); dirty_ = true; };   // files dropped on the window (X11)
     WindowBackend backend = WindowBackend::Auto;   // IDE_BACKEND=x11 or wayland forces the windowing system (default: Wayland, then X11)
     if (const char* b = std::getenv("IDE_BACKEND"); b && *b) backend = std::string_view(b) == "x11" ? WindowBackend::X11 : std::string_view(b) == "wayland" ? WindowBackend::Wayland : WindowBackend::Auto;
     float forceScale = 0;   // IDE_SCALE=1.5 pretends the screen is at 150% (for checking fractional scales on a 100% display)
@@ -85,7 +86,7 @@ std::expected<void, std::string> App::init() {
     hLog_ = win_.height();
     focused_ = win_.focused();
     applyFonts();
-    if (auto r = ren_.init(win_.display(), win_.surface()); !r) return r;
+    if (auto r = win_.usingX11() ? ren_.initX11(win_.x11WindowId()) : ren_.init(win_.display(), win_.surface()); !r) return r;
     ren_.setExtent(static_cast<std::uint32_t>(physical(wLog_, scale_)), static_cast<std::uint32_t>(physical(hLog_, scale_)));
     ren_.setPictures(&pics_);
     setSvgTextFont(font_.uiFontPath());
