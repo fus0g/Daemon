@@ -60,7 +60,7 @@ std::expected<void, std::string> App::init() {
         // IDE_SOFTWARE=1 draws on the CPU, 0 never does; by default the CPU renderer takes over only when Vulkan cannot start.
         if (const char* sw = std::getenv("IDE_SOFTWARE"); sw && *sw) rc.software = *sw == '0' ? SoftwareMode::Never : SoftwareMode::Always;
         ren_.configure(rc);
-        ren_.setSoftwarePresenter([this](std::span<const std::uint8_t> px, int w, int h) { return win_.presentPixels(px, w, h); }, win_.supportsAlpha());   // (an X11 window has no alpha)
+        ren_.setSoftwarePresenter([this](std::span<const std::uint8_t> px, int w, int h, std::span<const IRect> damage) { return win_.presentPixels(px, w, h, damage); }, win_.supportsAlpha());   // (an X11 window has no alpha); only the changed pixels are drawn and sent
     }
 
     win_.onResize = [this](int w, int h, float s) { onResize(w, h, s); };
@@ -71,6 +71,7 @@ std::expected<void, std::string> App::init() {
     win_.watch(fsw_.fd(), [this] { if (fsw_.drain()) { fsPending_ = true; fsEventAt_ = Clock::now(); dirty_ = true; } });
     win_.onFocus = [this](bool f) { focused_ = f; resetCaret(); dirty_ = true; if (f) gitNextPoll_ = {}; };
     win_.onClose = [this] { requestQuit(); };
+    win_.onExpose = [this] { ren_.invalidate(); dirty_ = true; };   // X11 without a compositor: the uncovered part must be drawn again
     win_.onDropFiles = [this](const std::vector<std::string>& paths) { for (const auto& p : paths) openFile(p); dirty_ = true; };   // files dropped on the window (X11)
     WindowBackend backend = WindowBackend::Auto;   // IDE_BACKEND=x11 or wayland forces the windowing system (default: Wayland, then X11)
     if (const char* b = std::getenv("IDE_BACKEND"); b && *b) backend = std::string_view(b) == "x11" ? WindowBackend::X11 : std::string_view(b) == "wayland" ? WindowBackend::Wayland : WindowBackend::Auto;

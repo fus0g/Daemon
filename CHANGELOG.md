@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 ## [Unreleased]
 
 ### Added
+- Drawing on the CPU (a machine without Vulkan, or `IDE_SOFTWARE=1`) is much cheaper: only the parts of the window that changed are redrawn and sent to the screen, so a blinking caret or typing takes a few milliseconds instead of a whole 100 ms frame.
 - X11 support: without a Wayland compositor Daemon opens on an X server, on the GPU (CPU when Vulkan cannot start), with translucent chrome and blur under a compositing manager, keyboard with compose and dead keys, mouse, clipboard of any size, files dropped on the window, window-manager maximize/fullscreen/move/resize and `Xft.dpi` scaling. `IDE_BACKEND=x11` or `wayland` forces one. Not on X11: input methods (IBus, Fcitx).
 - Text in the interface is shaped: file names, labels and messages in Arabic, Hebrew (right to left, also mixed with English), Devanagari and other Indic scripts, Thai, Chinese, Japanese and Korean are laid out correctly, with kerning and ligatures, and characters the interface font lacks are taken from an installed font that has them. English text looks exactly as before. The editor keeps its fixed character grid.
 - Fractional display scales: on a 125% or 150% screen Daemon now renders at the real resolution (crisp text and lines) instead of being enlarged by the compositor. `IDE_SCALE=1.5` tries a scale on any screen.
