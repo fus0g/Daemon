@@ -35,6 +35,8 @@ Releases up to 0.18.0 have no updater and no INSTALL_FORMAT marker. Checksums ar
 - Configuring Daemon downloads darksister from GitHub (`FetchContent`), so a fresh clone needs `git` and network access. Source tarballs
   carry it; a build without network from a git checkout needs `-DDARKSISTER_SOURCE_DIR=<checkout>`.
 
+- Text shaping covers the interface (labels, tabs, the file tree ...). The editor, terminal and debugger use a fixed character grid: one cell per code point, with font fallback but no shaping, no ligatures, and a wide (CJK) character occupies one cell. A text field's caret follows code points, which is right for left-to-right text but not yet for editing right-to-left text.
+
 ## Compiler constraints
 See "Compiler quirks" in `docs/DEVELOPMENT.md` (GCC 16 module bugs; clean the build dir if module files look corrupt).
 
