@@ -44,3 +44,8 @@ See "Compiler quirks" in `docs/DEVELOPMENT.md` (GCC 16 module bugs; clean the bu
 Clone-from-URL on the welcome screen · terminal tabs/splits · in-editor find overlay instead of the bottom prompt bar ·
 breakpoint line tracking on edits · disassembly/registers panels · test explorer · formatting (clang-format) · rename symbol / code
 actions through LSP · keymap customisation and colour themes · Windows/macOS are out of scope (Wayland + Vulkan only).
+
+## X11
+- X11 is CPU-rendered and opaque (no translucent chrome, no blur); a Vulkan surface on X11 would need libxcb, which darksister avoids.
+- Not implemented on X11: input methods / compose and dead keys, drag and drop, selections too large for one X request (no INCR).
+- Verified only against Xwayland on one machine; native Xorg and other window managers are untested.

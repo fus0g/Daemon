@@ -89,7 +89,7 @@ missing), icons, file operations. Add a test function to the matching file and c
 - Measure: `IDE_BENCH=500 ./build/app/daemon [file]` prints average draw and render CPU per frame (≈0.05 ms / 0.5 ms).
 - GPU: the integrated GPU is preferred (power, memory, no dGPU wake-up); `IDE_GPU=<n>` forces a device. No usable Vulkan (a VM,
   an old GPU): darksister draws on the CPU instead and presents through shared memory (about 47 ms for a full 1280x800 frame, measured
-  with `IDE_BENCH`); `IDE_SOFTWARE=1` forces that, `0` forbids it. Its output matches the GPU's to within 1/255.
+  with `IDE_BENCH`); `IDE_SOFTWARE=1` forces that, `0` forbids it. `IDE_BACKEND=x11` runs on an X server (always CPU-drawn; try it under Xwayland). Its output matches the GPU's to within 1/255.
 - Present mode is MAILBOX when available and frames are paced by `wl_surface.frame` callbacks; a hidden window stops rendering.
 - clangd runs niced, `-j=2`, PCH on disk. Background diagnostics keep a rolling window of 8 files open (`bgSettled_`) and wait for clangd.
 - The caret stops blinking after 30 s idle so an idle editor schedules no frames. Git status polls every 8 s while focused.

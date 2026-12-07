@@ -60,7 +60,7 @@ std::expected<void, std::string> App::init() {
         // IDE_SOFTWARE=1 draws on the CPU, 0 never does; by default the CPU renderer takes over only when Vulkan cannot start.
         if (const char* sw = std::getenv("IDE_SOFTWARE"); sw && *sw) rc.software = *sw == '0' ? SoftwareMode::Never : SoftwareMode::Always;
         ren_.configure(rc);
-        ren_.setSoftwarePresenter([this](std::span<const std::uint8_t> px, int w, int h) { return win_.presentPixels(px, w, h); });
+        ren_.setSoftwarePresenter([this](std::span<const std::uint8_t> px, int w, int h) { return win_.presentPixels(px, w, h); }, win_.supportsAlpha());   // (an X11 window has no alpha)
     }
 
     win_.onResize = [this](int w, int h, float s) { onResize(w, h, s); };
@@ -71,9 +71,11 @@ std::expected<void, std::string> App::init() {
     win_.watch(fsw_.fd(), [this] { if (fsw_.drain()) { fsPending_ = true; fsEventAt_ = Clock::now(); dirty_ = true; } });
     win_.onFocus = [this](bool f) { focused_ = f; resetCaret(); dirty_ = true; if (f) gitNextPoll_ = {}; };
     win_.onClose = [this] { requestQuit(); };
+    WindowBackend backend = WindowBackend::Auto;   // IDE_BACKEND=x11 or wayland forces the windowing system (default: Wayland, then X11)
+    if (const char* b = std::getenv("IDE_BACKEND"); b && *b) backend = std::string_view(b) == "x11" ? WindowBackend::X11 : std::string_view(b) == "wayland" ? WindowBackend::Wayland : WindowBackend::Auto;
     float forceScale = 0;   // IDE_SCALE=1.5 pretends the screen is at 150% (for checking fractional scales on a 100% display)
     if (const char* sc = std::getenv("IDE_SCALE"); sc && *sc) forceScale = std::strtof(sc, nullptr);
-    if (auto r = win_.create("Daemon", 1280, 800, {.appId = "daemon", .iconName = "daemon", .forceScale = forceScale}); !r) return r;
+    if (auto r = win_.create("Daemon", 1280, 800, {.backend = backend, .appId = "daemon", .iconName = "daemon", .forceScale = forceScale}); !r) return r;
     win_.setIcon(appIconPixels(256), 256);   // compositors that support xdg-toplevel-icon (KDE, ...)
     installDesktopEntry();                   // the rest (GNOME) match the app id to a .desktop file
     if (opt_.screenshot.empty() && cfgB("appearance.startMaximized")) win_.setMaximized();   // start maximized (captures keep a fixed size)
