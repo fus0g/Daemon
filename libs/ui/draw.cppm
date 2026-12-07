@@ -2,7 +2,7 @@
 // daemon.draw — colours and the per-frame list of instanced quads handed to the renderer.
 export module daemon.ui.draw;
 import std;
-import daemon.base.util;
+import daemon.ui.util;
 import daemon.ui.font;
 
 export namespace ide {

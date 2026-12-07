@@ -10,7 +10,7 @@ module;
 #include <wayland-client.h>
 export module daemon.ui.vulkan;
 import std;
-import daemon.base.util;
+import daemon.ui.util;
 import daemon.ui.draw;
 import daemon.ui.font;
 import daemon.ui.image;

@@ -62,6 +62,7 @@ target_sources(daemon_ui
     image.cppm
     input.cppm
     lineedit.cppm
+    util.cppm
     vulkan.cppm
     wayland.cppm
   PRIVATE
@@ -70,10 +71,10 @@ target_sources(daemon_ui
     icons.cpp
     stb_impl.cpp
     svg_impl.cpp
+    util.cpp
     image.cpp
     vulkan.cpp
     wayland.cpp)
-target_link_libraries(daemon_ui PUBLIC daemon_base)
 target_link_libraries(daemon_ui PRIVATE daemon_warnings)
 target_link_libraries(daemon_ui PUBLIC daemon_protocols Vulkan::Vulkan
   PkgConfig::WAYLAND_CLIENT PkgConfig::WAYLAND_CURSOR PkgConfig::XKBCOMMON)

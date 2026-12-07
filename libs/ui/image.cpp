@@ -17,7 +17,7 @@ module;
 #include "nanosvgrast.h"
 module daemon.ui.image;
 import std;
-import daemon.base.util;
+import daemon.ui.util;
 
 namespace ide {
 

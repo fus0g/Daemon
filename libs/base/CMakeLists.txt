@@ -8,4 +8,5 @@ target_sources(daemon_base
     json.cpp
     process.cpp
     util.cpp)
+target_link_libraries(daemon_base PUBLIC daemon_ui)   # re-exports the UI framework's UTF-8 / file / PNG helpers
 target_link_libraries(daemon_base PRIVATE daemon_warnings)

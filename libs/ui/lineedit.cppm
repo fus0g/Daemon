@@ -3,7 +3,7 @@
 // the IDE (dialogs, the sidebar cards, find / replace, search, commit message, debug console) edits through this.
 export module daemon.ui.lineedit;
 import std;
-import daemon.base.util;
+import daemon.ui.util;
 import daemon.ui.input;
 
 export namespace ide {

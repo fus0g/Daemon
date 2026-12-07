@@ -18,7 +18,7 @@ module;
 module daemon.ui.wayland;
 import std;
 import daemon.ui.input;
-import daemon.base.util;
+import daemon.ui.util;
 
 namespace ide {
 
@@ -117,7 +117,7 @@ bool Window::pump(int timeoutMs) {
     for (const auto& w : watches_) fds.push_back({w.fd, POLLIN, 0});
     int r = ::poll(fds.data(), static_cast<nfds_t>(fds.size()), timeoutMs);
     if (r > 0 && (fds[0].revents & (POLLHUP | POLLERR))) {
-        logLine("wayland connection hung up");
+        logMessage("wayland connection hung up");
         closed_ = true;
     }
     if (r > 0 && (fds[0].revents & POLLIN)) {
@@ -368,7 +368,7 @@ const wl_seat_listener& Window::seatListener() {
         wl_seat_listener l{};
         l.capabilities = [](void* d, wl_seat* seat, std::uint32_t caps) {
             auto* w = static_cast<Window*>(d);
-            logLine(std::format("seat capabilities: pointer={} keyboard={}", (caps & WL_SEAT_CAPABILITY_POINTER) != 0,
+            logMessage(std::format("seat capabilities: pointer={} keyboard={}", (caps & WL_SEAT_CAPABILITY_POINTER) != 0,
                                 (caps & WL_SEAT_CAPABILITY_KEYBOARD) != 0));
             // The compositor may withdraw a capability (suspend/resume, device re-plug) and announce it again
             // later: the old wl_pointer / wl_keyboard is dead then and a fresh one must be requested.

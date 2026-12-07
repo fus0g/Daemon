@@ -18,7 +18,7 @@ module;
 export module daemon.ui.wayland;
 import std;
 import daemon.ui.input;
-import daemon.base.util;
+import daemon.ui.util;
 
 export namespace ide {
 

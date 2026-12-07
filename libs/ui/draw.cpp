@@ -2,7 +2,7 @@
 // draw - implementation of module daemon.ui.draw.
 module daemon.ui.draw;
 import std;
-import daemon.base.util;
+import daemon.ui.util;
 import daemon.ui.font;
 
 namespace ide {

@@ -5,7 +5,7 @@ module;
 #include "stb_truetype.h"
 module daemon.ui.font;
 import std;
-import daemon.base.util;
+import daemon.ui.util;
 namespace fs = std::filesystem;
 
 namespace ide {
