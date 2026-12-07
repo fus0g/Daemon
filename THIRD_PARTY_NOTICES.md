@@ -1,18 +1,17 @@
 # Third-party notices
 
-Daemon itself is GPL-3.0-or-later (`LICENSE`). It bundles the following third-party files, all of which are
-compatible with GPLv3 and keep their own licences:
+Daemon itself is GPL-3.0-or-later (`LICENSE`). Third-party material it uses or ships:
 
 | Path | What | Licence |
 |---|---|---|
-| `third_party/stb/stb_truetype.h` | stb_truetype v1.28 (Sean Barrett), upstream commit 6b5799b | Public domain / MIT (dual, text at the end of the file) |
-| `third_party/stb/stb_image.h` | stb_image v2.34 (Sean Barrett), upstream commit 6b5799b | Public domain / MIT (dual, text at the end of the file) |
-| `third_party/nanosvg/nanosvg.h`, `nanosvgrast.h` | NanoSVG (Mikko Mononen), upstream commit 239e102 | zlib licence (text at the top of each file) |
-| `third_party/fonts/materialdesignicons.ttf` | Material Design Icons 7.4.47 font (Pictogrammers) | Apache-2.0 for the font/icons (MIT for non-font files); full terms in `third_party/fonts/LICENSE-materialdesignicons.txt` |
-| `third_party/wayland/xdg-shell.xml` | xdg-shell protocol | MIT-style (text in the file header) |
-| `third_party/wayland/xdg-decoration-unstable-v1.xml` | xdg-decoration protocol | MIT-style (text in the file header) |
-| `third_party/wayland/ext-background-effect-v1.xml` | ext-background-effect protocol | MIT-style (text in the file header) |
-| `third_party/wayland/xdg-toplevel-icon-v1.xml` | xdg-toplevel-icon protocol | MIT-style (text in the file header) |
+| `third_party/fish/` | fish shell (downloaded by `tools/fetch-fish.sh`, not stored here) | see below |
+| `third_party/nerdfonts/` | Nerd Fonts (downloaded by `tools/fetch-fonts.sh`, not stored here) | OFL-1.1 / MIT, see the font files |
+
+The window and renderer framework, [darksister](https://github.com/fus0g/darksister) (MIT), is a separate project that CMake downloads
+at configure time (a source tarball of Daemon carries it in `third_party/darksister`). It bundles stb_truetype and stb_image (public
+domain / MIT), NanoSVG (zlib), the Material Design Icons font (Apache-2.0) and four Wayland protocol XMLs (MIT-style); its own
+`THIRD_PARTY_NOTICES.md` lists them with their licence texts. The release packages ship `materialdesignicons.ttf` with its licence
+(`share/doc/daemon/LICENSE-materialdesignicons.txt`).
 
 Apache-2.0 material is compatible with GPLv3 (it is not compatible with GPLv2-only). Keep the licence texts and
 copyright notices above whenever you redistribute these files.

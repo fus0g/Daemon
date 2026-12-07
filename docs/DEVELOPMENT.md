@@ -2,13 +2,14 @@
 
 ## Requirements
 Fedora-like Linux with Wayland. GCC 15/16 (C++23 + modules + `import std`), CMake >= 4.3, Ninja, pkg-config, dev packages
-`wayland-client wayland-cursor xkbcommon vulkan-headers/loader`, `glslc` **or** `libshaderc_shared` (a fallback tool `tools/spvc.cpp`
-compiles shaders). Runtime tools used by features: `clangd`, `gdb`, `git`, `zenity` (folder chooser), `cmake`, `ninja`.
+`wayland-client wayland-cursor xkbcommon vulkan-headers/loader`, `glslc` **or** `libshaderc_shared` (darksister builds a fallback tool
+to compile shaders). `git` (CMake downloads the darksister library from GitHub when it configures). Runtime tools used by features: `clangd`, `gdb`, `git`, `zenity` (folder chooser), `cmake`, `ninja`.
 
 ## Build, run, test
 ```
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo     # once
 cmake --build build                                                 # ~1 min clean, incremental is faster
+# working on darksister at the same time: add  -DDARKSISTER_SOURCE_DIR=/path/to/darksister  (build/_deps otherwise holds a download)
 ./build/app/daemon [file|folder...]        # the IDE
 ./build/tests/daemon_tests                 # prints "all tests passed"; also `ctest --test-dir build`
 ```
@@ -56,7 +57,8 @@ missing), icons, file operations. Add a test function to the matching file and c
   Keep an interface lean; move bodies > ~5 lines to the `.cpp`. Defaults for parameters live only in the declaration.
 - `App` members: declare in `app/app.cppm` (data members and short inline helpers also live there), define in `app/impl/<feature>.cpp`
   (`module daemon.app;` + the same import list). New feature file -> add to `app/CMakeLists.txt`.
-- Layering: `app -> services, ui, text -> base`. `libs/ui` must never import IDE modules.
+- Layering: `app -> services, text -> base`, and `darksister` (its own repo) underneath. darksister must never import Daemon: it has
+  its own CI check for that (`tools/check-standalone.sh`). UI-framework changes go there; Daemon pins a tag in the top-level `CMakeLists.txt`.
 - Do not use `std::regex` in hot or module-scanning code (it was removed from CMake handling); `search` uses it deliberately.
 - Style: 4 spaces, `lowerCamel` functions and members, trailing `_` for private data, comments explain *why*.
 

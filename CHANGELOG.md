@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Changed
+- The window and renderer framework (Wayland, Vulkan, drawing, fonts, icons) is now its own MIT-licensed project, [darksister](https://github.com/fus0g/darksister), that Daemon builds against (CMake downloads it when it configures; source tarballs carry it). Nothing changes for users. Building from a git checkout now needs `git` and network access, or `-DDARKSISTER_SOURCE_DIR`.
+
 ### Fixed
 - Updates: a package installed inside a container (toolbox, distrobox) is updated with that container's package manager instead of being reported as "runs in a container". Only Daemon's own container image, which now says so in its `INSTALL_FORMAT` marker, is told to pull a newer image.
 

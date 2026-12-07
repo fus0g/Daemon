@@ -240,11 +240,13 @@ The full list is in the [user guide](docs/USER_GUIDE.md#keys).
 ```
 app/             the IDE (class App, one implementation file per feature)
 libs/services/   clangd, CMake, git, gdb, search, terminal emulator, project, explorer   (no UI)
-libs/ui/         Wayland window, Vulkan renderer, fonts, icons                          (no IDE logic)
 libs/text/       buffer, syntax highlighting, document editing
 libs/base/       utilities, JSON, processes / PTYs
 tests/           headless unit tests
 ```
+
+The window and renderer framework (Wayland, Vulkan, drawing, fonts, icons) is its own MIT-licensed project,
+[darksister](https://github.com/fus0g/darksister), which CMake downloads when it configures (so building needs `git` and network access).
 
 ## Contributing
 

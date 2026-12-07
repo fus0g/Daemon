@@ -32,6 +32,9 @@ Releases up to 0.18.0 have no updater and no INSTALL_FORMAT marker. Checksums ar
 
 - Restricted Mode (folder trust) covers git hooks and the expressions from `.daemon/debug.json`. It does not cover git's other configured commands (a `textconv` filter, a `core.sshCommand`), and building or running a project runs its code whatever the answer. The debugger part is not exercised by a test (it needs a running gdb session); the dialog, the stored decisions and the git hooks are.
 
+- Configuring Daemon downloads darksister from GitHub (`FetchContent`), so a fresh clone needs `git` and network access. Source tarballs
+  carry it; a build without network from a git checkout needs `-DDARKSISTER_SOURCE_DIR=<checkout>`.
+
 ## Compiler constraints
 See "Compiler quirks" in `docs/DEVELOPMENT.md` (GCC 16 module bugs; clean the build dir if module files look corrupt).
 

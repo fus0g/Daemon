@@ -23,5 +23,5 @@ Daemon is a Linux-only IDE: a native **Wayland** client with a **Vulkan 1.3** re
 5. **Do not reintroduce rejected designs** (list in `docs/DESIGN.md`). The owner iterates on looks and will say "revert it".
 6. **Report honestly**: say what you tested and what you could not (mouse interaction cannot be scripted).
 7. Match the existing code style; prefer small functions; put new member functions in the matching `app/impl/*.cpp`.
-8. Where to put things: UI-framework code goes to `libs/ui` (no IDE knowledge), editor model to `libs/text`, tools/protocol
+8. Where to put things: UI-framework code goes to the separate darksister repo (no IDE knowledge; Daemon pins a tag in `CMakeLists.txt`), editor model to `libs/text`, tools/protocol
    clients to `libs/services`, anything that touches `App` state to `app/`.

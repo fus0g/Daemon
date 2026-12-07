@@ -288,11 +288,28 @@ EOF
   echo "   $out"
 }
 
-# ------------------------------------------------------------------ source tarball (committed files only)
+# ------------------------------------------------------------------ source tarball (committed files + the darksister it builds with)
+# The UI framework is a separate project that CMake downloads when it configures. A source tarball is built offline too
+# (Alpine, distribution builders), so it carries the copy this build used under third_party/darksister, which CMake prefers.
+darksister_dir() {
+  local d
+  for d in "${DARKSISTER_SOURCE_DIR:-}" "$BUILD/_deps/darksister-src" build/_deps/darksister-src; do
+    [[ -n "$d" && -f "$d/CMakeLists.txt" ]] && { echo "$d"; return 0; }
+  done
+  return 1
+}
 make_source() {
   missing git && return 0
-  local out="$DIST/daemon-ide-$VERSION-source.tar.gz"
-  git archive --format=tar.gz --prefix="daemon-ide-$VERSION/" -o "$out" HEAD
+  local out="$DIST/daemon-ide-$VERSION-source.tar.gz" dd tmp="$BUILD/source.tar"
+  mkdir -p "$BUILD"
+  git archive --format=tar --prefix="daemon-ide-$VERSION/" -o "$tmp" HEAD
+  if dd="$(darksister_dir)"; then
+    tar --append -f "$tmp" --exclude-vcs --exclude=build --transform "s,^\./,daemon-ide-$VERSION/third_party/darksister/," -C "$dd" .
+  else
+    echo "   warning: darksister was not found (build first, or set DARKSISTER_SOURCE_DIR): the tarball will need network access to build" >&2
+  fi
+  gzip -9 -c "$tmp" > "$out"
+  rm -f "$tmp"
   echo "   $out"
 }
 

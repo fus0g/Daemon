@@ -35,7 +35,7 @@ cmake -S . -B build -G Ninja && cmake --build build
 ```
 
 ## Things to know before touching code
-- C++ namespace is `ide`, modules are `daemon.<lib>.<name>`; dependencies point downward (`app -> services/ui/text -> base`).
+- C++ namespace is `ide`, modules are `daemon.<lib>.<name>`; dependencies point downward (`app -> services/text -> base`); the UI framework is the separate `darksister` project (see docs/ARCHITECTURE.md).
 - New `App` behaviour: declare in `app/app.cppm`, define in the matching `app/impl/*.cpp`.
 - The UI is immediate mode (`App::draw` rebuilds a quad list every frame); hit-testing recomputes the same rectangles.
 - Async work never touches `App` state off the UI thread (`spawn` + `pollJobs`; subprocess fds via `win_.watch`).

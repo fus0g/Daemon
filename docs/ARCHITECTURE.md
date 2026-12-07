@@ -4,29 +4,33 @@
 ```
 app            daemon_app        the IDE: class App, theme, CLI           depends on everything below
 libs/services  daemon_services   LSP, CMake, git, gdb, search, terminal emulator, projects, file tree
-libs/ui        daemon_ui         Wayland window + Vulkan renderer + fonts/icons/drawing    (generic, no IDE logic)
+darksister     darksister        Wayland window + Vulkan renderer + fonts/icons/drawing    (its own repo, MIT; see below)
 libs/text      daemon_text       text buffer, syntax highlighting, document (cursor/selection/editing)
 libs/base      daemon_base       UTF-8/file helpers, JSON, child processes / PTYs
 ```
-Dependencies only point downwards (`services` and `ui` depend on `base`; `text` on `base`; `app` on all). Each library is a CMake
+Dependencies only point downwards (`services` and `text` depend on `base`; `app` on all; `base` re-exports the UTF-8, file and PNG
+helpers of darksister). Each library is a CMake
 static library whose `.cppm` files are a `FILE_SET CXX_MODULES` and whose `.cpp` files are module implementation units.
+
+### The UI framework: darksister
+The window and renderer framework is a separate project, [darksister](https://github.com/fus0g/darksister) (MIT): modules
+`darksister.wayland` (window, input, clipboard), `darksister.vulkan` (renderer), `darksister.draw`, `darksister.font`,
+`darksister.image`, `darksister.icons` (Material Design glyphs and a vector icon toolkit), `darksister.lineedit`,
+`darksister.input`, `darksister.geometry`, `darksister.util`. It imports nothing of Daemon and reads no environment variables; Daemon
+passes in what it wants (`WindowConfig`, `RendererConfig`, `FontSources`, `setLogSink` in `app/impl/core.cpp` and `app/cli.cpp`).
+Daemon's own icon designs (file types, toolbar, the helm logo) are `app/icons.cppm` (`AppIcons`), built from darksister's toolkit.
+CMake gets it from `-DDARKSISTER_SOURCE_DIR`, from `third_party/darksister` (source tarballs) or from GitHub, in that order.
+Daemon code is in namespace `ide` and writes `using namespace darksister;` after its imports.
 
 ### Module list (`libs/<lib>/<name>.cppm` + `.cpp`)
 | module | contents |
 |---|---|
-| `daemon.base.util` | UTF-8 decode/encode, `readFile/writeFile`, `trim`, `homeDir`, `expandPath`, PNG writer |
+| `daemon.base.util` | `readFile/writeFile`, `trim`, `homeDir`, `expandPath`, display columns, atomic writes (UTF-8 decode/encode and the PNG writer come from `darksister.util`, re-exported) |
 | `daemon.base.json` | `json::Value` (insertion-ordered objects), parser, `dump` |
 | `daemon.base.process` | `Process` (pipes or PTY, `start`, `read`, `write`, `terminate`, `tryWait`, `openPtyOnly`, `runCapture`), `findExecutable` |
 | `daemon.text.buffer` | `Buffer` (lines, grouped/coalescing undo-redo), `Pos`, `Selection` |
 | `daemon.text.syntax` | `Highlighter`, `Lang`, token kinds (`Tok`) for C/C++, Python, Rust, JS/TS, Go, ... |
 | `daemon.text.document` | `Document`: path, buffer, cursor/selection, editing commands, find, bracket matching, disk-stamp for reload |
-| `daemon.ui.wayland` | `Window`: xdg-shell toplevel, client-side decorations, xkbcommon keys, clipboard, cursors, HiDPI scale, background blur, `watch(fd, cb)` poll hooks |
-| `daemon.ui.vulkan` | `Renderer`: swapchain, instanced-quad pipeline (+ glass blur pass), atlas upload, screenshot readback |
-| `daemon.ui.draw` | `Color`, `Instance`, `DrawList` (per-frame quad list; modes Normal / Erase / Glass; rounded rects, rings, text) |
-| `daemon.ui.font` | system font discovery, stb_truetype rasteriser, glyph atlas (code font, UI font, title font, MDI icon font) |
-| `daemon.ui.icons` | `Icons` (Material Design glyphs, file/folder icons, chevrons, tool icons) and the `mdi::` code points |
-| `daemon.ui.input` | `Key`, `KeyEvent`, `Button`, `Cursor`, `Edge` enums |
-| `daemon.ui.geometry` | `Rect` |
 | `daemon.services.lsp` | `LspClient` (JSON-RPC over pipes; completion, hover, definition, diagnostics, cancel) |
 | `daemon.services.cmake` | profiles, File-API targets, build/run argv, error parsing, clangd DB derivation, module scanner, CMakeLists completion |
 | `daemon.services.git` | shell-out git API: status, diff (Myers, in-process), blame, log graph, branches, stage/commit/pull/push |
