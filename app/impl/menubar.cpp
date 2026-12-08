@@ -120,11 +120,11 @@ void App::barOpen(int i) {
     menu_.open = true;
     menuActions_.clear();
     auto add = [&](std::string label, std::string hint, std::function<void()> fn) {
-        menu_.items.push_back({std::move(label), std::move(hint), Act::Custom, true, static_cast<int>(menuActions_.size())});
+        menu_.items.push_back({std::move(label), std::move(hint), static_cast<int>(menuActions_.size())});
         menuActions_.push_back(std::move(fn));
     };
     for (const Entry& e : top.items) {
-        if (!*e.label) { menu_.items.push_back({"", "", Act::Sep}); continue; }
+        if (!*e.label) { menu_.items.push_back({.separator = true}); continue; }
         const std::string label = e.label;
         if (e.key == Key::None) {   // Help
             if (label == "About Daemon") add(label, "", [this] { setMessage(std::format("Daemon {} - MIT licence", versionFull()), false, 5); });

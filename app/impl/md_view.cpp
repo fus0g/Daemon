@@ -98,11 +98,9 @@ void App::drawPreview(Document& d) {
     drawMdItems(v.lay, v.hoverUrl, e.x, e.y - sy, e.y, e.bottom(), v);
     const float maxS = maxScroll(d);
     if (maxS > 0) {   // same scrollbar as the editor
-        const float contentH = maxS + e.h;
-        const float thumbH = std::max(24 * s, e.h * e.h / contentH);
-        const float thumbY = e.y + (e.h - thumbH) * std::clamp(sy / maxS, 0.0f, 1.0f);
         const float w = (scrollbarDrag_ ? 10.0f : 7.0f) * s;
-        fill(e.right() - w - 4 * s, thumbY, w, thumbH, theme::scrollbar, w / 2);
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(e.right() - w - 4 * s, w, e.y, e.h, maxS + e.h, sy, maxS, 24 * s));
     }
 }
 

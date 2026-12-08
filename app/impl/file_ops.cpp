@@ -250,8 +250,12 @@ void App::openMenu(float x, float y, const std::string* path) {
     std::error_code ec;
     const bool has = path != nullptr, isDir = has && fs::is_directory(*path, ec);
     const bool canPaste = !fileClip_.paths.empty();
-    auto add = [&](std::string l, std::string h, Act a, bool en = true) { menu_.items.push_back({std::move(l), std::move(h), a, en}); };
-    auto sep = [&] { add("", "", Act::Sep); };
+    menuActions_.clear();
+    auto add = [&](std::string l, std::string h, Act a, bool en = true) {
+        menu_.items.push_back({std::move(l), std::move(h), static_cast<int>(menuActions_.size()), en, false, a == Act::Trash || a == Act::DeleteForever});
+        menuActions_.push_back([this, a, target = menu_.target] { runAct(a, target); });
+    };
+    auto sep = [&] { menu_.items.push_back({.separator = true}); };
     if (has) {
         if (!isDir) { add("Open", "Enter", Act::Open); sep(); }
         else { add("New File...", "Ctrl+N", Act::NewFile); add("New Folder...", "Ctrl+Shift+N", Act::NewFolder); sep(); }
@@ -281,18 +285,8 @@ void App::openMenu(float x, float y, const std::string* path) {
 }
 
 void App::layoutMenu(float x, float y) {
-    const float s = S();
-    menu_.itemH = std::round(uiH() + 12 * s);
-    menu_.sepH = std::round(11 * s);
-    float maxLabel = 0, maxHint = 0, h = 12 * s;
-    for (const auto& it : menu_.items) {
-        maxLabel = std::max(maxLabel, uiW(it.label));
-        maxHint = std::max(maxHint, uiW(it.hint));
-        h += it.act == Act::Sep ? menu_.sepH : menu_.itemH;
-    }
-    const float w = maxLabel + (maxHint > 0 ? maxHint + 36 * s : 0) + 44 * s;
-    const float W = L_.status.w, H = L_.status.bottom();
-    menu_.rect = {std::clamp(x, 4 * s, std::max(4 * s, W - w - 4 * s)), std::clamp(y, 4 * s, std::max(4 * s, H - h - 4 * s)), w, h};
+    auto p = painter();
+    menu_.place(p, x, y, L_.status.w, L_.status.bottom());
     dirty_ = true;
 }
 
@@ -301,23 +295,13 @@ void App::openCustomMenu(float x, float y, const std::vector<std::tuple<std::str
     menu_.open = true;
     menuActions_.clear();
     for (const auto& [label, hint, checked, fn] : entries) {
-        menu_.items.push_back({(checked ? std::string("\xE2\x9C\x93  ") : std::string("    ")) + label, hint, Act::Custom, true,
-                               static_cast<int>(menuActions_.size())});
+        menu_.items.push_back({(checked ? std::string("\xE2\x9C\x93  ") : std::string("    ")) + label, hint, static_cast<int>(menuActions_.size())});
         menuActions_.push_back(fn);
     }
     layoutMenu(x, y);
 }
 
-int App::menuItemAt(float px, float py) const {
-    if (!menu_.open || !menu_.rect.contains(px, py)) return -1;
-    float y = menu_.rect.y + 6 * S();
-    for (std::size_t i = 0; i < menu_.items.size(); ++i) {
-        float h = menu_.items[i].act == Act::Sep ? menu_.sepH : menu_.itemH;
-        if (py >= y && py < y + h) return menu_.items[i].act == Act::Sep ? -1 : static_cast<int>(i);
-        y += h;
-    }
-    return -1;
-}
+int App::menuItemAt(float px, float py) const { return menu_.itemAt(px, py, S()); }
 
 void App::runAct(Act a, const std::string& target) {
     const fs::path t(target);
@@ -339,60 +323,29 @@ void App::runAct(Act a, const std::string& target) {
         case Act::CopyRelPath: win_.setClipboard(relToRoot(t)); setMessage("Copied relative path", false, 1.5f); break;
         case Act::Refresh: explorer_.refresh(); setMessage("Refreshed", false, 1.5f); break;
         case Act::NewWindow: openNewWindow(target); break;
-        case Act::Sep: case Act::Custom: break;
     }
     dirty_ = true;
 }
 
 void App::activateMenuItem(int i) {
     if (i < 0 || i >= static_cast<int>(menu_.items.size()) || !menu_.items[static_cast<std::size_t>(i)].enabled) return;
-    const MenuItem item = menu_.items[static_cast<std::size_t>(i)];
-    std::string target = menu_.target;
+    const int id = menu_.items[static_cast<std::size_t>(i)].id;
     closeMenu();
-    if (item.act == Act::Custom) {
-        if (item.arg >= 0 && item.arg < static_cast<int>(menuActions_.size())) { auto fn = menuActions_[static_cast<std::size_t>(item.arg)]; fn(); }
-        return;
-    }
-    runAct(item.act, target);
+    if (id >= 0 && id < static_cast<int>(menuActions_.size())) { auto fn = menuActions_[static_cast<std::size_t>(id)]; fn(); }
 }
 
 void App::menuKey(const KeyEvent& k) {
-    auto step = [&](int dir) {
-        const int n = static_cast<int>(menu_.items.size());
-        int i = menu_.hover;
-        for (int tries = 0; tries < n; ++tries) {
-            i = ((i + dir) % n + n) % n;
-            if (menu_.items[static_cast<std::size_t>(i)].act != Act::Sep && menu_.items[static_cast<std::size_t>(i)].enabled) { menu_.hover = i; return; }
-        }
-    };
-    switch (k.key) {
-        case Key::Down: if (menu_.hover < 0) menu_.hover = -1; step(1); break;
-        case Key::Up: if (menu_.hover < 0) menu_.hover = 0; step(-1); break;
-        case Key::Enter: activateMenuItem(menu_.hover); break;
-        case Key::Escape: closeMenu(); break;
-        default: break;
+    switch (menu_.key(k)) {
+        case ui::Menu::KeyResult::Activate: activateMenuItem(menu_.hover); break;
+        case ui::Menu::KeyResult::Close: closeMenu(); break;
+        case ui::Menu::KeyResult::None: break;
     }
 }
 
 void App::drawMenu() {
     if (!menu_.open) return;
-    const Rect& r = menu_.rect;
-    const float s = S(), hair = std::max(1.0f, std::round(s * 0.5f));
-    glassPanel(r, 11 * s);
-    float y = r.y + 6 * s;
-    for (std::size_t i = 0; i < menu_.items.size(); ++i) {
-        const MenuItem& it = menu_.items[i];
-        if (it.act == Act::Sep) {
-            fill(r.x + 10 * s, y + std::round(menu_.sepH / 2), r.w - 20 * s, hair, theme::border);
-            y += menu_.sepH;
-            continue;
-        }
-        if (static_cast<int>(i) == menu_.hover && it.enabled) fill(r.x + 5 * s, y, r.w - 10 * s, menu_.itemH, theme::selection, 6 * s);
-        const Color tc = it.enabled ? (it.act == Act::DeleteForever || it.act == Act::Trash ? Color::rgb(0xe8a09f) : theme::text) : Color::rgb(0x5d606a);
-        uiLabel(r.x + 16 * s, y, menu_.itemH, it.label, tc);
-        if (!it.hint.empty()) uiLabelR(r.right() - 16 * s, y, menu_.itemH, it.hint, Color::rgb(0x7a7e88));
-        y += menu_.itemH;
-    }
+    auto p = painter();
+    menu_.draw(p);
 }
 
 bool App::explorerKey(const KeyEvent& k) {

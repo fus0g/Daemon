@@ -254,65 +254,17 @@ void App::drawTerminalBody(const Rect& body) {
     }
     if (!termProc_ && !termExited_) startTerminal();
     termScroll_ = std::clamp(termScroll_, 0, term_.altScreen() ? 0 : term_.scrollbackSize());
-    const float cwid = cw(), lineH = lh();
-    int s0r = 0, s0c = 0, s1r = -1, s1c = 0;
+    ui::TerminalSelection sel;
     const bool haveSel = tsel_.active && tsel_.moved;
-    if (haveSel) {
-        s0r = tsel_.ar; s0c = tsel_.ac; s1r = tsel_.cr; s1c = tsel_.cc;
-        if (s0r > s1r || (s0r == s1r && s0c > s1c)) { std::swap(s0r, s1r); std::swap(s0c, s1c); }
-    }
-    const Color defFg = theme::text, defBg = theme::panelBg;
-    for (int r = 0; r < term_.rows(); ++r) {
-        const float y = body.y + static_cast<float>(r) * lineH;
-        auto row = term_.viewRow(r, termScroll_);
-        const int absr = term_.scrollbackSize() + r - termScroll_;
-        const int n = std::min(static_cast<int>(row.size()), term_.cols());
-        // Backgrounds in runs.
-        for (int c = 0; c < n;) {
-            const TermCell& cell = row[static_cast<std::size_t>(c)];
-            const bool inv = cell.attr & TermCell::Inverse;
-            std::uint32_t bgv = inv ? (cell.fg ? cell.fg : 0xFF000000u | 0xcdd0d6u) : cell.bg;
-            bool sel = haveSel && ((absr > s0r || (absr == s0r && c >= s0c)) && (absr < s1r || (absr == s1r && c <= s1c)));
-            int e = c + 1;
-            while (e < n) {
-                const TermCell& o = row[static_cast<std::size_t>(e)];
-                const bool oi = o.attr & TermCell::Inverse;
-                const std::uint32_t ob = oi ? (o.fg ? o.fg : 0xFF000000u | 0xcdd0d6u) : o.bg;
-                const bool os = haveSel && ((absr > s0r || (absr == s0r && e >= s0c)) && (absr < s1r || (absr == s1r && e <= s1c)));
-                if (ob != bgv || os != sel) break;
-                ++e;
-            }
-            if (sel) fill(body.x + pad + static_cast<float>(c) * cwid, y, static_cast<float>(e - c) * cwid, lineH, Color::rgb(0x3a4152));
-            else if (bgv) fill(body.x + pad + static_cast<float>(c) * cwid, y, static_cast<float>(e - c) * cwid, lineH, termColor(bgv, defBg));
-            c = e;
-        }
-        for (int c = 0; c < n; ++c) {
-            const TermCell& cell = row[static_cast<std::size_t>(c)];
-            const bool inv = cell.attr & TermCell::Inverse;
-            Color fg = inv ? (cell.bg ? termColor(cell.bg, defBg) : defBg) : termColor(cell.fg, defFg);
-            if (cell.attr & TermCell::Dim) fg = fg.alpha(150);
-            if (cell.attr & TermCell::Bold && !cell.fg && !inv) fg = Color::rgb(0xffffff);
-            const float x = body.x + pad + static_cast<float>(c) * cwid;
-            if (cell.ch != U' ' && cell.ch != 0) dl_.glyph(font_.glyph(cell.ch), x, y + font_.baseline(), fg);
-            if (cell.attr & TermCell::Underline) fill(x, y + lineH - std::max(2.0f, std::round(2 * s)), cwid, std::max(1.0f, std::round(s)), fg);
-            if (cell.attr & TermCell::Strike) fill(x, y + lineH / 2, cwid, std::max(1.0f, std::round(s)), fg);
-        }
-    }
-    // Cursor.
+    if (haveSel) sel = {tsel_.ar, tsel_.ac, tsel_.cr, tsel_.cc};
+    ui::TerminalCursor cursor = ui::TerminalCursor::None;
     if (termScroll_ == 0 && term_.cursorVisible() && termProc_) {
-        const float cx = body.x + pad + static_cast<float>(term_.cursorCol()) * cwid, cy = body.y + static_cast<float>(term_.cursorRow()) * lineH;
-        if (termFocus_ && focused_) {
-            if (caretOn_) {
-                fill(cx, cy, cwid, lineH, theme::caret.alpha(220));
-                const TermCell& cell = term_.cell(term_.cursorRow(), term_.cursorCol());
-                if (cell.ch != U' ') dl_.glyph(font_.glyph(cell.ch), cx, cy + font_.baseline(), defBg);
-            }
-        } else {
-            const float t = std::max(1.0f, std::round(s));
-            fill(cx, cy, cwid, t, theme::caret); fill(cx, cy + lineH - t, cwid, t, theme::caret);
-            fill(cx, cy, t, lineH, theme::caret); fill(cx + cwid - t, cy, t, lineH, theme::caret);
-        }
+        if (!(termFocus_ && focused_)) cursor = ui::TerminalCursor::Outline;
+        else if (caretOn_) cursor = ui::TerminalCursor::Block;
     }
+    const ui::TerminalStyle style{.fg = theme::text, .bg = theme::panelBg, .cursor = theme::caret};
+    auto p = painter();
+    ui::drawTerminal(p, term_, body.x + pad, body.y, cw(), lh(), termScroll_, haveSel ? &sel : nullptr, cursor, style);
     // Scrollback indicator.
     if (termScroll_ > 0) {
         const float frac = static_cast<float>(termScroll_) / static_cast<float>(std::max(1, term_.scrollbackSize()));

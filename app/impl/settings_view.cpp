@@ -360,8 +360,9 @@ void App::drawSettings(const Rect& r) {
                                         : (d.setSection < static_cast<int>(secs.size()) ? secs[static_cast<std::size_t>(d.setSection)] : std::string());
     dl_.titleText(font_, cx, r.y + 22 * s, title, theme::text);
     if (settingsMax_ > 0) {   // scrollbar
-        const float trackH = areaBottom - areaTop, thumbH = std::max(24 * s, trackH * trackH / (trackH + settingsMax_));
-        fill(r.right() - 12 * s, areaTop + (trackH - thumbH) * (d.setScroll / settingsMax_), 5 * s, thumbH, theme::scrollbar, 2.5f * s);
+        const float trackH = areaBottom - areaTop;
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(r.right() - 12 * s, 5 * s, areaTop, trackH, trackH + settingsMax_, d.setScroll, settingsMax_, 24 * s));
     }
     // footer: where the file is, problems in it, Done
     const float fy = areaBottom + (footH - bh) / 2;

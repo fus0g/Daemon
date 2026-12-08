@@ -343,9 +343,8 @@ void App::drawSearchBody() {
     }
     if (static_cast<float>(sRows_.size()) * rh > viewH) {
         const float contentH = static_cast<float>(sRows_.size()) * rh;
-        const float thumbH = std::max(24 * s, viewH * viewH / (contentH + viewH * 0.5f));
-        const float thumbY = sResultsTop_ + (viewH - thumbH) * std::clamp(sy / sMax_, 0.0f, 1.0f);
-        fill(sd.right() - 9 * s, thumbY, 5 * s, thumbH, theme::scrollbar, 2.5f * s);
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(sd.right() - 9 * s, 5 * s, sResultsTop_, viewH, contentH + viewH * 0.5f, sy, sMax_, 24 * s));
     }
 
     // ---- inputs and summary (opaque, so results scrolling underneath disappear)

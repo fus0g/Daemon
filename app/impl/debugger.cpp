@@ -745,8 +745,8 @@ void App::drawDebugConsole(const Rect& body) {
     }
     dbgConIn_ = in;
     if (maxS > 0) {
-        const float th = std::max(24 * s, list.h * list.h / (total + list.h * 0.5f));
-        fill(list.right() - 9 * s, list.y + (list.h - th) * std::clamp(sy / maxS, 0.0f, 1.0f), 5 * s, th, theme::scrollbar, 2.5f * s);
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(list.right() - 9 * s, 5 * s, list.y, list.h, total + list.h * 0.5f, sy, maxS, 24 * s));
     }
 }
 
@@ -972,8 +972,8 @@ void App::drawDebugBody() {
         }
     }
     if (contentH > viewH) {
-        const float thumbH = std::max(24 * s, viewH * viewH / (contentH + viewH * 0.5f));
-        fill(sd.right() - 9 * s, dbgTop_ + (viewH - thumbH) * std::clamp(sy / std::max(1.0f, dbgMax_), 0.0f, 1.0f), 5 * s, thumbH, theme::scrollbar, 2.5f * s);
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(sd.right() - 9 * s, 5 * s, dbgTop_, viewH, contentH + viewH * 0.5f, sy, std::max(1.0f, dbgMax_), 24 * s));
     }
     fill(sd.x, L_.sideList.y, sd.w, 4 * s, theme::sideBg);
     (void)rh;

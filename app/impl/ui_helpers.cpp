@@ -31,18 +31,6 @@ using Clock = std::chrono::steady_clock;
 
 namespace ide {
 
-float App::uiLabelR(float xRight, float rowY, float rowH, std::string_view t, Color c) {
-    const float w = uiW(t);
-    uiLabel(xRight - w, rowY, rowH, t, c);
-    return xRight - w;
-}
-
-float App::uiLabelC(float cx, float rowY, float rowH, std::string_view t, Color c) {
-    const float w = uiW(t);
-    uiLabel(cx - w / 2, rowY, rowH, t, c);
-    return w;
-}
-
 void App::fieldPress(LineEdit& t, float textX) {
     const std::size_t pos = caretFromX(t.text, mx_ - textX);
     const auto now = Clock::now();
@@ -55,13 +43,8 @@ void App::fieldPress(LineEdit& t, float textX) {
 }
 
 void App::drawFieldSelection(const LineEdit& t, std::size_t start, float x0, float maxX, float y, float h) {
-    if (!t.hasSelection()) return;
-    auto [a, b] = t.selection();
-    a = std::max(a, start);
-    b = std::max(b, start);
-    const std::string_view v = t.text;
-    const float xa = std::min(maxX, x0 + uiW(v.substr(start, a - start))), xb = std::min(maxX, x0 + uiW(v.substr(start, b - start)));
-    if (xb > xa) fill(xa, y, xb - xa, h, theme::accent.alpha(110), 3 * S());
+    auto p = painter();
+    ui::fieldSelection(p, t, start, x0, maxX, y, h);
 }
 
 bool App::fieldHasSelection() const {

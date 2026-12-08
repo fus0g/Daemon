@@ -32,13 +32,8 @@ using Clock = std::chrono::steady_clock;
 namespace ide {
 
 void App::glassPanel(const Rect& r, float radius) {
-    const float s = S(), hair = std::max(1.0f, std::round(s * 0.5f));
-    fill(r.x - 4 * s, r.y + 3 * s, r.w + 8 * s, r.h + 10 * s, Color{0, 0, 0, 26}, radius + 8 * s);
-    fill(r.x - 1.5f * s, r.y + 1.5f * s, r.w + 3 * s, r.h + 5 * s, Color{0, 0, 0, 40}, radius + 3 * s);
-    fill(r, Color::rgb(0xffffff, 38), radius);
-    dl_.glass(true);
-    fill(r.x + hair, r.y + hair, r.w - 2 * hair, r.h - 2 * hair, Color::rgb(0x0b0c0f, 205), radius - hair);
-    dl_.glass(false);
+    auto p = painter();
+    p.glassPanel(r, radius);
 }
 
 void App::carve(const Rect& r, float radius) {
@@ -273,9 +268,8 @@ void App::drawSidebar() {
         const float contentH = static_cast<float>(rows.size()) * rh, listH = L_.sideList.h;
         if (contentH > listH) {
             const float maxS = std::max(1.0f, contentH - listH * 0.5f);
-            const float thumbH = std::max(24 * s, listH * listH / (contentH + listH * 0.5f));
-            const float thumbY = L_.sideList.y + (listH - thumbH) * std::clamp(sy / maxS, 0.0f, 1.0f);
-            fill(sd.right() - 9 * s, thumbY, 5 * s, thumbH, theme::scrollbar, 2.5f * s);
+            auto p = painter();
+            p.scrollbar(ui::scrollThumb(sd.right() - 9 * s, 5 * s, L_.sideList.y, listH, contentH + listH * 0.5f, sy, maxS, 24 * s));
         }
     }
 
@@ -531,11 +525,9 @@ void App::drawEditor(Document& d) {
     // Scrollbar.
     float maxS = maxScroll(d);
     if (maxS > 0) {
-        float contentH = maxS + e.h;
-        float thumbH = std::max(24 * s, e.h * e.h / contentH);
-        float thumbY = e.y + (e.h - thumbH) * std::clamp(sy / maxS, 0.0f, 1.0f);
-        float w = (scrollbarDrag_ ? 10.0f : 7.0f) * s;
-        fill(e.right() - w - 4 * s, thumbY, w, thumbH, theme::scrollbar, w / 2);
+        const float w = (scrollbarDrag_ ? 10.0f : 7.0f) * s;
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(e.right() - w - 4 * s, w, e.y, e.h, maxS + e.h, sy, maxS, 24 * s));
     }
 
     // Welcome hint on an empty untitled buffer.

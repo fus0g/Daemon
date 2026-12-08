@@ -3,6 +3,7 @@
 export module daemon.app.theme;
 import std;
 import darksister.draw;
+import darksister.widgets;
 import daemon.text.syntax;
 using namespace darksister;
 
@@ -56,6 +57,12 @@ inline constexpr Color syntax(Tok t) {
         case Tok::Key: return Color::rgb(0x7fb7ff);
         default: return text;
     }
+}
+
+// The colours of darksister's widgets (menus, tooltips, scrollbars, text fields) in this theme.
+inline const ui::Theme& widgets() {
+    static const ui::Theme t{.text = text, .dim = dim, .border = border, .selection = selection, .accent = accent, .scrollbar = scrollbar};
+    return t;
 }
 }  // namespace theme
 

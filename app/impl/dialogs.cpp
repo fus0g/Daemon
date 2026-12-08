@@ -194,16 +194,7 @@ bool App::editText(TextBox& t, const KeyEvent& k) {
     return t.key(k, [this] { return win_.clipboard(); }, [this](const std::string& c) { win_.setClipboard(c); });
 }
 
-std::size_t App::caretFromX(const std::string& t, float relX) {
-    std::size_t best = 0;
-    float bestD = std::abs(relX);
-    for (std::size_t i = 0; i < t.size();) {
-        i = utf8Next(t, i);
-        const float d = std::abs(relX - uiW(std::string_view(t).substr(0, i)));
-        if (d < bestD) { bestD = d; best = i; }
-    }
-    return best;
-}
+std::size_t App::caretFromX(const std::string& t, float relX) { return ui::caretFromX(font_, t, relX); }
 
 void App::dlgKey(const KeyEvent& k) {
     Dialog& d = dlg_;

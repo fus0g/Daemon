@@ -11,6 +11,7 @@ import darksister.font;
 import darksister.draw;
 import darksister.geometry;
 import darksister.layout;
+import darksister.widgets;
 import daemon.app.options;
 import daemon.app.theme;
 import daemon.app.mdview;
@@ -98,20 +99,10 @@ private:
     struct Node;
     enum class Zone;
     enum class Act { Open, NewFile, NewFolder, Rename, Trash, DeleteForever, Copy, Cut, Paste, Duplicate, CopyPath,
-                     CopyRelPath, Refresh, NewWindow, Sep, Custom };
-    struct MenuItem {
-        std::string label, hint;
-        Act act;
-        bool enabled = true;
-        int arg = -1;   // Act::Custom: index into menuActions_
-    };
-    struct Menu {
-        bool open = false;
-        Rect rect;
-        std::vector<MenuItem> items;
-        int hover = -1;
+                     CopyRelPath, Refresh, NewWindow };
+    // darksister's popup menu; an item's id indexes menuActions_.
+    struct Menu : ui::Menu {
         std::string target;   // path the menu was opened on ("" = empty area / root)
-        float itemH = 0, sepH = 0;
     };
     struct OutLine {
         std::string text;
@@ -568,8 +559,10 @@ private:
         return dl_.uiText(font_, x, std::round(rowY + (rowH - uiH()) / 2), t, c, maxX);
     }
     // Text that ends at xRight; returns its left x.
-    float uiLabelR(float xRight, float rowY, float rowH, std::string_view t, Color c);
-    float uiLabelC(float cx, float rowY, float rowH, std::string_view t, Color c);
+    float uiLabelR(float xRight, float rowY, float rowH, std::string_view t, Color c) { auto p = painter(); return p.labelRight(xRight, rowY, rowH, t, c); }
+    float uiLabelC(float cx, float rowY, float rowH, std::string_view t, Color c) { auto p = painter(); return p.labelCenter(cx, rowY, rowH, t, c); }
+    // darksister's widgets draw through this, in Daemon's colours.
+    ui::Painter painter() { return {dl_, font_, S(), theme::widgets()}; }
 
     // ============================================================ layout
 
@@ -1335,7 +1328,6 @@ private:
 
     void termClick(const Rect& body);
 
-    static Color termColor(std::uint32_t c, Color def) { return c ? Color::rgb(c & 0xFFFFFF) : def; }
 
     void drawTerminalBody(const Rect& body);
 

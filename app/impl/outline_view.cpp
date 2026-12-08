@@ -235,8 +235,8 @@ void App::drawOutline() {
         if (!r.detail.empty() && after + 14 * s < maxX) uiLabel(after + 8 * s, y, rh, r.detail, theme::lineNum, maxX);
     }
     if (outlineMax_ > 0) {
-        const float thumbH = std::max(24 * s, lst.h * lst.h / (contentH + lst.h * 0.5f));
-        fill(o.right() - 9 * s, lst.y + (lst.h - thumbH) * (outlineScroll_ / outlineMax_), 5 * s, thumbH, theme::scrollbar, 2.5f * s);
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(o.right() - 9 * s, 5 * s, lst.y, lst.h, contentH + lst.h * 0.5f, outlineScroll_, outlineMax_, 24 * s));
     }
 }
 

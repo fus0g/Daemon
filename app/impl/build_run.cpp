@@ -469,13 +469,8 @@ void App::drawToolTip() {
                         {6, &tool_.reload, "Regenerate CMake", "Ctrl+Shift+R"}, {5, &tool_.stop, "Stop", "Ctrl+F2"}};
     for (const auto& t : tips) {
         if (hoverTool_ != t.id) continue;
-        const float s = S();
-        const std::string name = t.name, keys = t.keys;
-        const float w = uiW(name) + uiW(keys) + 44 * s, h = std::round(uiH() + 14 * s);
-        const Rect r{std::min(t.r->x, L_.status.w - w - 8 * s), t.r->bottom() + 8 * s, w, h};
-        glassPanel(r, 8 * s);
-        uiLabel(r.x + 12 * s, r.y, r.h, name, theme::text);
-        uiLabelR(r.right() - 12 * s, r.y, r.h, keys, theme::dim);
+        auto p = painter();
+        ui::tooltip(p, t.r->x, t.r->bottom() + 8 * S(), L_.status.w, t.name, t.keys);
         return;
     }
 }
@@ -692,9 +687,8 @@ void App::drawPanel() {
         label(body.x + 14 * s, body.y + 0.5f * lh(), hint, theme::lineNum);
     }
     if (panelMaxScroll() > 0) {
-        float thumbH = std::max(20 * s, body.h * body.h / (panelMaxScroll() + body.h));
-        float thumbY = body.y + (body.h - thumbH) * (sy / panelMaxScroll());
-        fill(body.right() - 9 * s, thumbY, 5 * s, thumbH, theme::scrollbar, 2.5f * s);
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(body.right() - 9 * s, 5 * s, body.y, body.h, panelMaxScroll() + body.h, sy, panelMaxScroll(), 20 * s));
     }
     }   // (not the Git tab)
 

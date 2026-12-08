@@ -18,7 +18,9 @@ The window and renderer framework is a separate project, [darksister](https://gi
 `darksister.image`, `darksister.icons` (Material Design glyphs and a vector icon toolkit), `darksister.lineedit`,
 `darksister.input`, `darksister.geometry`, `darksister.util`, `darksister.layout`, `darksister.damage`, and the parts that came
 from Daemon and are reusable: `darksister.textbuffer`, `darksister.syntax`, `darksister.textdocument` (the editor model),
-`darksister.markdown` (parser) and `darksister.terminal` (VT emulator). New reusable code goes there, not into Daemon. It imports nothing of Daemon and reads no environment variables; Daemon
+`darksister.markdown` (parser), `darksister.mdview` (Markdown layout), `darksister.terminal` (VT emulator) and
+`darksister.widgets` (`ui::Painter`, `ui::Menu`, tooltips, scrollbars, text-field helpers, the terminal view). `App::painter()`
+hands the widgets Daemon's draw list, font, scale and colours (`theme::widgets()`). New reusable code goes there, not into Daemon. It imports nothing of Daemon and reads no environment variables; Daemon
 passes in what it wants (`WindowConfig`, `RendererConfig`, `FontSources`, `setLogSink` in `app/impl/core.cpp` and `app/cli.cpp`).
 Daemon's own icon designs (file types, toolbar, the helm logo) are `app/icons.cppm` (`AppIcons`), built from darksister's toolkit.
 CMake gets it from `-DDARKSISTER_SOURCE_DIR`, from `third_party/darksister` (source tarballs) or from GitHub, in that order.

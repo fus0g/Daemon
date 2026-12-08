@@ -427,11 +427,9 @@ void App::drawNotebook(Document& d) {
     // scrollbar
     const float maxS = maxScroll(d);
     if (maxS > 0) {
-        const float contentH = maxS + v.viewH;
-        const float thumbH = std::max(24 * s, v.viewH * v.viewH / contentH);
-        const float thumbY = top + (v.viewH - thumbH) * std::clamp(sy / maxS, 0.0f, 1.0f);
         const float w = (scrollbarDrag_ ? 10.0f : 7.0f) * s;
-        fill(e.right() - w - 4 * s, thumbY, w, thumbH, theme::scrollbar, w / 2);
+        auto p = painter();
+        p.scrollbar(ui::scrollThumb(e.right() - w - 4 * s, w, top, v.viewH, maxS + v.viewH, sy, maxS, 24 * s));
     }
     // toolbar: opaque, drawn over whatever scrolled beneath it
     const float tbH = top - e.y;
