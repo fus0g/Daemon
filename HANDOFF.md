@@ -26,6 +26,25 @@ User-facing description: `README.md` (overview) and `docs/USER_GUIDE.md` (full f
   (gutter, blame, history, branches), project search & replace, integrated terminal, gdb debugger, project dialogs, live file watching,
   system folder chooser, glassy chrome with the final tint `#111218` @ 214.
 - Build layout: binaries are `build/app/daemon` and `build/tests/daemon_tests`.
+- Reusable code is moving to darksister (MIT), pinned by `GIT_TAG` in `CMakeLists.txt`; local builds use
+  `-DDARKSISTER_SOURCE_DIR=../darksister`. Moved so far (darksister 0.9.0 and 0.10.0):
+  - the text buffer, syntax highlighter and document model;
+  - the Markdown parser and layout;
+  - the terminal emulator and terminal view;
+  - menus, tooltips, scrollbars and text-field helpers (`darksister.widgets`, `App::painter()`).
+
+  Daemon keeps thin re-export modules under its old names (`libs/text/*.cppm`, `libs/services/terminal.cppm`, `app/mdview.cppm`).
+  `ide::Document` derives from `darksister::TextDocument` and adds the LSP fields.
+- Checked: 16 window states compared pixel for pixel before and after (stash the working tree while capturing, because git
+  markers show in the explorer). Two things vary between runs on their own: git blame's "N minutes ago", and a hover highlight
+  where the real mouse pointer happens to be.
+- Not checked: mouse use of menus, terminal mouse selection, menu-bar dropdowns, and the settings, outline, debugger, notebook and
+  scrolled build-panel scrollbars. The build-panel, outline and settings scrollbars are now clamped to their track.
+- Still drawn by `App` itself:
+  - the code editor view (gutter, selections, caret, minimap, diagnostics, inlays, blame): the next candidate;
+  - tab strips, the explorer tree, dialogs and prompts;
+  - completion and hover popups (and the completion list's own scrollbar), and the terminal scrollback indicator;
+  - the settings page, toolbar, activity bar, git and debugger panels.
 
 ## Build and verify in 30 seconds
 ```
