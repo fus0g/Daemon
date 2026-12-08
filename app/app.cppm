@@ -10,6 +10,7 @@ import daemon.text.syntax;
 import darksister.font;
 import darksister.draw;
 import darksister.geometry;
+import darksister.layout;
 import daemon.app.options;
 import daemon.app.theme;
 import daemon.app.mdview;
@@ -1827,6 +1828,19 @@ private:
     FontAtlas font_;
     DrawList dl_;
     Layout L_;
+    // The window's frame as a layout tree (darksister.layout): the chrome row, the content row (the editor island over the output panel,
+    // the sidebar with its header, list, structure view and prompt card, the activity bar) and the status bar. Kept between frames:
+    // the styles are set every layout and the tree only recomputes what changed.
+    struct FrameLayout {
+        darksister::layout::Tree tree;
+        darksister::layout::NodeId root = 0, chrome = 0, chromeGap = 0, middle = 0, islandCol = 0, island = 0, panel = 0, side = 0,
+                                   sideHead = 0, sideList = 0, outline = 0, sideCard = 0, activity = 0, status = 0;
+        bool built = false;
+    } frameLay_;
+    struct FrameSizes {
+        float W, H, chromeH, chromeGap, statusH, margin, activityW, panelH, panelGap, sideW, sideGap, sideHeadH, outlineH, sideCardH, minIslandW;
+    };
+    void layoutFrame(const FrameSizes& f);
     std::vector<TabHit> tabHits_;
     std::vector<Tok> toks_;
     // ---- CMake project / tasks / output panel
@@ -1879,6 +1893,11 @@ private:
         MiniCache mini;
         Rect rect, tabsR, crumbs, editor, minimap;
         float gutterW = 0, textX = 0, textW = 0;
+        struct Stack {   // the pane's rows: tab strip, breadcrumbs, editor, the prompt (the active pane only)
+            darksister::layout::Tree tree;
+            darksister::layout::NodeId root = 0, tabs = 0, crumbs = 0, editor = 0, prompt = 0;
+            bool built = false;
+        } stack;
     };
     struct Node {
         std::unique_ptr<Pane> pane;          // leaf

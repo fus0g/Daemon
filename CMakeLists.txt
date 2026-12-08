@@ -37,7 +37,7 @@ elseif(EXISTS ${CMAKE_SOURCE_DIR}/third_party/darksister/CMakeLists.txt)
 endif()
 set(DARKSISTER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(DARKSISTER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-FetchContent_Declare(darksister GIT_REPOSITORY https://github.com/fus0g/darksister.git GIT_TAG v0.8.0)
+FetchContent_Declare(darksister GIT_REPOSITORY https://github.com/fus0g/darksister.git GIT_TAG v0.8.1)
 FetchContent_MakeAvailable(darksister)
 
 # Warning flags shared by every Daemon library.

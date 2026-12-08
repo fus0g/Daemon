@@ -9,6 +9,7 @@ import daemon.text.syntax;
 import darksister.font;
 import darksister.draw;
 import darksister.geometry;
+import darksister.layout;
 import daemon.app.options;
 import daemon.app.theme;
 import darksister.vulkan;
@@ -104,39 +105,44 @@ void App::layout() {
     const float top = chromeBottom > 0 ? chromeBottom + std::round(1 * s) : m;
     L_.title = {0, 0, W, titleH};
     L_.status = {0, H - statusH, W, statusH};
-    const float h = std::max(0.0f, L_.status.y - top);
+    const float h = std::max(0.0f, H - statusH - top);
     // The output panel is its own island below the editor island.
     float panelH = 0;
     const bool panelShown = panelOpen_ || panelAnim_ > 0.002f;
     if (panelShown) panelH = std::round(std::clamp(std::round(panelH_ * s), 90 * s, std::max(90 * s, h * 0.6f)) * easeInOut(panelAnim_));
-    const float panelTotal = panelH > 0 ? panelH + m * easeInOut(panelAnim_) : 0;
-    const float contentRight = W - act;
-    L_.activity = {contentRight, top, act, h};
     float sbW = 0;
     const bool sideShown = sidebar_ || sideAnim_ > 0.002f;
     if (sideShown) sbW = std::clamp(sidebarWidth_ * s, 150 * s, std::max(150 * s, W * 0.5f)) * easeInOut(sideAnim_);
-    const float mainW = std::max(120 * s, contentRight - m - (sideShown ? sbW + m * easeInOut(sideAnim_) : 0));
-    L_.island = {m, top, mainW, std::max(0.0f, h - panelTotal)};
-    L_.side = sideShown ? Rect{L_.island.right() + m, top, std::max(0.0f, contentRight - (L_.island.right() + m)), h} : Rect{};
-    L_.split = sideShown ? Rect{L_.island.right(), top, m, h} : Rect{};
     L_.sideRow = std::round(uh + 10 * s);
-    L_.outline = L_.outlineHead = L_.outlineList = L_.outlineSplit = {};
+    // The structure view takes the lower part of the explorer: a header and, when open, a body of the configured share.
+    const bool outlineShown = sideShown && outlineVisible();
+    const float headH = std::round(uh + 14 * s);
     float outlineTotal = 0;
-    if (sideShown && outlineVisible()) {   // the structure view takes the lower part of the explorer
-        const float avail = std::max(0.0f, L_.side.h - tabH - sideCardH());
-        const float headH = std::round(uh + 14 * s);
+    if (outlineShown) {
+        const float avail = std::max(0.0f, h - tabH - sideCardH());
         float bodyH = 0;
         if (outlineOpen_) bodyH = std::clamp(std::round(static_cast<float>(cfgI("outline.heightPercent")) / 100.0f * avail), std::round(90 * s), std::max(std::round(90 * s), avail - std::round(120 * s) - headH));
         outlineTotal = std::min(avail, headH + bodyH);
-        const float oy = L_.side.bottom() - sideCardH() - outlineTotal;
-        L_.outline = {L_.side.x, oy, L_.side.w, outlineTotal};
-        L_.outlineHead = {L_.side.x, oy, L_.side.w, std::min(headH, outlineTotal)};
-        L_.outlineList = {L_.side.x, oy + headH, L_.side.w, std::max(0.0f, outlineTotal - headH)};
-        L_.outlineSplit = outlineOpen_ ? Rect{L_.side.x, oy - std::round(4 * s), L_.side.w, std::round(8 * s)} : Rect{};
     }
-    L_.sideList = sideShown ? Rect{L_.side.x, L_.side.y + tabH, L_.side.w, std::max(0.0f, L_.side.h - tabH - sideCardH() - outlineTotal)} : Rect{};
+    layoutFrame({W, H, chromeBottom, top - chromeBottom, statusH, m, act, panelH, panelH > 0 ? m * easeInOut(panelAnim_) : 0.0f,
+                 sideShown ? sbW : 0.0f, sideShown ? m * easeInOut(sideAnim_) : 0.0f, tabH, outlineTotal, sideShown ? sideCardH() : 0.0f, 120 * s});
+    auto at = [&](darksister::layout::NodeId n) { return frameLay_.tree.absolute(n); };
+    L_.status = at(frameLay_.status);
+    L_.activity = at(frameLay_.activity);
+    L_.island = at(frameLay_.island);
+    L_.panel = at(frameLay_.panel);
+    L_.side = sideShown ? at(frameLay_.side) : Rect{};
+    L_.split = sideShown ? Rect{L_.island.right(), top, m, h} : Rect{};
+    L_.sideList = sideShown ? at(frameLay_.sideList) : Rect{};
+    L_.outline = L_.outlineHead = L_.outlineList = L_.outlineSplit = {};
+    if (outlineShown) {
+        const Rect o = at(frameLay_.outline);
+        L_.outline = o;
+        L_.outlineHead = {o.x, o.y, o.w, std::min(headH, o.h)};
+        L_.outlineList = {o.x, o.y + headH, o.w, std::max(0.0f, o.h - headH)};
+        L_.outlineSplit = outlineOpen_ ? Rect{o.x, o.y - std::round(4 * s), o.w, std::round(8 * s)} : Rect{};
+    }
     L_.tabs = {L_.island.x, L_.island.y, L_.island.w, tabH};
-    L_.panel = {L_.island.x, L_.island.bottom() + (panelH > 0 ? m * easeInOut(panelAnim_) : 0), L_.island.w, panelH};
     (void)crumbH;
 
     // Toolbar hit rectangles.
@@ -174,6 +180,43 @@ void App::layout() {
         L_.gutterW = ap.gutterW; L_.textX = ap.textX; L_.textW = ap.textW;
         L_.prompt = {ap.rect.x, ap.editor.bottom(), ap.rect.w, promptH};
     }
+}
+
+void App::layoutFrame(const FrameSizes& f) {
+    namespace lay = darksister::layout;
+    FrameLayout& F = frameLay_;
+    lay::Tree& t = F.tree;
+    if (!F.built) {
+        F.root = t.add();
+        F.chrome = t.add({}, F.root); F.chromeGap = t.add({}, F.root); F.middle = t.add({}, F.root); F.status = t.add({}, F.root);
+        F.islandCol = t.add({}, F.middle); F.side = t.add({}, F.middle); F.activity = t.add({}, F.middle);
+        F.island = t.add({}, F.islandCol); F.panel = t.add({}, F.islandCol);
+        F.sideHead = t.add({}, F.side); F.sideList = t.add({}, F.side); F.outline = t.add({}, F.side); F.sideCard = t.add({}, F.side);
+        F.built = true;
+    }
+    auto fixedH = [](float hgt) { lay::Style st; st.height = lay::Length::px(hgt); st.shrink = 0; return st; };
+    auto filler = [] { lay::Style st; st.grow = 1; st.basis = lay::Length::px(0); return st; };
+    lay::Style root; root.direction = lay::Direction::Column;
+    t.setStyle(F.root, root);
+    t.setStyle(F.chrome, fixedH(f.chromeH));
+    t.setStyle(F.chromeGap, fixedH(f.chromeGap));
+    t.setStyle(F.status, fixedH(f.statusH));
+    lay::Style middle = filler(); middle.padding.left = f.margin;   // the frame's margin left of the islands
+    t.setStyle(F.middle, middle);
+    lay::Style islandCol = filler(); islandCol.direction = lay::Direction::Column; islandCol.minWidth = f.minIslandW;
+    t.setStyle(F.islandCol, islandCol);
+    t.setStyle(F.island, filler());
+    lay::Style panel = fixedH(f.panelH); panel.margin.top = f.panelGap;
+    t.setStyle(F.panel, panel);
+    lay::Style side; side.direction = lay::Direction::Column; side.width = lay::Length::px(f.sideW); side.margin.left = f.sideGap;
+    t.setStyle(F.side, side);
+    t.setStyle(F.sideHead, fixedH(f.sideHeadH));   // (heights do not depend on the width: the list keeps its height while the sidebar slides open)
+    t.setStyle(F.sideList, filler());
+    t.setStyle(F.outline, fixedH(f.outlineH));
+    t.setStyle(F.sideCard, fixedH(f.sideCardH));
+    lay::Style activity; activity.width = lay::Length::px(f.activityW); activity.shrink = 0;
+    t.setStyle(F.activity, activity);
+    t.compute(F.root, f.W, f.H);
 }
 
 auto App::leaves() -> std::vector<Node*> {
@@ -278,11 +321,31 @@ void App::layoutPane(Pane& p, bool active, float promptH) {
     // A file directly in the project root would only repeat its tab title, so it gets no breadcrumb row.
     const float crumbH = (cfgB("editor.breadcrumbs") && p.cur && !p.cur->path.empty() && crumbParts(*p.cur).size() > 1) ? std::round(uh + 8 * s) : 0;
     const Rect& r = p.rect;
-    p.tabsR = {r.x, r.y, r.w, std::min(tabH, r.h)};
-    p.crumbs = {r.x, p.tabsR.bottom(), r.w, std::min(crumbH, std::max(0.0f, r.h - tabH))};
-    float bottom = r.bottom();
-    if (active) bottom -= promptH;
-    p.editor = {r.x, p.crumbs.bottom(), r.w, std::max(0.0f, bottom - p.crumbs.bottom())};
+    {   // the pane's rows, top to bottom: tab strip, breadcrumbs, the editor (the rest), the prompt
+        namespace lay = darksister::layout;
+        auto& st = p.stack;
+        if (!st.built) {
+            st.root = st.tree.add();
+            st.tabs = st.tree.add({}, st.root); st.crumbs = st.tree.add({}, st.root); st.editor = st.tree.add({}, st.root); st.prompt = st.tree.add({}, st.root);
+            st.built = true;
+        }
+        lay::Style col; col.direction = lay::Direction::Column;
+        lay::Style tabs; tabs.height = lay::Length::px(tabH); tabs.shrink = 0;
+        lay::Style crumbs; crumbs.height = lay::Length::px(crumbH); crumbs.shrink = 0;
+        lay::Style editor; editor.grow = 1; editor.basis = lay::Length::px(0);
+        lay::Style prompt; prompt.height = lay::Length::px(active ? promptH : 0.0f); prompt.shrink = 0;
+        st.tree.setStyle(st.root, col); st.tree.setStyle(st.tabs, tabs); st.tree.setStyle(st.crumbs, crumbs);
+        st.tree.setStyle(st.editor, editor); st.tree.setStyle(st.prompt, prompt);
+        st.tree.compute(st.root, r.w, r.h);
+        auto at = [&](lay::NodeId n) { const Rect q = st.tree.rect(n); return Rect{r.x + q.x, r.y + q.y, q.w, q.h}; };
+        p.tabsR = at(st.tabs);
+        p.crumbs = at(st.crumbs);
+        p.editor = at(st.editor);
+        // a pane shorter than its fixed rows (not reachable through the UI): keep every row inside the pane
+        p.tabsR.h = std::min(p.tabsR.h, r.h);
+        p.crumbs.y = std::min(p.crumbs.y, r.bottom()); p.crumbs.h = std::clamp(r.bottom() - p.crumbs.y, 0.0f, p.crumbs.h);
+        p.editor.y = std::min(p.editor.y, r.bottom()); p.editor.h = std::max(0.0f, p.editor.h);
+    }
     const float mapW = cfgB("editor.minimap") && r.w > 640 * s && !(p.cur && (isPreview(*p.cur) || isNotebook(*p.cur))) ? std::round(92 * s) : 0;
     p.minimap = {p.editor.right() - mapW, p.editor.y, mapW, p.editor.h};
     const int lines = p.cur ? p.cur->buf.lineCount() : 1;

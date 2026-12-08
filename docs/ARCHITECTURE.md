@@ -78,7 +78,7 @@ the implementation files. Implementation files and their sections:
 |---|---|
 | `core.cpp` | init, `run`, `update`, test-script interpreter (`stepScript`), messages, zoom, title, screenshots, file-watch glue |
 | `documents.cpp` | documents/tabs, open/close/save, folder open, inotify handling, reload on disk change |
-| `layout.cpp` | `layout()` -> `Layout L_`, animations, pane split tree (`Pane`, `Node`, `Zone`), tab strips |
+| `layout.cpp` | `layout()` -> `Layout L_`: the window frame (chrome row, editor island over the output panel, sidebar with header / list / structure view / prompt card, activity bar, status bar) is a `darksister.layout` tree kept in `frameLay_` (`layoutFrame`), and each pane's rows (tab strip, breadcrumbs, editor, prompt) are a small tree in `Pane::stack`. Styles are set every layout; unchanged ones cost nothing. Also animations, the pane split tree (`Pane`, `Node`, `Zone`) and tab strips |
 | `render.cpp` | `draw()`, editor drawing (text, gutter, selections, diagnostics, blame, minimap), status bar, overlays |
 | `editor_view.cpp` | minimap |
 | `ui_helpers.cpp` | UI font helpers |
