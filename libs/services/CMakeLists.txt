@@ -29,7 +29,6 @@ target_sources(daemon_services
     search.cpp
     shell.cpp
     settings.cpp
-    terminal.cpp
     toolchain.cpp
     update.cpp)
 target_link_libraries(daemon_services PUBLIC daemon_base)

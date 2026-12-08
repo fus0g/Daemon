@@ -3,9 +3,9 @@
 ## Layers
 ```
 app            daemon_app        the IDE: class App, theme, CLI           depends on everything below
-libs/services  daemon_services   LSP, CMake, git, gdb, search, terminal emulator, projects, file tree
+libs/services  daemon_services   LSP, CMake, git, gdb, search, projects, file tree (terminal emulator: darksister)
 darksister     darksister        Wayland window + Vulkan renderer + fonts/icons/drawing    (its own repo, MIT; see below)
-libs/text      daemon_text       text buffer, syntax highlighting, document (cursor/selection/editing)
+libs/text      daemon_text       re-exports darksister's text model under Daemon's names; Document adds LSP state
 libs/base      daemon_base       UTF-8/file helpers, JSON, child processes / PTYs
 ```
 Dependencies only point downwards (`services` and `text` depend on `base`; `app` on all; `base` re-exports the UTF-8, file and PNG
@@ -16,7 +16,9 @@ static library whose `.cppm` files are a `FILE_SET CXX_MODULES` and whose `.cpp`
 The window and renderer framework is a separate project, [darksister](https://github.com/fus0g/darksister) (MIT): modules
 `darksister.wayland` (window, input, clipboard), `darksister.vulkan` (renderer), `darksister.draw`, `darksister.font`,
 `darksister.image`, `darksister.icons` (Material Design glyphs and a vector icon toolkit), `darksister.lineedit`,
-`darksister.input`, `darksister.geometry`, `darksister.util`. It imports nothing of Daemon and reads no environment variables; Daemon
+`darksister.input`, `darksister.geometry`, `darksister.util`, `darksister.layout`, `darksister.damage`, and the parts that came
+from Daemon and are reusable: `darksister.textbuffer`, `darksister.syntax`, `darksister.textdocument` (the editor model),
+`darksister.markdown` (parser) and `darksister.terminal` (VT emulator). New reusable code goes there, not into Daemon. It imports nothing of Daemon and reads no environment variables; Daemon
 passes in what it wants (`WindowConfig`, `RendererConfig`, `FontSources`, `setLogSink` in `app/impl/core.cpp` and `app/cli.cpp`).
 Daemon's own icon designs (file types, toolbar, the helm logo) are `app/icons.cppm` (`AppIcons`), built from darksister's toolkit.
 CMake gets it from `-DDARKSISTER_SOURCE_DIR`, from `third_party/darksister` (source tarballs) or from GitHub, in that order.
@@ -28,15 +30,15 @@ Daemon code is in namespace `ide` and writes `using namespace darksister;` after
 | `daemon.base.util` | `readFile/writeFile`, `trim`, `homeDir`, `expandPath`, display columns, atomic writes (UTF-8 decode/encode and the PNG writer come from `darksister.util`, re-exported) |
 | `daemon.base.json` | `json::Value` (insertion-ordered objects), parser, `dump` |
 | `daemon.base.process` | `Process` (pipes or PTY, `start`, `read`, `write`, `terminate`, `tryWait`, `openPtyOnly`, `runCapture`), `findExecutable` |
-| `daemon.text.buffer` | `Buffer` (lines, grouped/coalescing undo-redo), `Pos`, `Selection` |
-| `daemon.text.syntax` | `Highlighter`, `Lang`, token kinds (`Tok`) for C/C++, Python, Rust, JS/TS, Go, ... |
-| `daemon.text.document` | `Document`: path, buffer, cursor/selection, editing commands, find, bracket matching, disk-stamp for reload |
+| `daemon.text.buffer` | `Buffer` = `darksister::TextBuffer` (lines, grouped/coalescing undo-redo), `Pos`, `Selection` (re-exported) |
+| `daemon.text.syntax` | `Highlighter`, `Lang`, token kinds (`Tok`) for C/C++, Python, Rust, JS/TS, Go, ... (re-exported from `darksister.syntax`) |
+| `daemon.text.document` | `Document`: `darksister::TextDocument` (path, buffer, cursor/selection, editing commands, find, bracket matching, disk-stamp for reload) plus the LSP sync fields |
 | `daemon.services.lsp` | `LspClient` (JSON-RPC over pipes; completion, hover, definition, diagnostics, cancel) |
 | `daemon.services.cmake` | profiles, File-API targets, build/run argv, error parsing, clangd DB derivation, module scanner, CMakeLists completion |
 | `daemon.services.git` | shell-out git API: status, diff (Myers, in-process), blame, log graph, branches, stage/commit/pull/push |
 | `daemon.services.gdb` | gdb/MI3: `parseLine` (records -> json), `Session` (async commands with callbacks), `quote` |
 | `daemon.services.search` | globs, `Matcher` (literal/regex/case/word), file listing (git or walk), `run`, `replaceInText/File` |
-| `daemon.services.terminal` | VT/xterm emulator (cells, scrollback, alt screen, colours, bracketed paste) |
+| `daemon.services.terminal` | VT/xterm emulator (cells, scrollback, alt screen, colours, bracketed paste), re-exported from `darksister.terminal` |
 | `daemon.services.project` | project templates (`createProject`), recent projects (`DaemonState`, `~/.config/daemon/state.json`) |
 | `daemon.services.explorer` | `Explorer` file-tree model, `fsops` (create/rename/trash/copy/move), `DirWatcher` (inotify) |
 | `daemon.app.theme` / `daemon.app.options` | colours (`ide::theme::*`), command-line options |

@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 ## [Unreleased]
 
 ### Changed
+- The text buffer, syntax highlighter, editor document model, Markdown parser and terminal emulator moved to the darksister library (0.9.0), so other programs can use them under the MIT licence. Daemon behaves and looks the same.
 - Daemon is now under the MIT licence (`LICENSE`). Releases up to and including 0.21.0 remain available under GPL-3.0-or-later. The bundled fish shell keeps its own licence (GPL-2.0), as a separate program that Daemon only starts.
 
 ## [0.21.0] - 2026-12-08

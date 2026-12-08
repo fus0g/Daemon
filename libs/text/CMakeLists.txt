@@ -5,10 +5,6 @@ target_sources(daemon_text
     document.cppm
     markdown.cppm
     syntax.cppm
-  PRIVATE
-    buffer.cpp
-    document.cpp
-    markdown.cpp
-    syntax.cpp)
+)
 target_link_libraries(daemon_text PUBLIC daemon_base)
 target_link_libraries(daemon_text PRIVATE daemon_warnings)

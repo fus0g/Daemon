@@ -542,7 +542,7 @@ static void testAtomicSave() {
     CHECK(writeFileAtomic(dir / "link.txt", "via link"));
     CHECK(fs::is_symlink(dir / "link.txt") && readFile(dir / "new.txt").value_or("") == "via link");   // the link survives
     int stray = 0;
-    for (const auto& e : fs::directory_iterator(dir)) stray += e.path().filename().string().starts_with(".daemon-save-");
+    for (const auto& e : fs::directory_iterator(dir)) stray += e.path().filename().string().starts_with(".save-");
     CHECK(stray == 0);                                                                       // no temporary file left behind
     CHECK(!writeFileAtomic(dir / "missing" / "x.txt", "no folder"));
     fs::remove_all(dir);
