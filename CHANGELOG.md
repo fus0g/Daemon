@@ -5,6 +5,8 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-08
+
 ### Added
 - Drawing on the CPU (a machine without Vulkan, or `IDE_SOFTWARE=1`) is much cheaper: only the parts of the window that changed are redrawn and sent to the screen, so a blinking caret or typing takes a few milliseconds instead of a whole 100 ms frame.
 - X11 support: without a Wayland compositor Daemon opens on an X server, on the GPU (CPU when Vulkan cannot start), with translucent chrome and blur under a compositing manager, keyboard with compose and dead keys, mouse, clipboard of any size, files dropped on the window, window-manager maximize/fullscreen/move/resize and `Xft.dpi` scaling. `IDE_BACKEND=x11` or `wayland` forces one. Not on X11: input methods (IBus, Fcitx).
