@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / trust - part of the App implementation (see app.cppm for the class).
 //
 // A folder you did not write can ask Daemon to run things for you: git hooks, and debugger conditions, log messages and watch

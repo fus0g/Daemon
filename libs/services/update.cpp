@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // update - implementation of module daemon.services.update.
 module;
 #include <sys/stat.h>

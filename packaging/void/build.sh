@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Makes the Void Linux .xbps from the release tarball. Run on Void:  packaging/void/build.sh <tarball> <outdir>
 set -e
 tarball="$(readlink -f "$1")"; out="$(readlink -f "$2")"
@@ -13,4 +13,4 @@ rm -rf "$w/root/usr/lib/daemon/"libwayland-*.so* "$w/root/usr/lib/daemon/"libxkb
 echo void > "$w/root/usr/share/daemon/INSTALL_FORMAT"
 cd "$out"
 xbps-create -A "$(xbps-uhelper arch)" -n "daemon-ide-${version}_1" -s "Native Wayland + Vulkan C++ IDE" \
-  -l "GPL-3.0-or-later" -H "https://github.com/fus0g/Daemon" -D "vulkan-loader>=0 wayland>=0 libxkbcommon>=0" "$w/root"
+  -l "MIT" -H "https://github.com/fus0g/Daemon" -D "vulkan-loader>=0 wayland>=0 libxkbcommon>=0" "$w/root"

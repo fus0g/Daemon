@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Installs this unpacked copy of Daemon. Usage: ./install.sh [prefix]   (default: ~/.local)
 set -e
 src="$(cd "$(dirname "$0")" && pwd)"

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 module daemon.services.settings;
 import std;
 import daemon.base.json;

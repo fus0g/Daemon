@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / menubar - the File / Edit / ... menu that the logo in the title bar slides out (part of the App implementation).
 module daemon.app;
 import std;
@@ -127,7 +127,7 @@ void App::barOpen(int i) {
         if (!*e.label) { menu_.items.push_back({"", "", Act::Sep}); continue; }
         const std::string label = e.label;
         if (e.key == Key::None) {   // Help
-            if (label == "About Daemon") add(label, "", [this] { setMessage(std::format("Daemon {} - GPL-3.0-or-later", versionFull()), false, 5); });
+            if (label == "About Daemon") add(label, "", [this] { setMessage(std::format("Daemon {} - MIT licence", versionFull()), false, 5); });
             else if (label == "Check for Updates...") add(label, "", [this] { barHide(); updateCheck(true); });
             else if (label == "Folder Trust...") add(label, "", [this] { barHide(); if (explorer_.isOpen()) trustOpen(); else setMessage("No folder open", false, 3); });
             else add(label, "", [this] { toolsCheck(true); });

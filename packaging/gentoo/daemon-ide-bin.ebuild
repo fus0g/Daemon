@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Binary ebuild of Daemon @VERSION@. Release tarball SHA-256: @SHA256@
 # Put it in a local overlay under dev-util/daemon-ide-bin/ and run `ebuild <file> manifest`.
 
@@ -11,7 +11,7 @@ HOMEPAGE="https://github.com/fus0g/Daemon"
 SRC_URI="https://github.com/fus0g/Daemon/releases/download/v${PV}/daemon-ide-${PV}-linux-x86_64.tar.xz"
 S="${WORKDIR}/daemon-ide-${PV}"
 
-LICENSE="GPL-3+"
+LICENSE="MIT"
 SLOT="0"
 KEYWORDS="-* ~amd64"
 RESTRICT="strip"

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / session - remembers the open files, split layout and cursor / scroll positions of each project.
 module daemon.app;
 import std;

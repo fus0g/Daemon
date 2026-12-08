@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.services.toolchain — finds the external tools Daemon drives (clangd, cmake, ninja, gdb, git, ...), checks
 // their versions, and works out the install command for the user's distribution.
 //

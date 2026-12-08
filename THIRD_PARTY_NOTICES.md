@@ -1,6 +1,6 @@
 # Third-party notices
 
-Daemon itself is GPL-3.0-or-later (`LICENSE`). Third-party material it uses or ships:
+Daemon itself is MIT-licensed (`LICENSE`); releases up to 0.21.0 were GPL-3.0-or-later. Third-party material it uses or ships:
 
 | Path | What | Licence |
 |---|---|---|
@@ -13,7 +13,7 @@ domain / MIT), NanoSVG (zlib), the Material Design Icons font (Apache-2.0) and f
 `THIRD_PARTY_NOTICES.md` lists them with their licence texts. The release packages ship `materialdesignicons.ttf` with its licence
 (`share/doc/daemon/LICENSE-materialdesignicons.txt`).
 
-Apache-2.0 material is compatible with GPLv3 (it is not compatible with GPLv2-only). Keep the licence texts and
+Apache-2.0 material may be used in an MIT-licensed project. Keep the licence texts and
 copyright notices above whenever you redistribute these files.
 
 Not bundled, used at build/run time as system components: Wayland, xkbcommon, Vulkan loader/headers, the system

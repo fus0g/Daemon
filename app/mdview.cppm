@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app.mdview - lays a parsed Markdown document out for a given width: positioned text runs, rectangles and link
 // boxes in document coordinates (origin at the top-left of the content). Drawing is a scan over the visible items.
 export module daemon.app.mdview;

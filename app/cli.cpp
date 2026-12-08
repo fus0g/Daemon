@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // cli - command line handling and the process entry point of Daemon (implementation unit of daemon.app).
 module;
 #include <csignal>

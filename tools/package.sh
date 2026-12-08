@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Builds distributable packages of Daemon into dist/. Releases are built by .github/workflows/packages.yml.
 #
 #   tools/package.sh [format...]      (default: all)
@@ -126,7 +126,7 @@ Name:           daemon-ide
 Version:        $VERSION
 Release:        $RPM_RELEASE
 Summary:        $DESCRIPTION
-License:        GPL-3.0-or-later
+License:        MIT
 URL:            $HOMEPAGE
 Requires:       libvulkan.so.1()(64bit)
 Recommends:     clang-tools-extra cmake ninja-build gdb git mesa-vulkan-drivers
@@ -169,7 +169,7 @@ builddate = $(date +%s)
 packager = $MAINTAINER
 size = $(du -sb "$STAGE" | cut -f1)
 arch = $ARCH
-license = GPL-3.0-or-later
+license = MIT
 depend = glibc
 depend = vulkan-icd-loader
 optdepend = clang: code intelligence (clangd)

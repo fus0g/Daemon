@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // util - implementation of module daemon.base.util.
 module;
 #include <cerrno>

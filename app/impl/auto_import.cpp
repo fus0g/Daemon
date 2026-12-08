@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / auto_import - includes and imports without typing them: clangd proposes headers (its header insertion), the
 // project's own modules are indexed here (clangd only sees what is already imported), Alt+Enter fixes an undeclared name and
 // Ctrl+Shift+I tidies the block.

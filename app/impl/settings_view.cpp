@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / settings_view - applies the user settings to the running IDE and draws / drives the Settings dialog.
 module daemon.app;
 import std;

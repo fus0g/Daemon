@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / inlay_view - inlay hints: the names of the parameters (and, optionally, deduced types) that clangd knows, drawn
 // as small labels inside the line. The text after a hint moves right by the hint's width; every place that turns a column into an
 // x position (selection, caret, squiggles, mouse) goes through colX / dcolFromX.

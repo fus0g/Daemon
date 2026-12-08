@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Alpine uses musl, so this builds from source (the other binary packages need glibc).
 pkgname=daemon-ide
 pkgver=@VERSION@
@@ -6,7 +6,7 @@ pkgrel=0
 pkgdesc="Native Wayland + Vulkan C++ IDE"
 url="https://github.com/fus0g/Daemon"
 arch="x86_64"
-license="GPL-3.0-or-later"
+license="MIT"
 depends="vulkan-loader"
 # ninja-is-really-ninja: Alpine's default "ninja" is samurai, which cannot build C++ modules
 makedepends="cmake ninja-is-really-ninja wayland-dev libxkbcommon-dev vulkan-headers vulkan-loader-dev shaderc"

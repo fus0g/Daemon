@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Wraps the release tarball in a Flatpak bundle:  packaging/flatpak/build.sh <tarball> <outdir>
 # Needs flatpak with org.freedesktop.Platform and org.freedesktop.Sdk of $RUNTIME_VERSION installed.
 #

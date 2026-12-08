@@ -5,6 +5,9 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Changed
+- Daemon is now under the MIT licence (`LICENSE`). Releases up to and including 0.21.0 remain available under GPL-3.0-or-later. The bundled fish shell keeps its own licence (GPL-2.0), as a separate program that Daemon only starts.
+
 ## [0.21.0] - 2026-12-08
 
 ### Added

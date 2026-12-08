@@ -1,4 +1,4 @@
-;; SPDX-License-Identifier: GPL-3.0-or-later
+;; SPDX-License-Identifier: MIT
 ;; Daemon @VERSION@ from the release tarball:  guix package -f daemon-ide.scm
 ;; The program is linked for a conventional glibc system, so it is patched to use Guix's loader and libraries.
 (use-modules (guix packages)
@@ -49,4 +49,4 @@
   (synopsis "Native Wayland + Vulkan C++ IDE")
   (description "A code editor and IDE for Linux with clangd intelligence, CMake projects, a gdb debugger and git.")
   (home-page "https://github.com/fus0g/Daemon")
-  (license license:gpl3+))
+  (license license:expat))

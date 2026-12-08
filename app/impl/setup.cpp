@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / setup - checks the external tools at start and shows what is missing and how to install it.
 module daemon.app;
 import std;

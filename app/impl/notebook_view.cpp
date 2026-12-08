@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / notebook_view - the notebook tab: an .ipynb as a list of editable cells, executed by the C++ kernel.
 module;
 #include <unistd.h>

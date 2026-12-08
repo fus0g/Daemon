@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Daemon with a C++ toolchain in a container, from the .deb. Build with the .deb in the context directory:
 #   podman build -f Containerfile -t daemon-ide dist/
 # Run on a Wayland session (GPU access needed):

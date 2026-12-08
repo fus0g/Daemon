@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Downloads the fish shell that Daemon ships for its integrated terminal (official standalone release, pinned and checksum
 # verified) into third_party/fish/<arch>/. The binary is not committed; run this once before building packages.
 #

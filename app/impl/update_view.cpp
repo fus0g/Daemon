@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / update_view - how an available update announces itself, from quiet to loud:
 //   1. a chip at the right end of the status bar (always there while an update waits; never moves, never blinks),
 //   2. a toast above the status bar that appears ONCE per version, and only when you have not typed for a few seconds,

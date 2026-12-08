@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Runs the real `daemon --check-update` and `daemon --update --yes` against a fake newer release, inside a container as root with
 # the package already installed.   tools/test-update.sh <deb|rpm|arch|void> <package file>
 # The "release" is a folder: the package copied under the name a 9.9.9 release would give it, and a latest.json in GitHub's shape

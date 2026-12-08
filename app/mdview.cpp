@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app.mdview - implementation (see mdview.cppm).
 module daemon.app.mdview;
 import std;

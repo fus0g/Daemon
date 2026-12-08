@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // git - implementation of module daemon.services.git.
 module daemon.services.git;
 import std;

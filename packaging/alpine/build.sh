@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Builds the .apk in an Alpine container (as root):  packaging/alpine/build.sh <source.tar.gz> <outdir>
 set -e
 tarball="$(readlink -f "$1")"; out="$(readlink -f "$2")"; here="$(cd "$(dirname "$0")" && pwd)"

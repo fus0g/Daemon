@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.services.glsl - GLSL shaders: the file types and their stages, and an IntelliSense that needs no language server:
 // completion (keywords, types, built-in functions and variables of the stage, the names declared in the file, struct and block
 // members, swizzles), parameter hints, hover text, an outline, go to definition, and error checking with glslc or

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.services.update - finding out whether a newer Daemon exists, and installing it the way this copy was installed.
 //
 //   detect()       how was this copy installed? (a marker file written by the packaging, plus checks of $APPIMAGE and the path)

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // explorer - implementation of module daemon.services.explorer.
 module;
 #include <sys/inotify.h>

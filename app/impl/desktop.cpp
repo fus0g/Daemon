@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / desktop - registers the launcher entry and icon so every desktop shows the right name and logo.
 //
 // Wayland shells (GNOME, KDE, ...) pick the taskbar / overview icon from a .desktop file whose name matches the

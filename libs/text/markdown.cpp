@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // markdown - implementation of module daemon.text.markdown.
 module daemon.text.markdown;
 import std;

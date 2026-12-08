@@ -7,7 +7,7 @@
 **A fast, native C++ IDE for Linux — Wayland, Vulkan, no toolkit.**
 
 ![Version](https://img.shields.io/badge/version-0.21.0-c1121f.svg)
-[![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-c1121f.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-c1121f.svg)](LICENSE)
 ![C++23](https://img.shields.io/badge/C%2B%2B-23%20%2B%20modules-00599C.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%C2%B7%20Wayland-555.svg)
 ![Renderer](https://img.shields.io/badge/renderer-Vulkan%201.3-a41e22.svg)
@@ -258,5 +258,6 @@ screenshot output (`--screenshot`) for UI changes. AI agents and new contributor
 
 ## License
 
-Daemon is free software under the **GNU General Public License v3.0 or later** — see [LICENSE](LICENSE). Bundled third-party files
+Daemon is free software under the **MIT licence** — see [LICENSE](LICENSE). (Releases up to 0.21.0 were published under the GNU
+General Public License v3.0 or later.) Bundled third-party files
 and their licences are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

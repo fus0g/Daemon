@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // icons - implementation of module daemon.app.icons.
 module daemon.app.icons;
 import std;

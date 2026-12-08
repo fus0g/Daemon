@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # The Daemon shell: theme, prompt and a few shortcuts for the fish that ships with Daemon. It only applies to Daemon's
 # integrated terminal. Your own additions go into ~/.config/daemon/shell.fish.
 

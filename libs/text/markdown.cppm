@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.text.markdown — a small CommonMark / GitHub-flavoured Markdown parser for the preview.
 //
 // Supported: ATX and setext headings, paragraphs, block quotes, bullet / ordered / task lists (nested), fenced and

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.services.settings - the user settings: a table of everything that can be configured (key, section, label, type,
 // default, limits), the values, and the file they live in ($XDG_CONFIG_HOME/daemon/settings.json, flat "section.name" keys).
 // Only values that differ from the default are written; keys the table does not know are kept untouched.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // notebook - implementation of module daemon.services.notebook.
 module;
 #include <poll.h>

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.services.imports - the text side of automatic includes / imports: which names a module exports, where a new
 // `#include` or `import` goes so the block stays sorted, and tidying (sorting, removing duplicates) the existing ones.
 export module daemon.services.imports;

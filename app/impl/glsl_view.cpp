@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / glsl_view - GLSL shaders: completion, parameter hints, hover, go to definition, outline and error checking, all
 // from libs/services/glsl (no language server). The results feed the same popups the C++ intelligence uses.
 module daemon.app;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / outline_view - the structure view: the symbols of the current file (from clangd, or the headings of a Markdown
 // file) in the lower part of the explorer, with icons per kind, the symbol under the cursor marked, click to jump.
 module daemon.app;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // document - implementation of module daemon.text.document.
 module;
 #include <cerrno>

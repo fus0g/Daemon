@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / build_run - part of the App implementation (see app.cppm for the class).
 module daemon.app;
 import std;

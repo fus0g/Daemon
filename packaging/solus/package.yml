@@ -1,11 +1,11 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Solus recipe for Daemon @VERSION@:  sudo solbuild build package.yml
 name       : daemon-ide
 version    : @VERSION@
 release    : 1
 source     :
     - https://github.com/fus0g/Daemon/releases/download/v@VERSION@/daemon-ide-@VERSION@-linux-x86_64.tar.xz : @SHA256@
-license    : GPL-3.0-or-later
+license    : MIT
 component  : programming.ide
 homepage   : https://github.com/fus0g/Daemon
 summary    : Native Wayland + Vulkan C++ IDE

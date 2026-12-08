@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.services.shell - what the integrated terminal starts: the fish that ships with Daemon (with Daemon's theme and its own
 // config folder), the login shell, or a program the user named.
 export module daemon.services.shell;

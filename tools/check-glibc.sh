@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Fails when anything in a staged tree needs a newer glibc than the packages promise.   tools/check-glibc.sh <stage> [max]
 set -euo pipefail
 stage="$1"; max="${2:-2.38}"; bad=0

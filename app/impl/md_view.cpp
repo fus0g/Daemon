@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app / md_view - the Markdown preview: a read-only tab that renders another document, live.
 module;
 #include <spawn.h>

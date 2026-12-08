@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Downloads the Nerd Fonts that Daemon ships (official release, pinned SHA-256) into third_party/nerdfonts/. The fonts are not
 # committed; run this once before building packages.
 set -euo pipefail

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # Prints the release message of a version, taken from its section of CHANGELOG.md.   tools/release-notes.sh 1.2.3
 # Fails when CMakeLists.txt has another version or the changelog has nothing for it, so a bad tag is never published.
 set -euo pipefail

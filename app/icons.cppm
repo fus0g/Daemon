@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app.icons - Daemon's own icons, built from the UI framework's parts: file and folder icons by type, the toolbar and window
 // control icons, and the application mark (the crimson helm).
 export module daemon.app.icons;

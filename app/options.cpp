@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.app.options implementation unit: build-time version information.
 module daemon.app.options;
 import std;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: MIT
 // daemon.services.notebook — C++ notebooks: the .ipynb model, a cell planner and a kernel that compiles every cell as a
 // C++20 module with GCC and loads it into a long-lived runner process, so variables, functions and types persist between
 // cells and `import std;` and user modules work. No Jupyter involved: the files are ordinary nbformat 4 documents.
