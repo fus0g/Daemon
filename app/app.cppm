@@ -12,6 +12,7 @@ import darksister.draw;
 import darksister.geometry;
 import darksister.layout;
 import darksister.widgets;
+import darksister.dialog;
 import darksister.codeview;
 import daemon.app.options;
 import daemon.app.theme;
@@ -1637,22 +1638,18 @@ private:
         std::vector<BrowseEntry> entries;
         int sel = -1;
         float scroll = 0;
-        int hover = -1;
         // settings
         int setSection = 0, setFocus = -1;   // setFocus: -2 search box, >= 0 the row whose text is being edited
         float setScroll = 0;
         TextBox setSearch, setEdit;
     };
-    struct DlgHit { Rect r; int id; };
     Dialog dlg_;
-    std::vector<DlgHit> dlgHits_;
+    ui::Hits dlgHits_;
     DaemonState state_;
-    Clock::time_point dlgLastClick_{};
-    int dlgLastId_ = -1;
 
     static std::string homeDir() { const char* h = std::getenv("HOME"); return h && *h ? h : "/"; }
 
-    void dlgClose() { dlg_.kind = DlgKind::None; dlgHits_.clear(); pickNewWindow_ = false; dirty_ = true; }
+    void dlgClose() { dlg_.kind = DlgKind::None; dlgHits_.clear(); dlgHits_.hover = -1; pickNewWindow_ = false; dirty_ = true; }
     // Toolchain check (app/impl/setup.cpp): what is missing, and how to install it on this distribution.
     std::vector<toolchain::Status> tools_;
     toolchain::Distro distro_;
@@ -1716,8 +1713,8 @@ private:
 
     // ---- drawing helpers
 
-    void dlgHit(const Rect& r, int id) { dlgHits_.push_back({r, id}); }
-    bool dlgHot(int id) const { return dlg_.hover == id; }
+    void dlgHit(const Rect& r, int id) { dlgHits_.add(r, id); }
+    bool dlgHot(int id) const { return dlgHits_.hot(id); }
 
     void dlgButton(const Rect& r, std::string_view label, int id, bool primary, char32_t icon = 0);
 

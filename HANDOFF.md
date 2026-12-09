@@ -43,6 +43,7 @@ User-facing description: `README.md` (overview) and `docs/USER_GUIDE.md` (full f
 - Not checked: mouse use of menus, terminal mouse selection, menu-bar dropdowns, and the settings, outline, debugger, notebook and
   scrolled build-panel scrollbars. The build-panel, outline and settings scrollbars are now clamped to their track.
 - Still drawn by `App` itself:
+  - the dialog parts (`darksister.dialog`: modal panel, `ui::Hits`, button, text field, check box, chip, action row); the dialogs themselves (welcome, new project, folder browser, settings, trust) are still Daemon's compositions;
   - the minimap (`ui::Minimap`), the scrollbar mouse helpers and the tab bar model (`ui::TabBar`: animation, window, hit tests, drop marker);
   - still in App: the editor's caret animation and scrolling logic;
   - what a tree row says (git letters, problem badges, drag and drop), tab layout and animation, dialogs and prompts;

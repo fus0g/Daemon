@@ -73,11 +73,8 @@ void App::onPointerMove(float lx, float ly) {
     mx_ = lx * S();
     my_ = ly * S();
     if (dlg_.kind != DlgKind::None && !(L_.csd && L_.title.contains(mx_, my_))) {
-        int id = -1;
-        for (auto it = dlgHits_.rbegin(); it != dlgHits_.rend(); ++it)
-            if (it->r.contains(mx_, my_)) { id = it->id; break; }
-        if (id < 0) id = -1;
-        if (id != dlg_.hover) { dlg_.hover = id; dirty_ = true; }
+        if (dlgHits_.pointerMoved(mx_, my_)) dirty_ = true;
+        const int id = dlgHits_.at(mx_, my_);
         win_.setCursor(id == kDlgName || id == kDlgLoc || id == kDlgPath ? Cursor::Text : Cursor::Default);
         return;
     }

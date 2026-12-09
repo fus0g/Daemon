@@ -263,13 +263,7 @@ void App::dlgScrollToSel() {
 
 void App::dlgClick(Button b, float x, float y) {
     if (b != Button::Left) return;
-    int id = -1;
-    for (auto it = dlgHits_.rbegin(); it != dlgHits_.rend(); ++it)
-        if (it->r.contains(x, y)) { id = it->id; break; }
-    const auto now = Clock::now();
-    const bool dbl = id >= 0 && id == dlgLastId_ && now - dlgLastClick_ < std::chrono::milliseconds(420);
-    dlgLastClick_ = now;
-    dlgLastId_ = id;
+    const auto [id, dbl] = dlgHits_.press(x, y);
     Dialog& d = dlg_;
     if (id < 0) {
         if (!dlgPanel_.contains(x, y)) { if (d.kind == DlgKind::Welcome) dlgClose(); else if (d.kind == DlgKind::Settings) { settingsCommitEdit(); dlgClose(); } }
@@ -282,7 +276,7 @@ void App::dlgClick(Button b, float x, float y) {
         else if (id == kDlgRestrict) trustAnswer(Trust::Restricted);
         return;
     }
-    auto hitRect = [&](int want) { for (const auto& h : dlgHits_) if (h.id == want) return h.r; return Rect{}; };
+    auto hitRect = [&](int want) { return dlgHits_.rect(want); };
     if (id == kDlgNew) { newProjectOpen(); return; }
     if (id == kDlgOpen) { browseOpen(false); return; }
     if (id == kDlgSettings) { settingsOpen(); return; }
@@ -339,59 +333,27 @@ void App::dlgScroll(float dy) {
 }
 
 void App::dlgButton(const Rect& r, std::string_view label, int id, bool primary, char32_t icon) {
-    const float s = S();
-    dlgHit(r, id);
-    const bool hot = dlgHot(id);
-    if (primary) fill(r, hot ? theme::accent.mix(Color::rgb(0xffffff), 0.14f) : theme::accent, r.h / 2);
-    else {
-        fill(r, Color::rgb(0xffffff, hot ? 60 : 34), r.h / 2);
-        fill(r.x + 1, r.y + 1, r.w - 2, r.h - 2, hot ? Color::rgb(0x15171b) : Color::rgb(0x0a0b0d), r.h / 2 - 1);
-    }
-    float x = r.x + 16 * s;
-    const Color tc = primary ? Color::rgb(0xffffff) : theme::text;
-    if (icon) {
-        const int ip = std::max(14, static_cast<int>(std::round(uiH() * 1.15f)));
-        Icons::glyph(dl_, font_, x, r.y + (r.h - static_cast<float>(ip)) / 2, ip, icon, primary ? Color::rgb(0xffffff) : theme::dim);
-        x += static_cast<float>(ip) + 10 * s;
-        uiLabel(x, r.y, r.h, label, tc, r.right() - 8 * s);
-    } else {
-        uiLabelC(r.x + r.w / 2, r.y, r.h, label, tc);
-    }
+    auto p = painter();
+    ui::button(p, dlgHits_, theme::dialog(), r, label, id, primary, icon);
 }
 
 void App::dlgField(const Rect& r, const TextBox& t, bool focused, int id, std::string_view placeholder) {
-    const float s = S();
-    dlgHit(r, id);
-    fill(r, focused ? theme::accent : Color::rgb(0xffffff, dlgHot(id) ? 56 : 34), 8 * s);
-    fill(r.x + 1, r.y + 1, r.w - 2, r.h - 2, Color::rgb(0x07080a), 7.5f * s);
-    const float x0 = r.x + 10 * s, maxX = r.right() - 10 * s;
-    std::size_t start = 0;
-    const std::size_t cur = std::min(t.cur, t.text.size());
-    while (start < cur && uiW(std::string_view(t.text).substr(start, cur - start)) > maxX - x0 - 4 * s) start = utf8Next(t.text, start);
-    const std::string_view shown = std::string_view(t.text).substr(start);
-    if (focused) drawFieldSelection(t, start, x0, maxX, r.y + 7 * s, r.h - 14 * s);
-    if (t.text.empty()) uiLabel(x0, r.y, r.h, placeholder, theme::lineNum, maxX);
-    else uiLabel(x0, r.y, r.h, shown, theme::text, maxX);
-    if (focused && caretOn_) {
-        const float cx = x0 + uiW(std::string_view(t.text).substr(start, cur - start));
-        fill(std::round(cx), r.y + 8 * s, std::max(2.0f, std::round(1.4f * s)), r.h - 16 * s, theme::caret, s);
-    }
+    auto p = painter();
+    ui::textField(p, dlgHits_, theme::dialog(), r, t, focused, id, placeholder, caretOn_);
 }
 
 void App::drawDialog() {
     if (dlg_.kind == DlgKind::None) return;
-    const float s = S(), W = L_.status.w, H = L_.status.bottom();
+    const float W = L_.status.w, H = L_.status.bottom();
     dlgHits_.clear();
     dlgRecentShown_.clear();
     const float top0 = L_.csd ? L_.title.h : 0;
-    fill(0, top0, W, H - top0, Color{0, 0, 0, 150});   // dim everything behind (part of the scene the glass blurs)
+    auto p = painter();
+    ui::dimBackdrop(p, theme::dialog(), {0, top0, W, H - top0});
     const bool welcome = dlg_.kind == DlgKind::Welcome;
     const bool trust = dlg_.kind == DlgKind::Trust;
-    const float pw = std::min((trust ? 600.0f : welcome ? 840.0f : 940.0f) * s, W - 60 * s), ph = std::min((trust ? 360.0f : welcome ? 500.0f : 580.0f) * s, H - 80 * s);
-    const Rect r{std::round((W - pw) / 2), std::round((H - ph) / 2), std::round(pw), std::round(ph)};
+    const Rect r = ui::modalPanel(dlgHits_, {0, 0, W, H}, S(), trust ? 600.0f : welcome ? 840.0f : 940.0f, trust ? 360.0f : welcome ? 500.0f : 580.0f);
     dlgPanel_ = r;
-    dlgHit(r, 0);   // swallows clicks inside the panel
-    dlgHits_.back().id = -2;
     switch (dlg_.kind) {
         case DlgKind::Welcome: drawWelcome(r); break;
         case DlgKind::NewProject: drawNewProject(r); break;
@@ -403,23 +365,13 @@ void App::drawDialog() {
 }
 
 void App::dlgSide(const Rect& r, float w) {
-    const float s = S(), gap = std::round(6 * s), rad = std::round(12 * s);
-    fill(r.x, r.y, w, r.h, theme::sideBg, rad);
-    fill(r.x + w + gap, r.y, r.w - w - gap, r.h, theme::editorBg, rad);
+    auto p = painter();
+    ui::splitPanel(p, theme::dialog(), r, w);
 }
 
 void App::welcomeAction(const Rect& row, std::string_view label, std::string_view keys, int id, char32_t icon, bool primary) {
-    const float s = S(), hair = std::max(1.0f, std::round(0.8f * s));
-    dlgHit(row, id);
-    const bool hot = dlgHot(id);
-    const Color edge = primary ? theme::accent.alpha(hot ? 230 : 170) : Color::rgb(0xffffff, hot ? 60 : 34);
-    fill(row, edge, row.h / 2);   // same outlined pill as the toolbar and the activity bar
-    fill(row.x + hair, row.y + hair, row.w - 2 * hair, row.h - 2 * hair, hot ? Color::rgb(0x15171b) : Color::rgb(0x0a0b0d), row.h / 2 - hair);
-    const int ip = std::max(15, static_cast<int>(std::round(row.h * 0.42f)));
-    Icons::glyph(dl_, font_, row.x + 18 * s, row.y + (row.h - static_cast<float>(ip)) / 2, ip, icon, primary ? theme::accent.mix(Color::rgb(0xffffff), 0.14f) : Color::rgb(0xffffff));
-    const float kx = row.right() - 18 * s;
-    uiLabelR(kx, row.y, row.h, keys, theme::lineNum);
-    uiLabel(row.x + 18 * s + static_cast<float>(ip) + 12 * s, row.y, row.h, label, theme::text, kx - uiW(keys) - 10 * s);
+    auto p = painter();
+    ui::actionRow(p, dlgHits_, theme::dialog(), row, label, keys, id, icon, primary);
 }
 
 void App::drawWelcome(const Rect& r) {
@@ -494,17 +446,8 @@ void App::drawWelcome(const Rect& r) {
 }
 
 void App::dlgCheckbox(const Rect& r, bool on, std::string_view label, int id) {
-    const float s = S();
-    dlgHit(r, id);
-    const float bs = std::round(20 * s);
-    const Rect box{r.x, r.y + (r.h - bs) / 2, bs, bs};
-    fill(box, on ? theme::accent : Color::rgb(0xffffff, dlgHot(id) ? 70 : 44), 6 * s);
-    if (!on) fill(box.x + 1, box.y + 1, bs - 2, bs - 2, Color::rgb(0x07080a), 5.5f * s);
-    else {
-        const int ip = std::max(12, static_cast<int>(std::round(bs * 0.85f)));
-        Icons::glyph(dl_, font_, box.x + (bs - static_cast<float>(ip)) / 2, box.y + (bs - static_cast<float>(ip)) / 2, ip, 0xF012C, Color::rgb(0xffffff));
-    }
-    uiLabel(box.right() + 12 * s, r.y, r.h, label, theme::text);
+    auto p = painter();
+    ui::checkbox(p, dlgHits_, theme::dialog(), r, on, label, id);
 }
 
 void App::drawNewProject(const Rect& r) {
@@ -555,14 +498,8 @@ void App::drawNewProject(const Rect& r) {
     const int shift = (!t.isC && t.needsModules) ? 1 : 0;
     float sx = fx;
     for (std::size_t i = 0; i < opts.size(); ++i) {
-        const float w = uiW(opts[i]) + 34 * s;
-        const int id = kDlgStd + static_cast<int>(i) + shift;
-        const Rect b{sx, fy, w, std::round(34 * s)};
-        dlgHit(b, id);
-        const bool on = dlg_.std_ == static_cast<int>(i) + shift;
-        fill(b, on ? theme::accent : Color::rgb(0xffffff, dlgHot(id) ? 56 : 34), 8 * s);
-        if (!on) fill(b.x + 1, b.y + 1, b.w - 2, b.h - 2, Color::rgb(0x111317), 7.5f * s);
-        uiLabelC(b.x + b.w / 2, b.y, b.h, opts[i], on ? Color::rgb(0xffffff) : theme::text);
+        auto p = painter();
+        const float w = ui::chip(p, dlgHits_, theme::dialog(), sx, fy, opts[i], kDlgStd + static_cast<int>(i) + shift, dlg_.std_ == static_cast<int>(i) + shift);
         sx += w + 8 * s;
     }
     fy += std::round(34 * s) + 26 * s;

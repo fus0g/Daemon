@@ -5,6 +5,7 @@ import std;
 import darksister.draw;
 import darksister.widgets;
 import darksister.codeview;
+import darksister.dialog;
 import daemon.text.syntax;
 using namespace darksister;
 
@@ -73,6 +74,17 @@ inline const ui::CodeStyle& codeStyle() {
                         .caret = caret, .lineNum = lineNum, .lineNumActive = lineNumActive};
         for (std::size_t i = 0; i < c.syntax.size(); ++i) c.syntax[i] = syntax(static_cast<Tok>(i));
         return c;
+    }();
+    return st;
+}
+
+// How darksister's dialog controls look in this theme.
+inline const ui::DialogStyle& dialog() {
+    static const ui::DialogStyle st = [] {
+        ui::DialogStyle d;
+        d.accent = accent; d.text = text; d.dim = dim; d.placeholder = lineNum; d.caret = caret;
+        d.sideBg = sideBg; d.mainBg = editorBg; d.rowSel = sideSel; d.rowHover = sideHover;
+        return d;
     }();
     return st;
 }

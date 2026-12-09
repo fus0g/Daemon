@@ -165,7 +165,7 @@ void App::settingsCommitEdit() {
 
 void App::settingsClick(int id, float x) {
     Dialog& d = dlg_;
-    auto hitRect = [&](int want) { for (const auto& h : dlgHits_) if (h.id == want) return h.r; return Rect{}; };
+    auto hitRect = [&](int want) { return dlgHits_.rect(want); };
     if (id != kSetRow + d.setFocus * 4 && d.setFocus >= 0) settingsCommitEdit();   // clicking elsewhere finishes a text edit
     if (id == kSetClose) { dlgClose(); return; }
     if (id == kSetOpenFile) { settingsOpenFile(); return; }
