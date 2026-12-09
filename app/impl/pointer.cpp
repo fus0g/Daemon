@@ -8,6 +8,7 @@ import daemon.text.buffer;
 import daemon.text.syntax;
 import darksister.font;
 import darksister.draw;
+import darksister.codeview;
 import darksister.geometry;
 import daemon.app.options;
 import daemon.app.theme;
@@ -161,12 +162,11 @@ void App::onPointerMove(float lx, float ly) {
     int hb = titleButtonAt(mx_, my_), ht = -1, hc = -1;
     Pane* hp = nullptr;
     for (Node* n : leaves())
-        for (std::size_t i = 0; i < n->pane->hits.size(); ++i)
-            if (n->pane->hits[i].tab.contains(mx_, my_)) {
-                hp = n->pane.get();
-                ht = static_cast<int>(i);
-                if (n->pane->hits[i].close.contains(mx_, my_)) hc = ht;
-            }
+        if (const int i = n->pane->bar.tabAt(mx_, my_); i >= 0) {
+            hp = n->pane.get();
+            ht = i;
+            if (n->pane->bar.onClose(i, mx_, my_)) hc = ht;
+        }
     if (hp != hoverPane_) { hoverPane_ = hp; dirty_ = true; }
     const int hAct = activityAt(mx_, my_);
     if (hAct != hoverAct_) { hoverAct_ = hAct; dirty_ = true; }
@@ -228,8 +228,7 @@ void App::onPointerMove(float lx, float ly) {
 void App::dragStep(Document& d) {
     if (miniDrag_) { miniJump(d); return; }
     if (scrollbarDrag_) {
-        float frac = std::clamp((my_ - L_.editor.y) / std::max(1.0f, L_.editor.h), 0.0f, 1.0f);
-        d.targetY = frac * maxScroll(d);
+        d.targetY = ui::scrollbarDragTarget(L_.editor, maxScroll(d), my_);
         d.scrollY = d.targetY;
         return;
     }
@@ -250,13 +249,9 @@ void App::updateDropTarget() {
     d.target = p;
     if (p->tabsR.contains(mx_, my_)) {
         d.zone = Zone::Tabs;
-        int idx = 0;
-        for (std::size_t i = 0; i < p->tabs.size() && i < p->hits.size(); ++i) {
-            if (p->tabs[i] == d.doc) continue;
-            const Rect& t = p->hits[i].tab;
-            if (mx_ > t.x + t.w / 2) ++idx;
-        }
-        d.insertAt = idx;
+        int skip = -1;
+        for (std::size_t i = 0; i < p->tabs.size(); ++i) if (p->tabs[i] == d.doc) skip = static_cast<int>(i);
+        d.insertAt = p->bar.dropIndex(mx_, skip);
         return;
     }
     const Rect body{p->rect.x, p->tabsR.bottom(), p->rect.w, std::max(1.0f, p->rect.h - p->tabsR.h)};
@@ -328,14 +323,9 @@ void App::drawTabDrag() {
         }
         if (tabDrag_.zone == Zone::Tabs) {
             // Insertion marker between tabs.
-            float x = p->tabsR.x + 8 * s;
-            int seen = 0;
-            for (std::size_t i = 0; i < p->tabs.size() && i < p->hits.size(); ++i) {
-                if (p->tabs[i] == tabDrag_.doc) continue;
-                if (seen == tabDrag_.insertAt) break;
-                x = p->hits[i].tab.right() + 1 * s;
-                ++seen;
-            }
+            int skip = -1;
+            for (std::size_t i = 0; i < p->tabs.size(); ++i) if (p->tabs[i] == tabDrag_.doc) skip = static_cast<int>(i);
+            const float x = p->bar.markerX(p->tabsR, s, tabDrag_.insertAt, skip);
             fill(x - s, p->tabsR.y + 6 * s, std::round(2.5f * s), p->tabsR.h - 10 * s, theme::accent, std::round(s));
         } else {
             fill(hl, theme::accent.alpha(46), 10 * s);
@@ -505,18 +495,17 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
             layout();
         }
         if (pp->tabsR.contains(mx_, my_)) {
-            for (std::size_t i = 0; i < pp->hits.size() && i < pp->tabs.size(); ++i) {
-                if (!pp->hits[i].tab.contains(mx_, my_)) continue;
-                Document* dd = pp->tabs[i];
+            if (const int i = pp->bar.tabAt(mx_, my_); i >= 0 && i < static_cast<int>(pp->tabs.size())) {
+                Document* dd = pp->tabs[static_cast<std::size_t>(i)];
                 const int idx = docIndex(dd);
-                if (b == Button::Middle || (b == Button::Left && pp->hits[i].close.contains(mx_, my_))) closeTab(idx);
+                if (b == Button::Middle || (b == Button::Left && pp->bar.onClose(i, mx_, my_))) closeTab(idx);
                 else if (b == Button::Left) {
                     switchTab(idx);
                     tabDrag_ = {};
                     tabDrag_.doc = dd;
                     tabDrag_.from = pp;
                     tabDrag_.sx = mx_; tabDrag_.sy = my_;
-                    tabDrag_.grabX = mx_ - pp->hits[i].tab.x;
+                    tabDrag_.grabX = mx_ - pp->bar.hits[static_cast<std::size_t>(i)].tab.x;
                 }
                 return;
             }
@@ -580,7 +569,7 @@ void App::onScroll(float dxPx, float dyPx, int stepsX, int stepsY) {
     if (completionScroll(stepsY != 0 ? 0.0f : dyPx, stepsY)) return;
     if (Pane* tp = paneAt(mx_, my_); tp && tp->tabsR.contains(mx_, my_)) {   // wheel over the tab strip: move along the tabs
         const float d = stepsY != 0 ? static_cast<float>(stepsY) : (std::abs(dxPx) > std::abs(dyPx) ? dxPx : dyPx);
-        if (d != 0) { tp->tabFirst = std::max(0, tp->tabFirst + (d > 0 ? 1 : -1)); tp->tabWheeled = true; dirty_ = true; }
+        if (d != 0) { tp->bar.wheel(d > 0 ? 1 : -1); dirty_ = true; }
         return;
     }
     if (panelOpen_ && panelTab_ == 4 && L_.panel.contains(mx_, my_)) {

@@ -33,35 +33,10 @@ using Clock = std::chrono::steady_clock;
 namespace ide {
 
 void App::syncTabs(Pane& p) {
-    std::unordered_set<const Document*> live(p.tabs.begin(), p.tabs.end());
-    std::unordered_map<const Document*, TabAnim> liveMap;
-    std::vector<TabAnim> ghosts;
-    const Document* lastLive = nullptr;
-    for (auto& e : p.anim) {
-        if (e.ghost) { if (e.w >= 0.6f) ghosts.push_back(std::move(e)); continue; }
-        if (live.contains(e.doc)) { lastLive = e.doc; liveMap.emplace(e.doc, std::move(e)); }
-        else { e.ghost = true; e.target = 0; e.anchor = lastLive; ghosts.push_back(std::move(e)); }
-    }
-    std::vector<TabAnim> next;
-    auto emitGhosts = [&](const Document* anchor) {
-        for (auto& g : ghosts)
-            if (!g.used && g.anchor == anchor) { g.used = true; next.push_back(g); }
-    };
-    emitGhosts(nullptr);
-    for (Document* d : p.tabs) {
-        TabAnim e;
-        if (auto it = liveMap.find(d); it != liveMap.end()) e = std::move(it->second);
-        else { e.doc = d; e.w = 0; e.x = -1; }
-        e.name = d->name;
-        e.target = tabNaturalW(e.name);
-        e.ghost = false;
-        next.push_back(std::move(e));
-        emitGhosts(d);
-    }
-    for (auto& g : ghosts) if (!g.used) next.push_back(g);
-    p.anim = std::move(next);
-    if (frames_ < 2 || snapAnimations())
-        for (auto& e : p.anim) { e.w = e.target; e.x = -1; }
+    std::vector<ui::TabBar::Item> items;
+    items.reserve(p.tabs.size());
+    for (const Document* d : p.tabs) items.push_back({d, d->name});
+    p.bar.sync(items, [this](const std::string& n) { return tabNaturalW(n); }, frames_ < 2 || snapAnimations());
 }
 
 bool App::stepAnimations(float dt) {
@@ -76,12 +51,7 @@ bool App::stepAnimations(float dt) {
     chase(sideAnim_, sidebar_ ? 1.0f : 0.0f, 14.0f);
     chase(bar_.anim, bar_.shown ? 1.0f : 0.0f, 12.0f);
     for (Node* n : leaves())
-        for (auto& e : n->pane->anim) {
-            if (snap || std::abs(e.target - e.w) < 0.4f) e.w = e.target;
-            else { e.w += (e.target - e.w) * (1.0f - std::exp(-dt * 16.0f)); moving = true; }
-            if (snap || std::abs(e.tx - e.x) < 0.4f) e.x = e.tx;
-            else { e.x += (e.tx - e.x) * (1.0f - std::exp(-dt * 18.0f)); moving = true; }
-        }
+        if (n->pane->bar.step(dt, snap)) moving = true;
     return moving;
 }
 
@@ -356,69 +326,7 @@ void App::layoutPane(Pane& p, bool active, float promptH) {
 
     // Tab strip: animated entries left to right (closed tabs shrink away as ghosts).
     syncTabs(p);
-    p.draw.clear();
-    p.hits.clear();
-    float x = 8 * s;   // offsets are relative to the strip, so tabs move rigidly with their pane
-    const float gap = 2 * s;
-    int idx = 0;
-    // Too many tabs: first shrink them (down to a minimum), then show a window of them that follows the current tab
-    // (the mouse wheel over the strip moves it). Tabs outside the window are not drawn.
-    std::vector<TabAnim*> liveTabs;
-    for (auto& e : p.anim) if (!e.ghost) liveTabs.push_back(&e);
-    std::unordered_set<const TabAnim*> hidden;
-    {
-        const int n = static_cast<int>(liveTabs.size());
-        const float avail = std::max(0.0f, p.tabsR.w - 16 * s);
-        float sum = 0;
-        for (auto* e : liveTabs) sum += e->target;
-        const float gaps = gap * static_cast<float>(std::max(0, n - 1));
-        if (n > 0 && sum + gaps > avail) {
-            const float minW = 110 * s, f = std::max(0.0f, (avail - gaps) / sum);
-            for (auto* e : liveTabs) e->target = std::min(e->target, std::max(minW, e->target * f));
-            float total = gaps;
-            for (auto* e : liveTabs) total += e->target;
-            if (total > avail) {   // still too wide: a window of tabs
-                int curIdx = 0;
-                for (int i = 0; i < n; ++i) if (liveTabs[static_cast<std::size_t>(i)]->doc == p.cur) curIdx = i;
-                auto fits = [&](int first, int upto) {
-                    float w = 0;
-                    for (int i = first; i <= upto; ++i) w += liveTabs[static_cast<std::size_t>(i)]->target + (i > first ? gap : 0);
-                    return w <= avail;
-                };
-                if (p.tabLastCur != p.cur) p.tabWheeled = false;
-                if (!p.tabWheeled) {   // keep the current tab in view (until the user scrolls the strip by hand)
-                    p.tabFirst = std::min(p.tabFirst, curIdx);
-                    while (p.tabFirst < curIdx && !fits(p.tabFirst, curIdx)) ++p.tabFirst;
-                }
-                p.tabFirst = std::clamp(p.tabFirst, 0, n - 1);
-                while (p.tabFirst > 0 && fits(p.tabFirst - 1, n - 1)) --p.tabFirst;   // do not scroll past the end
-                int last = p.tabFirst;
-                while (last + 1 < n && fits(p.tabFirst, last + 1)) ++last;
-                for (int i = 0; i < n; ++i)
-                    if (i < p.tabFirst || i > last) hidden.insert(liveTabs[static_cast<std::size_t>(i)]);
-            } else p.tabFirst = 0;
-        } else p.tabFirst = 0;
-        p.tabLastCur = p.cur;
-    }
-    if (frames_ < 2 || snapAnimations())
-        for (auto* e : liveTabs) e->w = e->target;   // no animation: use the fitted widths right away
-    for (auto& e : p.anim) {
-        if (hidden.contains(&e)) {   // out of the window: no room, no drawing, no hit
-            e.w = e.target;
-            p.hits.push_back({Rect{-100000, 0, 0, 0}, Rect{-100000, 0, 0, 0}});
-            ++idx;
-            continue;
-        }
-        e.tx = x;
-        if (e.x < -0.5f) e.x = x;
-        const float w = std::max(0.0f, e.w);
-        Rect t{p.tabsR.x + e.x, p.tabsR.y + 5 * s, w, p.tabsR.h - 5 * s};
-        Rect c{t.right() - 28 * s, t.y, 24 * s, t.h};
-        const float alpha = e.target > 0 ? std::clamp(w / e.target, 0.0f, 1.0f) : std::clamp(w / (96 * s), 0.0f, 1.0f);
-        p.draw.push_back({t, c, e.ghost ? -1 : idx, e.name, alpha, e.doc});
-        if (!e.ghost) { p.hits.push_back({t, c}); ++idx; }
-        x += w + gap;
-    }
+    p.bar.layout(p.tabsR, s, p.cur, frames_ < 2 || snapAnimations());
 }
 
 auto App::enterPane(Pane& p) -> PaneCtx {

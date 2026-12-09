@@ -274,19 +274,14 @@ void App::drawSidebar() {
 
 void App::drawTabs(Pane& p) {
     std::vector<ui::Tab> tabs;
-    tabs.reserve(p.draw.size());
-    for (const auto& e : p.draw) {
-        ui::Tab t;
-        t.rect = e.tab;
-        t.close = e.close;
-        t.name = e.name;
-        t.live = e.index >= 0;
-        t.alpha = e.alpha;
-        t.dragged = tabDrag_.active && e.doc == tabDrag_.doc;
-        t.active = t.live && e.doc == p.cur;
-        t.hover = t.live && hoverPane_ == &p && e.index == hoverTab_;
-        t.overClose = hoverPane_ == &p && hoverClose_ == e.index;
-        t.modified = t.live && e.doc->modified();
+    tabs.reserve(p.bar.placed.size());
+    for (ui::Tab t : p.bar.placed) {
+        const auto* doc = static_cast<const Document*>(t.key);
+        t.dragged = tabDrag_.active && doc == tabDrag_.doc;
+        t.active = t.live && doc == p.cur;
+        t.hover = t.live && hoverPane_ == &p && t.index == hoverTab_;
+        t.overClose = hoverPane_ == &p && hoverClose_ == t.index;
+        t.modified = t.live && doc->modified();
         tabs.push_back(std::move(t));
     }
     ui::TabStyle style{.stripBg = theme::stripBg, .activeBg = theme::editorBg};

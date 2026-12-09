@@ -12,6 +12,7 @@ import darksister.draw;
 import darksister.geometry;
 import darksister.layout;
 import darksister.widgets;
+import darksister.codeview;
 import daemon.app.options;
 import daemon.app.theme;
 import daemon.app.mdview;
@@ -91,9 +92,6 @@ private:
         float gutterW = 0, textX = 0, textW = 0;
         bool csd = false;
         float rowH = 0;
-    };
-    struct TabHit {
-        Rect tab, close;
     };
     struct Pane;
     struct Node;
@@ -497,27 +495,7 @@ private:
 
     // ============================================================ minimap
 
-    struct MiniRun {
-        std::uint16_t c0, c1;
-        std::uint8_t tok;
-    };
-    struct MiniCache {
-        const Document* doc = nullptr;
-        std::uint64_t version = 0;
-        int tab = 0;
-        std::vector<std::vector<MiniRun>> lines;
-    };
-    struct MiniMetrics {
-        float rowH, offset, content;
-    };
-
-    void rebuildMini(Document& d);
-
-    MiniMetrics miniMetrics(const Document& d) const;
-
-    bool inMinimap(float x, float y) const {
-        return L_.minimap.w > 0 && L_.minimap.contains(x, y) && x < L_.minimap.right() - 12 * S();
-    }
+    bool inMinimap(float x, float y) const { return ui::Minimap::hit(L_.minimap, S(), x, y); }
 
     void miniJump(Document& d);
 
@@ -1121,7 +1099,7 @@ private:
     Rect logoPill() const;
 
     bool inScrollbar(const Document& d, float x, float y) const {
-        return L_.editor.contains(x, y) && x >= L_.editor.right() - 14 * S() && maxScroll(d) > 0;
+        return ui::inScrollbar(L_.editor, S(), maxScroll(d), x, y);
     }
 
     void onPointerMove(float lx, float ly);
@@ -1833,7 +1811,6 @@ private:
         float W, H, chromeH, chromeGap, statusH, margin, activityW, panelH, panelGap, sideW, sideGap, sideHeadH, outlineH, sideCardH, minIslandW;
     };
     void layoutFrame(const FrameSizes& f);
-    std::vector<TabHit> tabHits_;
     std::vector<Tok> toks_;
     // ---- CMake project / tasks / output panel
     bool cmakeOpen_ = false, haveNinja_ = false;
@@ -1862,27 +1839,12 @@ private:
     bool panelOpen_ = false, panelDrag_ = false;
     int panelTab_ = 0;
     // ---- animation state (tabs, side bar, bottom panel)
-    struct TabAnim {
-        const Document* doc = nullptr;
-        const Document* anchor = nullptr;   // ghosts: the tab they sat behind
-        std::string name;
-        float x = -1, tx = 0, w = 0, target = 0;
-        bool ghost = false;   // closed tab still shrinking away
-        bool used = false;
-    };
-    struct TabDraw { Rect tab, close; int index = -1; std::string name; float alpha = 1; const Document* doc = nullptr; };
-
     // ---- editor panes: a split tree whose leaves each own a tab strip and show one document at a time
     struct Pane {
         std::vector<Document*> tabs;
         Document* cur = nullptr;
-        std::vector<TabAnim> anim;
-        std::vector<TabDraw> draw;
-        std::vector<TabHit> hits;
-        int tabFirst = 0;                    // first visible tab when there are more tabs than fit in the strip
-        const Document* tabLastCur = nullptr;
-        bool tabWheeled = false;             // the user scrolled the strip: stop forcing the current tab into view
-        MiniCache mini;
+        ui::TabBar bar;                      // the strip's animation, window and hit rectangles
+        ui::Minimap mini;
         Rect rect, tabsR, crumbs, editor, minimap;
         float gutterW = 0, textX = 0, textW = 0;
         struct Stack {   // the pane's rows: tab strip, breadcrumbs, editor, the prompt (the active pane only)
@@ -1944,7 +1906,7 @@ private:
     std::vector<std::function<void()>> menuActions_;
     int hoverAct_ = 0;
     bool miniDrag_ = false;
-    MiniCache mini_;
+    ui::Minimap mini_;
 
     // ---- language server (clangd)
     std::unique_ptr<LspClient> lsp_;
