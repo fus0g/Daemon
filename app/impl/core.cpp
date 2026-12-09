@@ -265,6 +265,19 @@ void App::stepScript() {
             hsel_.ar = 0; hsel_.ac = 0; hsel_.cr = static_cast<int>(hover_.lines.size()) - 1; hsel_.cc = 1000;
             continue;
         }
+        if (tok == "compdemo" && !docs_.empty()) {   // test hook: open the completion popup with fixed entries
+            std::vector<LspCompletion> items;
+            auto add = [&](std::string label, std::string detail, int kind, std::string inc = {}) {
+                LspCompletion c; c.label = std::move(label); c.detail = std::move(detail); c.kind = kind; c.include = std::move(inc); c.sortText = c.label;
+                items.push_back(std::move(c));
+            };
+            add("string", "class", 7); add("string_view", "class", 7, "<string_view>"); add("strlen", "size_t (const char *)", 3);
+            add("stoi", "int (const string &, size_t *, int)", 3); add("stable_sort", "void (RandomIt, RandomIt, Compare)", 3);
+            add("size_t", "typedef", 22); add("static_cast", "keyword", 14); add("struct", "keyword", 14); add("swap", "void (T &, T &)", 3);
+            add("system", "int (const char *)", 3); add("setw", "unspecified (int)", 3); add("sort", "void (RandomIt, RandomIt)", 3);
+            showCompletion(std::move(items), doc().cursor, -1, false, false);
+            continue;
+        }
         if (tok.starts_with("dlg:")) {   // test hook: open a project dialog
             const auto which = tok.substr(4);
             if (which == "new") newProjectOpen();
