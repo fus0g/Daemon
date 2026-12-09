@@ -364,36 +364,25 @@ bool App::explorerKey(const KeyEvent& k) {
     if (k.ctrl || k.alt) return false;
     const auto& rows = explorer_.rows();
     const int n = static_cast<int>(rows.size());
-    int i = explorer_.indexOfSelected();
-    auto go = [&](int to) {
-        if (n == 0) return;
-        to = std::clamp(to, 0, n - 1);
-        explorer_.select(rows[static_cast<std::size_t>(to)].node->path.string());
-        sideReveal_ = true;
-    };
+    const int i = explorer_.indexOfSelected();
+    ui::TreeRow cur;
+    if (i >= 0) { cur.branch = rows[static_cast<std::size_t>(i)].node->dir; cur.expanded = rows[static_cast<std::size_t>(i)].node->expanded; }
+    const ui::TreeKey nav = ui::treeKey(k, i, n, i >= 0 ? &cur : nullptr);
+    if (nav.kind != ui::TreeKey::Kind::None) {
+        FileNode* nd = nav.index >= 0 ? rows[static_cast<std::size_t>(nav.index)].node : nullptr;
+        switch (nav.kind) {
+            case ui::TreeKey::Kind::Select:
+                if (nav.parent) { if (FileNode* parent = explorer_.parentOf(*nd)) { explorer_.select(parent->path.string()); sideReveal_ = true; } }
+                else { explorer_.select(nd->path.string()); sideReveal_ = true; }
+                break;
+            case ui::TreeKey::Kind::Expand: explorer_.setExpanded(*nd, true); break;
+            case ui::TreeKey::Kind::Collapse: explorer_.setExpanded(*nd, false); break;
+            case ui::TreeKey::Kind::Activate: activateRow(*nd); break;
+            case ui::TreeKey::Kind::None: break;
+        }
+        return true;
+    }
     switch (k.key) {
-        case Key::Up: go(i < 0 ? 0 : i - 1); break;
-        case Key::Down: go(i + 1); break;
-        case Key::Home: go(0); break;
-        case Key::End: go(n - 1); break;
-        case Key::PageUp: go(i - 10); break;
-        case Key::PageDown: go(i + 10); break;
-        case Key::Right:
-            if (i >= 0 && rows[static_cast<std::size_t>(i)].node->dir) {
-                FileNode* nd = rows[static_cast<std::size_t>(i)].node;
-                if (!nd->expanded) explorer_.setExpanded(*nd, true); else go(i + 1);
-            }
-            break;
-        case Key::Left:
-            if (i >= 0) {
-                FileNode* nd = rows[static_cast<std::size_t>(i)].node;
-                if (nd->dir && nd->expanded) explorer_.setExpanded(*nd, false);
-                else if (FileNode* parent = explorer_.parentOf(*nd)) { explorer_.select(parent->path.string()); sideReveal_ = true; }
-            }
-            break;
-        case Key::Enter:
-            if (i >= 0) activateRow(*rows[static_cast<std::size_t>(i)].node);
-            break;
         case Key::F5: explorer_.refresh(); setMessage("Refreshed", false, 1.5f); break;
         case Key::F2: beginRename(sel); break;
         case Key::Delete: beginDelete(sel, k.shift); break;

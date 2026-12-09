@@ -18,7 +18,6 @@ target_sources(daemon_services
     update.cppm
   PRIVATE
     cmake.cpp
-    explorer.cpp
     gdb.cpp
     git.cpp
     glsl.cpp

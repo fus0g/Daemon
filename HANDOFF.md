@@ -31,18 +31,19 @@ User-facing description: `README.md` (overview) and `docs/USER_GUIDE.md` (full f
   - the text buffer, syntax highlighter and document model;
   - the Markdown parser and layout;
   - the terminal emulator and terminal view;
-  - menus, tooltips, scrollbars and text-field helpers (`darksister.widgets`, `App::painter()`).
+  - the file-tree model, directory watcher and file operations (`darksister.filetree`);
+  - menus, the tree view, tab strips, tooltips, scrollbars and text-field helpers (`darksister.widgets`, `App::painter()`).
 
   Daemon keeps thin re-export modules under its old names (`libs/text/*.cppm`, `libs/services/terminal.cppm`, `app/mdview.cppm`).
   `ide::Document` derives from `darksister::TextDocument` and adds the LSP fields.
-- Checked: 16 window states compared pixel for pixel before and after (stash the working tree while capturing, because git
+- Checked: 19 window states compared pixel for pixel before and after (stash the working tree while capturing, because git
   markers show in the explorer). Two things vary between runs on their own: git blame's "N minutes ago", and a hover highlight
   where the real mouse pointer happens to be.
 - Not checked: mouse use of menus, terminal mouse selection, menu-bar dropdowns, and the settings, outline, debugger, notebook and
   scrolled build-panel scrollbars. The build-panel, outline and settings scrollbars are now clamped to their track.
 - Still drawn by `App` itself:
   - the code editor view (gutter, selections, caret, minimap, diagnostics, inlays, blame): the next candidate;
-  - tab strips, the explorer tree, dialogs and prompts;
+  - what a tree row says (git letters, problem badges, drag and drop), tab layout and animation, dialogs and prompts;
   - completion and hover popups (and the completion list's own scrollbar), and the terminal scrollback indicator;
   - the settings page, toolbar, activity bar, git and debugger panels.
 

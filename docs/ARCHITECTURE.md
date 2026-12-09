@@ -19,7 +19,8 @@ The window and renderer framework is a separate project, [darksister](https://gi
 `darksister.input`, `darksister.geometry`, `darksister.util`, `darksister.layout`, `darksister.damage`, and the parts that came
 from Daemon and are reusable: `darksister.textbuffer`, `darksister.syntax`, `darksister.textdocument` (the editor model),
 `darksister.markdown` (parser), `darksister.mdview` (Markdown layout), `darksister.terminal` (VT emulator) and
-`darksister.widgets` (`ui::Painter`, `ui::Menu`, tooltips, scrollbars, text-field helpers, the terminal view). `App::painter()`
+`darksister.filetree` (file-tree model, directory watcher, file operations) and `darksister.widgets` (`ui::Painter`, `ui::Menu`,
+`ui::TreeView`, `ui::drawTabs`, tooltips, scrollbars, text-field helpers, the terminal view). `App::painter()`
 hands the widgets Daemon's draw list, font, scale and colours (`theme::widgets()`). New reusable code goes there, not into Daemon. It imports nothing of Daemon and reads no environment variables; Daemon
 passes in what it wants (`WindowConfig`, `RendererConfig`, `FontSources`, `setLogSink` in `app/impl/core.cpp` and `app/cli.cpp`).
 Daemon's own icon designs (file types, toolbar, the helm logo) are `app/icons.cppm` (`AppIcons`), built from darksister's toolkit.
@@ -42,7 +43,7 @@ Daemon code is in namespace `ide` and writes `using namespace darksister;` after
 | `daemon.services.search` | globs, `Matcher` (literal/regex/case/word), file listing (git or walk), `run`, `replaceInText/File` |
 | `daemon.services.terminal` | VT/xterm emulator (cells, scrollback, alt screen, colours, bracketed paste), re-exported from `darksister.terminal` |
 | `daemon.services.project` | project templates (`createProject`), recent projects (`DaemonState`, `~/.config/daemon/state.json`) |
-| `daemon.services.explorer` | `Explorer` file-tree model, `fsops` (create/rename/trash/copy/move), `DirWatcher` (inotify) |
+| `daemon.services.explorer` (re-exported from `darksister.filetree`) | `Explorer` file-tree model, `fsops` (create/rename/trash/copy/move), `DirWatcher` (inotify) |
 | `daemon.app.theme` / `daemon.app.options` | colours (`ide::theme::*`), command-line options |
 | `daemon.app` | `class App` |
 

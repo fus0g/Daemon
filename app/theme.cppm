@@ -61,7 +61,7 @@ inline constexpr Color syntax(Tok t) {
 
 // The colours of darksister's widgets (menus, tooltips, scrollbars, text fields) in this theme.
 inline const ui::Theme& widgets() {
-    static const ui::Theme t{.text = text, .dim = dim, .border = border, .selection = selection, .accent = accent, .scrollbar = scrollbar};
+    static const ui::Theme t{.text = text, .dim = dim, .border = border, .selection = selection, .accent = accent, .rowIdle = sideSel, .rowHover = sideHover, .guide = guide, .scrollbar = scrollbar};
     return t;
 }
 }  // namespace theme

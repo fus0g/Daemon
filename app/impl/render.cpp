@@ -193,84 +193,72 @@ void App::drawSidebar() {
         uiLabel(sd.x + 20 * s, y + lhh, lhh, "Open one with Ctrl+Shift+O", theme::accent, sd.right() - 8 * s);
     } else {
         const auto& rows = explorer_.rows();
-        const float sy = std::round(sideScroll_), indent = std::round(16 * s);
-        const int first = std::max(0, static_cast<int>(std::floor(sy / rh)));
-        const int last = std::min(static_cast<int>(rows.size()) - 1, static_cast<int>(std::floor((sy + L_.sideList.h) / rh)));
         const std::string activePath = docs_.empty() ? std::string() : doc().path;
-        for (int i = first; i <= last; ++i) {
-            const auto& row = rows[static_cast<std::size_t>(i)];
-            const FileNode& nd = *row.node;
-            const float y = L_.sideList.y + static_cast<float>(i) * rh - sy;
-            const Rect rr{sd.x + 6 * s, y + 1, sd.w - 12 * s, rh - 2};
-            const bool selected = nd.path.string() == explorer_.selected();
-            const bool active = !activePath.empty() && nd.path.string() == activePath;
-            if (selected && sideFocus_) fill(rr, theme::selection, 6 * s);
-            else if (selected) fill(rr, theme::sideSel, 6 * s);
-            else if (active) fill(rr, theme::accent.alpha(40), 6 * s);
-            else if (i == hoverRow_ && !fdrag_.active) fill(rr, theme::sideHover, 6 * s);
-            if (fdrag_.active && !fdrag_.target.empty() && nd.dir && nd.path == fdrag_.target) {
-                fill(rr, theme::accent.alpha(46), 6 * s);
-                const float t = std::max(1.0f, std::round(1.5f * s));
-                fill(rr.x, rr.y, rr.w, t, theme::accent.alpha(170)); fill(rr.x, rr.bottom() - t, rr.w, t, theme::accent.alpha(170));
-                fill(rr.x, rr.y, t, rr.h, theme::accent.alpha(170)); fill(rr.right() - t, rr.y, t, rr.h, theme::accent.alpha(170));
-            }
-            const float x = sd.x + 12 * s + static_cast<float>(row.depth) * indent;
-            for (int lvl = 0; lvl < row.depth; ++lvl)
-                fill(std::round(sd.x + 12 * s + static_cast<float>(lvl) * indent + indent * 0.5f), y, std::max(1.0f, std::round(s * 0.5f)), rh, theme::guide);
-            Color nameColor = nd.name.starts_with('.') ? theme::dim : (nd.dir ? theme::text : Color::rgb(0xb9bdc6));
-            if (active) nameColor = Color::rgb(0xffffff).mix(theme::accent, 0.25f);
-            float nameMax = sd.right() - 10 * s;
-            float rightEdge = sd.right() - 22 * s;
-            const std::string pathStr = nd.path.lexically_normal().string();
-            Color gitColor{};
-            bool hasGit = false;
-            if (auto gf = gitFiles_.find(pathStr); gf != gitFiles_.end()) {   // git status letter (files, untracked folders)
-                const git::Entry& ge = gf->second;
-                const char ch = ge.x == '?' ? 'U' : (ge.conflicted() ? '!' : (ge.y != ' ' ? ge.y : ge.x));
-                gitColor = (ch == 'U' || ch == 'A') ? Color::rgb(0x73c990) : ch == 'D' || ch == '!' ? Color::rgb(0xe06c75) : ch == 'R' ? Color::rgb(0x61afef) : Color::rgb(0xe5c07b);
-                const std::string letter(1, ch);
-                const float lw = uiW(letter);
-                uiLabel(rightEdge - lw, y, rh, letter, gitColor);
-                rightEdge -= lw + 10 * s;
-                hasGit = true;
-            } else if (nd.dir && gitDirs_.contains(pathStr)) {   // folder containing changes: a dot
-                const float dot = std::round(6 * s);
-                fill(rightEdge - dot, y + (rh - dot) / 2, dot, dot, Color::rgb(0xe5c07b), dot / 2);
-                rightEdge -= dot + 10 * s;
-            }
-            if (hasGit && !active) nameColor = gitColor;
-            nameMax = std::min(nameMax, rightEdge - 6 * s);
-            if (auto pc = problemCounts_.find(nd.path.string()); pc != problemCounts_.end()) {   // problems in this file / folder
-                const auto [errs, warns] = pc->second;
-                const Color pcol = errs > 0 ? Color::rgb(0xf2777a) : Color::rgb(0xe5c07b);
-                if (!nd.dir) nameColor = pcol;
-                const int cnt = errs + warns;
-                const std::string txt = cnt > 99 ? "99+" : std::to_string(cnt);
-                const float bw = std::max(uiW(txt) + 12 * s, 20 * s), bh = std::round(uiH() + 2 * s);
-                const Rect badge{rightEdge - bw, y + (rh - bh) / 2, bw, bh};
-                fill(badge, pcol.alpha(46), bh / 2);
-                uiLabelC(badge.x + badge.w / 2, badge.y, badge.h, txt, pcol);
-                nameMax = badge.x - 6 * s;
-            }
-            const bool cutPending = fileClip_.cut && std::ranges::find(fileClip_.paths, nd.path) != fileClip_.paths.end();
-            if (cutPending) nameColor = nameColor.alpha(110);
-            const float fade = cutPending ? 0.45f : (nd.name.starts_with('.') ? 0.7f : 1.0f);
-            if (nd.dir) {
-                const int cs = std::max(8, static_cast<int>(std::round(iconSize() * 0.55f)));
-                Icons::chevron(dl_, font_, x + (indent - static_cast<float>(cs)) / 2, y + (rh - static_cast<float>(cs)) / 2, cs, nd.expanded,
-                               selected && sideFocus_ ? Color::rgb(0xffffff) : theme::dim);
-            }
-            const float ix = x + indent, iy = y + (rh - iconSize()) / 2;
-            if (nd.dir) drawFolderIcon(ix, iy, nd.name, nd.expanded, fade);
-            else drawFileIcon(ix, iy, nd.name, fade);
-            uiLabel(ix + iconSize() + 8 * s, y, rh, nd.name, nameColor, nameMax);
-        }
-        const float contentH = static_cast<float>(rows.size()) * rh, listH = L_.sideList.h;
-        if (contentH > listH) {
-            const float maxS = std::max(1.0f, contentH - listH * 0.5f);
-            auto p = painter();
-            p.scrollbar(ui::scrollThumb(sd.right() - 9 * s, 5 * s, L_.sideList.y, listH, contentH + listH * 0.5f, sy, maxS, 24 * s));
-        }
+        ui::TreeView tree;
+        tree.rowH = rh;
+        tree.chevronSize = std::max(8, static_cast<int>(std::round(iconSize() * 0.55f)));
+        tree.focused = sideFocus_;
+        auto p = painter();
+        tree.draw(p, sd, L_.sideList, sideScroll_, static_cast<int>(rows.size()),
+            [&](int i) {
+                const auto& row = rows[static_cast<std::size_t>(i)];
+                const FileNode& nd = *row.node;
+                ui::TreeRow r;
+                r.depth = row.depth;
+                r.branch = nd.dir;
+                r.expanded = nd.expanded;
+                r.selected = nd.path.string() == explorer_.selected();
+                r.active = !activePath.empty() && nd.path.string() == activePath;
+                r.hover = i == hoverRow_ && !fdrag_.active;
+                r.drop = fdrag_.active && !fdrag_.target.empty() && nd.dir && nd.path == fdrag_.target;
+                return r;
+            },
+            [&](int i, const ui::TreeRow& tr, float y, float ix) {
+                const FileNode& nd = *rows[static_cast<std::size_t>(i)].node;
+                const bool active = tr.active;
+                Color nameColor = nd.name.starts_with('.') ? theme::dim : (nd.dir ? theme::text : Color::rgb(0xb9bdc6));
+                if (active) nameColor = Color::rgb(0xffffff).mix(theme::accent, 0.25f);
+                float nameMax = sd.right() - 10 * s;
+                float rightEdge = sd.right() - 22 * s;
+                const std::string pathStr = nd.path.lexically_normal().string();
+                Color gitColor{};
+                bool hasGit = false;
+                if (auto gf = gitFiles_.find(pathStr); gf != gitFiles_.end()) {   // git status letter (files, untracked folders)
+                    const git::Entry& ge = gf->second;
+                    const char ch = ge.x == '?' ? 'U' : (ge.conflicted() ? '!' : (ge.y != ' ' ? ge.y : ge.x));
+                    gitColor = (ch == 'U' || ch == 'A') ? Color::rgb(0x73c990) : ch == 'D' || ch == '!' ? Color::rgb(0xe06c75) : ch == 'R' ? Color::rgb(0x61afef) : Color::rgb(0xe5c07b);
+                    const std::string letter(1, ch);
+                    const float lw = uiW(letter);
+                    uiLabel(rightEdge - lw, y, rh, letter, gitColor);
+                    rightEdge -= lw + 10 * s;
+                    hasGit = true;
+                } else if (nd.dir && gitDirs_.contains(pathStr)) {   // folder containing changes: a dot
+                    const float dot = std::round(6 * s);
+                    fill(rightEdge - dot, y + (rh - dot) / 2, dot, dot, Color::rgb(0xe5c07b), dot / 2);
+                    rightEdge -= dot + 10 * s;
+                }
+                if (hasGit && !active) nameColor = gitColor;
+                nameMax = std::min(nameMax, rightEdge - 6 * s);
+                if (auto pc = problemCounts_.find(nd.path.string()); pc != problemCounts_.end()) {   // problems in this file / folder
+                    const auto [errs, warns] = pc->second;
+                    const Color pcol = errs > 0 ? Color::rgb(0xf2777a) : Color::rgb(0xe5c07b);
+                    if (!nd.dir) nameColor = pcol;
+                    const int cnt = errs + warns;
+                    const std::string txt = cnt > 99 ? "99+" : std::to_string(cnt);
+                    const float bw = std::max(uiW(txt) + 12 * s, 20 * s), bh = std::round(uiH() + 2 * s);
+                    const Rect badge{rightEdge - bw, y + (rh - bh) / 2, bw, bh};
+                    fill(badge, pcol.alpha(46), bh / 2);
+                    uiLabelC(badge.x + badge.w / 2, badge.y, badge.h, txt, pcol);
+                    nameMax = badge.x - 6 * s;
+                }
+                const bool cutPending = fileClip_.cut && std::ranges::find(fileClip_.paths, nd.path) != fileClip_.paths.end();
+                if (cutPending) nameColor = nameColor.alpha(110);
+                const float fade = cutPending ? 0.45f : (nd.name.starts_with('.') ? 0.7f : 1.0f);
+                const float iy = y + (rh - iconSize()) / 2;
+                if (nd.dir) drawFolderIcon(ix, iy, nd.name, nd.expanded, fade);
+                else drawFileIcon(ix, iy, nd.name, fade);
+                uiLabel(ix + iconSize() + 8 * s, y, rh, nd.name, nameColor, nameMax);
+            });
     }
 
     drawOutline();
@@ -284,42 +272,29 @@ void App::drawSidebar() {
 }
 
 void App::drawTabs(Pane& p) {
-    const float s = S();
-    fill(p.tabsR, theme::stripBg);
-    const bool focusedPane = &p == activePane_;
-    const int xs = std::max(8, static_cast<int>(std::round(uiH() * 0.62f)));
-    auto fade = [](Color c, float a) { return c.alpha(static_cast<std::uint8_t>(static_cast<float>(c.a) * a)); };
+    std::vector<ui::Tab> tabs;
+    tabs.reserve(p.draw.size());
     for (const auto& e : p.draw) {
-        const Rect& t = e.tab;
-        if (t.w < 2) continue;
-        const bool live = e.index >= 0;
-        const bool dragged = tabDrag_.active && e.doc == tabDrag_.doc;
-        const float al = e.alpha * (dragged ? 0.35f : 1.0f);
-        const bool active = live && e.doc == p.cur;
-        const bool hover = live && hoverPane_ == &p && e.index == hoverTab_;
-        if (active) {
-            fill(t, fade(theme::editorBg, al), 9 * s);
-            fill(t.x, t.y + t.h - 12 * s, t.w, 12 * s, fade(theme::editorBg, al));  // square off the bottom: merges with the editor
-            fill(t.x + 12 * s, t.y, std::max(0.0f, t.w - 24 * s), std::round(2 * s), fade(focusedPane ? theme::accent : theme::accent.alpha(90), al), std::round(s));
-        } else if (hover) {
-            fill(t.x + 1 * s, t.y + 3 * s, t.w - 2 * s, t.h - 3 * s, fade(Color::rgb(0x15171b), al), 8 * s);
-        }
-        const float ix = t.x + 14 * s;
-        drawFileIcon(ix, t.y + (t.h - iconSize()) / 2 + s, e.name, (active ? 1.0f : 0.7f) * al);
-        const Color tc = fade(active && focusedPane ? theme::text : (active ? Color::rgb(0xb4b8c1) : theme::dim), al);
-        uiLabel(ix + iconSize() + 8 * s, t.y + s, t.h, e.name, tc, e.close.x - 2 * s);
-        if (!live) continue;
-        const bool overClose = hoverPane_ == &p && hoverClose_ == e.index;
-        if (e.doc->modified() && !overClose) {
-            const float dot = std::round(7 * s);
-            fill(e.close.x + (e.close.w - dot) / 2, t.y + (t.h - dot) / 2 + s, dot, dot, fade(theme::accent, al), dot / 2);
-        } else if (active || hover) {
-            const float bs = std::round(18 * s);
-            if (overClose) fill(e.close.x + (e.close.w - bs) / 2, t.y + (t.h - bs) / 2 + s, bs, bs, Color::rgb(0xffffff, 28), 5 * s);
-            AppIcons::tool(dl_, font_, std::round(e.close.x + (e.close.w - static_cast<float>(xs)) / 2), std::round(t.y + (t.h - static_cast<float>(xs)) / 2 + s), xs,
-                        ToolIcon::Close, overClose ? Color::rgb(0xffffff) : theme::dim);
-        }
+        ui::Tab t;
+        t.rect = e.tab;
+        t.close = e.close;
+        t.name = e.name;
+        t.live = e.index >= 0;
+        t.alpha = e.alpha;
+        t.dragged = tabDrag_.active && e.doc == tabDrag_.doc;
+        t.active = t.live && e.doc == p.cur;
+        t.hover = t.live && hoverPane_ == &p && e.index == hoverTab_;
+        t.overClose = hoverPane_ == &p && hoverClose_ == e.index;
+        t.modified = t.live && e.doc->modified();
+        tabs.push_back(std::move(t));
     }
+    ui::TabStyle style{.stripBg = theme::stripBg, .activeBg = theme::editorBg};
+    style.iconSize = iconSize();
+    style.closeSize = std::max(8, static_cast<int>(std::round(uiH() * 0.62f)));
+    auto painter = this->painter();
+    ui::drawTabs(painter, p.tabsR, tabs, &p == activePane_, style,
+                 [this](float x, float y, const std::string& name, float alpha) { drawFileIcon(x, y, name, alpha); },
+                 [this](float x, float y, int size, Color c) { AppIcons::tool(dl_, font_, x, y, size, ToolIcon::Close, c); });
 }
 
 std::vector<std::string> App::crumbParts(const Document& d) const {
