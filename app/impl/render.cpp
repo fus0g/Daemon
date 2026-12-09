@@ -465,47 +465,25 @@ void App::drawEditor(Document& d) {
 }
 
 void App::drawPrompt() {
-    const Rect& p = L_.prompt;
-    const float s = S(), hair = std::max(1.0f, std::round(s * 0.5f));
-    fill(p, theme::promptBg);
-    fill(p.x, p.y, p.w, hair, theme::border);
-    promptInputs_.clear();
-    for (std::size_t i = 0; i < prompt_.fields.size(); ++i) {
-        const Field& f = prompt_.fields[i];
-        const float rowY = p.y + static_cast<float>(i) * L_.rowH;
-        const bool active = static_cast<int>(i) == prompt_.active;
-        float x = p.x + 16 * s;
-        const std::string lab = f.label + ":";
-        uiLabel(x, rowY, L_.rowH, lab, active ? theme::accent : theme::dim);
-        x += uiW(lab) + 10 * s;
-
-        float rightPad = 12 * s;
-        std::string info;
-        if (inFindMode() && i == 0) {
-            info = matchSummary();
-            rightPad = uiW(info) + uiW("Aa") + 50 * s;
-        }
-        const float maxX = p.right() - rightPad;
-        // Scroll the field so the caret stays visible.
-        std::size_t startByte = 0;
-        while (startByte < f.cur && uiW(std::string_view(f.text).substr(startByte, f.cur - startByte)) > maxX - x - 8 * s)
-            startByte = utf8Next(f.text, startByte);
-        const std::string_view shown = std::string_view(f.text).substr(startByte);
-        promptInputs_.emplace_back(Rect{x - 4 * s, rowY, maxX - x + 4 * s, L_.rowH}, static_cast<int>(i));
-        if (active) drawFieldSelection(f, startByte, x, maxX, rowY + 5 * s, L_.rowH - 10 * s);
-        uiLabel(x, rowY, L_.rowH, shown, theme::text, maxX);
-        if (active && caretOn_ && focused_) {
-            const float cx = x + uiW(std::string_view(f.text).substr(startByte, f.cur - startByte));
-            fill(std::round(cx), rowY + 7 * s, std::max(2.0f, std::round(1.4f * s)), L_.rowH - 14 * s, theme::caret, s);
-        }
-        if (inFindMode() && i == 0) {
+    const Rect& bar = L_.prompt;
+    const float s = S();
+    std::vector<ui::PromptField> fields;
+    for (const Field& f : prompt_.fields) { ui::PromptField pf; static_cast<LineEdit&>(pf) = f; pf.label = f.label; fields.push_back(std::move(pf)); }
+    std::string info;
+    if (inFindMode()) info = matchSummary();
+    ui::PromptStyle st;
+    st.bg = theme::promptBg; st.border = theme::border; st.text = theme::text; st.dim = theme::dim; st.accent = theme::accent; st.caret = theme::caret;
+    auto p = painter();
+    promptInputs_ = ui::drawPromptBar(p, bar, L_.rowH, fields, prompt_.active, caretOn_ && focused_, st,
+        [&](int i) { return inFindMode() && i == 0 ? uiW(info) + uiW("Aa") + 50 * s : 12 * s; },
+        [&](int i, const Rect& row) {
+            if (!inFindMode() || i != 0) return;
             const float chipW = uiW("Aa") + 16 * s;
-            const Rect chip{p.right() - 14 * s - chipW, rowY + 5 * s, chipW, L_.rowH - 10 * s};
+            const Rect chip{row.right() - 14 * s - chipW, row.y + 5 * s, chipW, L_.rowH - 10 * s};
             if (matchCase_) fill(chip, theme::accent.alpha(60), 5 * s);
             uiLabel(chip.x + 8 * s, chip.y, chip.h, "Aa", matchCase_ ? theme::accent : theme::lineNum);
-            uiLabelR(chip.x - 12 * s, rowY, L_.rowH, info, theme::dim);
-        }
-    }
+            uiLabelR(chip.x - 12 * s, row.y, L_.rowH, info, theme::dim);
+        });
 }
 
 std::string App::matchSummary() {
@@ -541,48 +519,43 @@ void App::drawStatus() {
         return;
     }
 
-    float x = r.w - std::round(16 * s) - chipW;
-    const float gap = std::round(18 * s);
-    auto seg = [&](const std::string& t, Color c = theme::dim) { x = uiLabelR(x, r.y, r.h, t, c) - gap; };
-    seg(d.lang ? d.lang->name : "Plain Text", theme::text.mix(theme::dim, 0.3f));
-    seg(d.buf.crlf() ? "CRLF" : "LF");
-    seg("UTF-8");
-    seg(d.useTabs ? "Tabs" : std::format("Spaces: {}", d.tabWidth));
+    auto statusPainter = painter();
+    ui::StatusRow row(statusPainter, r, r.w - std::round(16 * s) - chipW, std::round(18 * s));
+    const float gap = row.gap;
+    float& x = row.x;
+    row.text(d.lang ? d.lang->name : "Plain Text", theme::text.mix(theme::dim, 0.3f));
+    row.text(d.buf.crlf() ? "CRLF" : "LF", theme::dim);
+    row.text("UTF-8", theme::dim);
+    row.text(d.useTabs ? "Tabs" : std::format("Spaces: {}", d.tabWidth), theme::dim);
     std::string pos = std::format("Ln {}, Col {}", d.cursor.line + 1, displayCol(d.buf.line(d.cursor.line), d.cursor.col, d.tabWidth) + 1);
     if (d.hasSelection()) pos += std::format(" ({} selected)", utf8Length(d.selectedText()));
-    seg(pos);
+    row.text(pos, theme::dim);
     if (!gitBranch_.empty()) {   // current branch, ahead / behind and whether the work tree has changes
         std::string t = gitBranch_;
         if (gitAhead_) t += std::format(" \xE2\x86\x91{}", gitAhead_);
         if (gitBehind_) t += std::format(" \xE2\x86\x93{}", gitBehind_);
         if (!gitEntries_.empty()) t += std::format("  \xE2\x80\xA2 {}", gitEntries_.size());
-        x = uiLabelR(x, r.y, r.h, t, gitEntries_.empty() ? theme::dim : Color::rgb(0xe5c07b));
-        const int ip = std::max(12, static_cast<int>(std::round(uiH() * 0.95f)));
-        Icons::glyph(dl_, font_, x - static_cast<float>(ip) - 4 * s, r.y + (r.h - static_cast<float>(ip)) / 2, ip, 0xF062C, theme::dim);
-        x -= static_cast<float>(ip) + 4 * s + gap;
+        row.textTight(t, gitEntries_.empty() ? theme::dim : Color::rgb(0xe5c07b));
+        row.icon(0xF062C, std::max(12, static_cast<int>(std::round(uiH() * 0.95f))), 4 * s, theme::dim);
     }
 
     // Language server and diagnostics.
     if (isCppDoc(d) || !lspStatus_.empty()) {
-        const float dot = std::round(7 * s);
+        const float dotD = std::round(7 * s);
         if (!lspStatus_.empty()) {
             const bool ok = lsp_ && lsp_->ready();
             const bool starting = lsp_ && lsp_->state() == LspClient::State::Starting;
             const Color dc = ok ? Color::rgb(0x6aab73) : (starting ? diagColor(2) : theme::lineNum);
-            x = uiLabelR(x, r.y, r.h, lspStatus_, theme::dim);
-            x -= dot + 6 * s;
-            fill(x, r.y + (r.h - dot) / 2, dot, dot, dc, dot / 2);
-            x -= gap;
+            row.textTight(lspStatus_, theme::dim);
+            row.light(dotD, dc, 6 * s, gap);
         }
         if (auto it = diags_.find(d.path); it != diags_.end()) {
             int errs = 0, warns = 0;
             for (const auto& dg : it->second) { if (dg.severity == 1) ++errs; else if (dg.severity == 2) ++warns; }
             auto badge = [&](int n, Color c) {
                 if (n == 0) return;
-                x = uiLabelR(x, r.y, r.h, std::to_string(n), c);
-                x -= dot + 5 * s;
-                fill(x, r.y + (r.h - dot) / 2, dot, dot, c, dot / 2);
-                x -= 12 * s;
+                row.textTight(std::to_string(n), c);
+                row.light(dotD, c, 5 * s, 12 * s);
             };
             badge(warns, diagColor(2));
             badge(errs, diagColor(1));

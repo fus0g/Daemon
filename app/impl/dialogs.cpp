@@ -42,7 +42,7 @@ std::string App::uniqueProjectName(const std::string& parent, const std::string&
 
 void App::newProjectOpen() {
     const std::string keepLoc = dlg_.location.text;
-    dlg_ = {};
+    dlg_ = {}; dlgHits_.hover = -1;
     dlg_.kind = DlgKind::NewProject;
     std::string loc = !state_.lastLocation.empty() ? state_.lastLocation : (fs::path(homeDir()) / "Projects").string();
     std::error_code ec;
@@ -58,8 +58,8 @@ void App::newProjectOpen() {
 
 void App::browseRefresh() {
     dlg_.entries.clear();
-    dlg_.sel = -1;
-    dlg_.scroll = 0;
+    dlg_.list.sel = -1;
+    dlg_.list.scroll = 0;
     std::error_code ec;
     for (fs::directory_iterator it(dlg_.dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
         std::error_code e2;
@@ -112,7 +112,7 @@ void App::browseOpen(bool forLocation) {
 
 void App::browseOpenBuiltin(bool forLocation) {
     const DlgKind from = dlg_.kind;
-    if (from != DlgKind::NewProject) dlg_ = {};
+    if (from != DlgKind::NewProject) dlg_ = {}; dlgHits_.hover = -1;
     dlg_.kind = DlgKind::Browse;
     dlg_.forLocation = forLocation;
     dlg_.pathFocus = true;
@@ -136,8 +136,8 @@ void App::browseGo(const std::string& dir) {
 
 void App::browseConfirm() {
     std::string target = dlg_.dir;
-    if (dlg_.sel >= 0 && dlg_.sel < static_cast<int>(dlg_.entries.size()))
-        target = (fs::path(dlg_.dir) / dlg_.entries[static_cast<std::size_t>(dlg_.sel)].name).string();
+    if (dlg_.list.sel >= 0 && dlg_.list.sel < static_cast<int>(dlg_.entries.size()))
+        target = (fs::path(dlg_.dir) / dlg_.entries[static_cast<std::size_t>(dlg_.list.sel)].name).string();
     if (dlg_.forLocation) {
         dlg_.location = {target, target.size()};
         dlg_.kind = DlgKind::NewProject;
@@ -236,14 +236,14 @@ void App::dlgKey(const KeyEvent& k) {
             const int n = static_cast<int>(d.entries.size());
             if (d.pathFocus) {
                 if (k.key == Key::Enter) { browseGo(d.path.text); d.pathFocus = false; return; }
-                if (k.key == Key::Down && n > 0) { d.pathFocus = false; d.sel = 0; return; }
+                if (k.key == Key::Down && n > 0) { d.pathFocus = false; d.list.sel = 0; return; }
                 editText(d.path, k);
                 return;
             }
             switch (k.key) {
-                case Key::Up: d.sel = std::max(0, d.sel - 1); dlgScrollToSel(); return;
-                case Key::Down: d.sel = std::min(n - 1, d.sel + 1); dlgScrollToSel(); return;
-                case Key::Right: if (d.sel >= 0 && d.sel < n) browseGo((fs::path(d.dir) / d.entries[static_cast<std::size_t>(d.sel)].name).string()); return;
+                case Key::Up: d.list.sel = std::max(0, d.list.sel - 1); dlgScrollToSel(); return;
+                case Key::Down: d.list.sel = std::min(n - 1, d.list.sel + 1); dlgScrollToSel(); return;
+                case Key::Right: if (d.list.sel >= 0 && d.list.sel < n) browseGo((fs::path(d.dir) / d.entries[static_cast<std::size_t>(d.list.sel)].name).string()); return;
                 case Key::Left: case Key::Backspace: browseGo(fs::path(d.dir).parent_path().string()); return;
                 case Key::Enter: browseConfirm(); return;
                 default: break;
@@ -255,10 +255,8 @@ void App::dlgKey(const KeyEvent& k) {
 }
 
 void App::dlgScrollToSel() {
-    const float rowH = std::round(34 * S());
-    const float top = dlg_.sel * rowH;
-    if (top < dlg_.scroll) dlg_.scroll = top;
-    else if (top + rowH > dlg_.scroll + browseListH_) dlg_.scroll = top + rowH - browseListH_;
+    dlg_.list.rowH = std::round(34 * S());
+    dlg_.list.scrollToSel(browseListH_);
 }
 
 void App::dlgClick(Button b, float x, float y) {
@@ -319,7 +317,7 @@ void App::dlgClick(Button b, float x, float y) {
     if (id >= kDlgEntry && id < kDlgEntry + 400) {
         const int i = id - kDlgEntry;
         d.pathFocus = false;
-        d.sel = i;
+        d.list.sel = i;
         if (dbl && i < static_cast<int>(d.entries.size())) browseGo((fs::path(d.dir) / d.entries[static_cast<std::size_t>(i)].name).string());
         return;
     }
@@ -329,7 +327,7 @@ void App::dlgScroll(float dy) {
     Dialog& d = dlg_;
     if (d.kind == DlgKind::Welcome) d.recentScroll = std::clamp(d.recentScroll + dy, 0.0f, std::max(0.0f, dlgRecentMax_));
     else if (d.kind == DlgKind::Settings) d.setScroll = std::clamp(d.setScroll + dy, 0.0f, std::max(0.0f, settingsMax_));
-    else if (d.kind == DlgKind::Browse) d.scroll = std::clamp(d.scroll + dy, 0.0f, std::max(0.0f, static_cast<float>(d.entries.size()) * std::round(34 * S()) - browseListH_));
+    else if (d.kind == DlgKind::Browse) { d.list.rowH = std::round(34 * S()); d.list.wheel(dy, static_cast<int>(d.entries.size()), browseListH_); }
 }
 
 void App::dlgButton(const Rect& r, std::string_view label, int id, bool primary, char32_t icon) {
@@ -562,16 +560,18 @@ void App::drawBrowse(const Rect& r) {
     browseListH_ = listBottom - listTop;
     fill(cx, listTop, cw_, browseListH_, Color::rgb(0x07080a), 10 * s);
     const float rowH = std::round(34 * s);
-    dlg_.scroll = std::clamp(dlg_.scroll, 0.0f, std::max(0.0f, static_cast<float>(dlg_.entries.size()) * rowH - browseListH_));
+    dlg_.list.rowH = rowH;
+    dlg_.list.topPad = 4 * s;
+    dlg_.list.clamp(static_cast<int>(dlg_.entries.size()), browseListH_);
     if (dlg_.entries.empty()) uiLabel(cx + 16 * s, listTop + 10 * s, rowH, "No sub-folders here", theme::lineNum);
     for (std::size_t i = 0; i < dlg_.entries.size() && i < 399; ++i) {
-        const float ry = listTop + 4 * s + static_cast<float>(i) * rowH - dlg_.scroll;
+        const float ry = dlg_.list.rowY(listTop, static_cast<int>(i));
         if (ry + rowH < listTop || ry > listTop + browseListH_) continue;
         const bool full = ry >= listTop && ry + rowH <= listTop + browseListH_;
         const Rect row{cx + 6 * s, ry, cw_ - 12 * s, rowH - 2 * s};
         const int id = kDlgEntry + static_cast<int>(i);
         if (full) dlgHit(row, id);
-        const bool sel = dlg_.sel == static_cast<int>(i);
+        const bool sel = dlg_.list.sel == static_cast<int>(i);
         if (sel) fill(row, theme::accent.alpha(80), 7 * s);
         else if (dlgHot(id)) fill(row, Color::rgb(0xffffff, 16), 7 * s);
         const BrowseEntry& e = dlg_.entries[i];
@@ -585,8 +585,8 @@ void App::drawBrowse(const Rect& r) {
         }
     }
     const float bh = std::round(40 * s), bw = std::round(120 * s);
-    const std::string target = dlg_.sel >= 0 && dlg_.sel < static_cast<int>(dlg_.entries.size())
-                                   ? (fs::path(dlg_.dir) / dlg_.entries[static_cast<std::size_t>(dlg_.sel)].name).string() : dlg_.dir;
+    const std::string target = dlg_.list.sel >= 0 && dlg_.list.sel < static_cast<int>(dlg_.entries.size())
+                                   ? (fs::path(dlg_.dir) / dlg_.entries[static_cast<std::size_t>(dlg_.list.sel)].name).string() : dlg_.dir;
     uiLabel(cx, r.bottom() - 30 * s - bh, bh, target, theme::dim, r.right() - 40 * s - 2 * bw - 40 * s);
     dlgButton({r.right() - 32 * s - bw, r.bottom() - 30 * s - bh, bw, bh}, dlg_.forLocation ? "Select" : "Open", kDlgOk, true);
     dlgButton({r.right() - 32 * s - 2 * bw - 12 * s, r.bottom() - 30 * s - bh, bw, bh}, "Cancel", kDlgBrowseCancel, false);

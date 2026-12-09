@@ -927,36 +927,42 @@ void App::drawCompletion() {
     if (!comp_.open || comp_.shown.empty() || docs_.empty()) return;
     Document& active = doc();
     const Document& d = comp_.owner ? *comp_.owner : active;
-    const float s = S(), cell = cw(), line = lh(), rowH = std::round(line + 4 * s);
+    const float s = S(), cell = cw(), line = lh();
     const int n = static_cast<int>(comp_.shown.size());
     const int rows = std::min(n, kCompletionRows);
-    // Size to the longest visible entry.
-    std::size_t maxLabel = 0, maxDetail = 0;
+    ui::PopupContent pc;
+    pc.total = n;
+    pc.first = comp_.scroll;
+    pc.sel = comp_.sel - comp_.scroll;
+    pc.cell = cell;
+    pc.lineH = line;
     for (int i = comp_.scroll; i < comp_.scroll + rows; ++i) {
         const auto& it = comp_.all[static_cast<std::size_t>(comp_.shown[static_cast<std::size_t>(i)])];
-        std::string_view lab = it.label;
-        while (!lab.empty() && lab.front() == ' ') lab.remove_prefix(1);
-        maxLabel = std::max(maxLabel, utf8Length(lab));
-        maxDetail = std::max(maxDetail, !it.module.empty() ? it.module.size() + 7 : !it.include.empty() ? it.include.size() + 2 : utf8Length(it.detail));
+        ui::PopupItem pi;
+        const KindIcon ki = completionKindIcon(it.kind);
+        pi.glyph = ki.glyph;
+        pi.glyphColor = ki.color;
+        pi.label = it.label;
+        while (!pi.label.empty() && pi.label.front() == ' ') pi.label.erase(0, 1);
+        pi.detail = !it.module.empty() ? "import " + it.module : !it.include.empty() ? "+ " + it.include : it.detail;
+        pc.rows.push_back(std::move(pi));
     }
+    std::size_t maxDetail = 0;
+    for (const auto& pi : pc.rows) maxDetail = std::max(maxDetail, utf8Length(pi.detail));
     maxDetail = std::min<std::size_t>(maxDetail, 28);
-    const float iconW = std::round(26 * s);
-    float w = iconW + static_cast<float>(std::min<std::size_t>(maxLabel, 60) + maxDetail + 4) * cell + 22 * s;
     // A footer for the selected entry with everything the list had to cut: return type, name and all parameters with their types.
-    std::string footDetail, footLabel;
     if (comp_.sel >= 0 && comp_.sel < n) {
         const auto& si = comp_.all[static_cast<std::size_t>(comp_.shown[static_cast<std::size_t>(comp_.sel)])];
-        footLabel = si.label;
-        while (!footLabel.empty() && footLabel.front() == ' ') footLabel.erase(0, 1);
-        footDetail = si.detail;
+        pc.footLabel = si.label;
+        while (!pc.footLabel.empty() && pc.footLabel.front() == ' ') pc.footLabel.erase(0, 1);
+        pc.footDetail = si.detail;
         const bool fn = si.kind == 2 || si.kind == 3 || si.kind == 4;
-        if (!fn && utf8Length(footLabel) <= 60 && utf8Length(footDetail) <= maxDetail) footLabel.clear();   // nothing was cut
+        if (!fn && utf8Length(pc.footLabel) <= 60 && utf8Length(pc.footDetail) <= maxDetail) pc.footLabel.clear();   // nothing was cut
     }
-    const float footH = footLabel.empty() ? 0.0f : rowH + 6 * s;
-    const float footW = (static_cast<float>(utf8Length(footDetail) + utf8Length(footLabel) + (footDetail.empty() ? 0 : 2)) + 2) * cell + 24 * s;
-    w = std::min(std::max(w, footW), L_.editor.w * 0.9f);
-    const float listH = static_cast<float>(rows) * rowH + 8 * s;
-    const float h = listH + footH;
+    pc.maxWidth = L_.editor.w * 0.9f;
+    auto painterP = painter();
+    const ui::PopupMetrics pm = ui::popupMetrics(painterP, pc);
+    const float rowH = pm.rowH, iconW = pm.iconW, w = pm.w, h = pm.h;
     const float sx = std::round(d.scrollX), sy = std::round(d.scrollY);
     float x, y;
     const NbView* nbv = isNotebook(active) && comp_.owner != &active ? notebooks_.at(&active).get() : nullptr;
@@ -977,42 +983,9 @@ void App::drawCompletion() {
     const Rect r{x, y, w, h};
     compRect_ = r;
     compRowH_ = rowH;
-    glassPanel(r, 10 * s);
-    for (int i = 0; i < rows; ++i) {
-        const int idx = comp_.scroll + i;
-        const auto& it = comp_.all[static_cast<std::size_t>(comp_.shown[static_cast<std::size_t>(idx)])];
-        const float ry = r.y + 4 * s + static_cast<float>(i) * rowH;
-        if (idx == comp_.sel) fill(r.x + 4 * s, ry, r.w - 8 * s, rowH, theme::accent.alpha(110), 6 * s);
-        {
-            const KindIcon ki = completionKindIcon(it.kind);
-            const int ip = std::max(12, static_cast<int>(std::round(16 * s)));
-            const Glyph& g = font_.icon(ki.glyph, ip);
-            dl_.glyph(g, r.x + 10 * s, ry + (rowH - static_cast<float>(ip)) / 2 + font_.iconBaseline(ip), ki.color);
-        }
-        std::string lab = it.label;
-        while (!lab.empty() && lab.front() == ' ') lab.erase(0, 1);
-        const float ty = ry + (rowH - line) / 2;
-        label(r.x + 10 * s + iconW - 2 * s, ty, lab, theme::text, r.right() - 10 * s - static_cast<float>(maxDetail) * cell);
-        if (!it.detail.empty() || !it.include.empty() || !it.module.empty()) {
-            std::string det = !it.module.empty() ? "import " + it.module : !it.include.empty() ? "+ " + it.include : it.detail;
-            if (utf8Length(det) > maxDetail) { det.resize(maxDetail); }
-            label(r.right() - 10 * s - static_cast<float>(utf8Length(det)) * cell, ty, det, Color::rgb(0x7a7e88));
-        }
-    }
-    if (n > rows) {
-        const float tx = r.right() - 5 * s, th = (listH - 8 * s) * static_cast<float>(rows) / static_cast<float>(n);
-        const float ty = r.y + 4 * s + (listH - 8 * s - th) * static_cast<float>(comp_.scroll) / static_cast<float>(n - rows);
-        fill(tx, ty, 2.5f * s, th, theme::scrollbar, 1.2f * s);
-    }
-    if (footH > 0) {
-        const float fy = r.y + listH;
-        fill(r.x + 8 * s, fy - 1, r.w - 16 * s, std::max(1.0f, std::round(0.8f * s)), theme::border);
-        const float fty = fy + (footH - line) / 2 + 1;
-        float fx = r.x + 12 * s;
-        const float fmax = r.right() - 10 * s;
-        if (!footDetail.empty()) { label(fx, fty, footDetail, theme::dim, fmax); fx += static_cast<float>(utf8Length(footDetail) + 2) * cell; }
-        label(fx, fty, footLabel, theme::text, fmax);
-    }
+    ui::PopupStyle ps;
+    ps.text = theme::text; ps.dim = theme::dim; ps.accent = theme::accent; ps.border = theme::border; ps.scrollbar = theme::scrollbar;
+    ui::drawPopup(painterP, r, pc, pm, ps);
 }
 
 void App::hoverMoved() {

@@ -126,7 +126,7 @@ std::string lower(std::string s) { for (auto& c : s) c = static_cast<char>(std::
 }  // namespace
 
 void App::settingsOpen(const std::string& section) {
-    dlg_ = {};
+    dlg_ = {}; dlgHits_.hover = -1;
     dlg_.kind = DlgKind::Settings;
     dlg_.setSection = 0;
     const auto secs = settings::sections();

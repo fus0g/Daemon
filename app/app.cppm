@@ -13,6 +13,7 @@ import darksister.geometry;
 import darksister.layout;
 import darksister.widgets;
 import darksister.dialog;
+import darksister.controls;
 import darksister.codeview;
 import daemon.app.options;
 import daemon.app.theme;
@@ -1636,8 +1637,7 @@ private:
         TextBox path;
         std::string dir;
         std::vector<BrowseEntry> entries;
-        int sel = -1;
-        float scroll = 0;
+        ui::ListBox list;   // the selection and scroll of the entries
         // settings
         int setSection = 0, setFocus = -1;   // setFocus: -2 search box, >= 0 the row whose text is being edited
         float setScroll = 0;
@@ -1669,10 +1669,10 @@ private:
     Trust trust_ = Trust::Trusted;
     bool restricted() const { return explorer_.isOpen() && trust_ != Trust::Trusted; }
     void trustCheck();                   // after a folder was opened: look up the decision, ask when there is none
-    void trustOpen() { dlg_ = {}; dlg_.kind = DlgKind::Trust; dirty_ = true; }
+    void trustOpen() { dlg_ = {}; dlgHits_.hover = -1; dlg_.kind = DlgKind::Trust; dirty_ = true; }
     void trustAnswer(Trust t);
     void drawTrust(const Rect& r);
-    void welcomeOpen() { dlg_ = {}; dlg_.kind = DlgKind::Welcome; dirty_ = true; }
+    void welcomeOpen() { dlg_ = {}; dlgHits_.hover = -1; dlg_.kind = DlgKind::Welcome; dirty_ = true; }
 
     std::string uniqueProjectName(const std::string& parent, const std::string& base);
 

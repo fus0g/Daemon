@@ -412,8 +412,8 @@ void App::drawToolbar() {
 
     // Action cluster.
     const Rect& cl = tool_.cluster;
-    fill(cl, Color::rgb(0xffffff, 34), cl.h / 2);
-    fill(cl.x + hair, cl.y + hair, cl.w - 2 * hair, cl.h - 2 * hair, Color::rgb(0x0d0e11), cl.h / 2 - hair);
+    auto uip = painter();
+    ui::pill(uip, cl);
     const int ip = std::max(14, static_cast<int>(std::round(cl.h * 0.6f)));
     struct Btn { const Rect* r; char32_t glyph; Color color; bool enabled; int id; bool primary; };
     const bool canRun = !busy && target_ >= 0;
@@ -432,8 +432,7 @@ void App::drawToolbar() {
         const Rect circle{r.x + (r.w - d) / 2, r.y + 3 * s, d, d};
         if (hot) fill(circle, Color::rgb(0xffffff, 30), d / 2);
         else if (b.id == 4 && busy) fill(circle, Color::rgb(0xffffff, 22), d / 2);
-        Icons::glyph(dl_, font_, std::round(r.x + (r.w - static_cast<float>(ip)) / 2), std::round(r.y + (r.h - static_cast<float>(ip)) / 2), ip, b.glyph,
-                     b.enabled ? (b.id == 5 ? theme::danger : b.color) : fade(b.color, 0.32f));   // Stop turns red while something runs
+        ui::centeredGlyph(uip, r, ip, b.glyph, b.enabled ? (b.id == 5 ? theme::danger : b.color) : fade(b.color, 0.32f));   // Stop turns red while something runs
     }
     // Dividers between the groups (run | build | stop).
     for (const Rect* r : {&tool_.debug, &tool_.reload}) {

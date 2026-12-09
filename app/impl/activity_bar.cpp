@@ -106,15 +106,12 @@ void App::activityClick(int i) {
 void App::drawActivityBar() {
     const Rect& a = L_.activity;
     if (a.w <= 0) return;
-    const float s = S(), hair = std::max(1.0f, std::round(0.8f * s));
+    const float s = S();
     const int ip = std::max(15, static_cast<int>(std::round(activityCell() * 0.64f)));
     const bool hasErrors = !problems_.empty() ||
                            std::ranges::any_of(shownProblems_, [](const Problem& p) { return p.severity == Severity::Error; });
-    for (int g = 0; g < 3; ++g) {   // white outline, dark fill (same as the toolbar pill)
-        const Rect pill = activityPill(g);
-        fill(pill, Color::rgb(0xffffff, 34), pill.w / 2);
-        fill(pill.x + hair, pill.y + hair, pill.w - 2 * hair, pill.h - 2 * hair, Color::rgb(0x0d0e11), pill.w / 2 - hair);
-    }
+    auto p = painter();
+    for (int g = 0; g < 3; ++g) ui::pill(p, activityPill(g));   // white outline, dark fill (same as the toolbar pill)
     for (int i = 0; i < 7; ++i) {
         const Rect r = activityRect(i);
         const bool active = activityActive(i), hot = hoverAct_ == i + 1;
@@ -123,10 +120,10 @@ void App::drawActivityBar() {
         const Color col = active ? theme::accent.mix(Color::rgb(0xffffff), 0.14f) : Color::rgb(0xffffff);   // the active view's icon takes the accent
         // Material Design icons: file-tree, source-branch, script-text-play (output), console-line (terminal), alert.
         static constexpr std::array<char32_t, 7> glyphs = {0xF13D2, 0xF062C, 0xF1728, 0xF07B7, 0xF002A, 0xF0349, 0xF00E4};
-        Icons::glyph(dl_, font_, ix, iy, ip, glyphs[static_cast<std::size_t>(i)], col);
+        ui::centeredGlyph(p, r, ip, glyphs[static_cast<std::size_t>(i)], col);
         if (i == 4 && hasErrors) {
             const float d = std::round(7 * s);
-            fill(ix + static_cast<float>(ip) - d * 0.6f, iy - d * 0.2f, d, d, theme::danger, d / 2);
+            ui::dot(p, ix + static_cast<float>(ip) - d * 0.6f, iy - d * 0.2f, d, theme::danger);
         }
     }
 }
