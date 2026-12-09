@@ -53,7 +53,7 @@ void App::draw() {
     const Rect& isl = L_.island;
     blameRect_ = {};
     for (Node* n : leaves()) {
-        Pane& p = *n->pane;
+        Pane& p = *n->content;
         fill(p.rect, theme::editorBg);
         if (!p.cur) continue;
         const PaneCtx sv = enterPane(p);
@@ -69,7 +69,7 @@ void App::draw() {
     for (Node* n : splits()) carve(n->gap);
     if (L_.side.w > 1) drawSidebar();
     for (Node* n : leaves()) {
-        Pane& p = *n->pane;
+        Pane& p = *n->content;
         const PaneCtx sv = enterPane(p);
         drawTabs(p);
         if (p.cur) drawCrumbs();
@@ -82,7 +82,7 @@ void App::draw() {
         carve({pn.x, pn.bottom(), pn.w, H - pn.bottom()});  // rows that overflow the bottom edge
         carve(pn, -L_.radius);
     }
-    for (Node* n : leaves()) carve(n->pane->rect, -L_.radius);
+    for (Node* n : leaves()) carve(n->content->rect, -L_.radius);
     if (L_.side.w > 1) {
         if (sideAnim_ > 0.002f && sideAnim_ < 0.998f) carve({L_.activity.x, L_.side.y, W - L_.activity.x, L_.side.h});  // clip content sliding past the edge
         carve(L_.side, -L_.radius);
@@ -93,7 +93,7 @@ void App::draw() {
         const float t = std::max(1.0f, std::round(S() * 0.8f));
         const Color oc = Color::rgb(0xffffff, 34);
         auto outline = [&](const Rect& r) { if (r.w > 8 && r.h > 8) dl_.ring(font_, r.x, r.y, r.w, r.h, oc, L_.radius, t); };
-        for (Node* n : leaves()) outline(n->pane->rect);
+        for (Node* n : leaves()) outline(n->content->rect);
         if (L_.side.w > 1) outline(L_.side);
         if (L_.panel.h > 0.5f) outline(L_.panel);
     }

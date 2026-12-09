@@ -179,7 +179,7 @@ void App::gitTick(Clock::time_point now) {
     if (jobs_.size() > 0) pollJobs();
     if (!gitRoot_) return;
     if (focused_ && now >= gitNextPoll_) { gitNextPoll_ = now + std::chrono::seconds(8); gitRefresh(); }
-    for (Node* n : leaves()) if (n->pane->cur) gitUpdateDoc(*n->pane->cur, now);
+    for (Node* n : leaves()) if (n->content->cur) gitUpdateDoc(*n->content->cur, now);
 }
 
 std::string App::blameText(const git::Commit& c) {

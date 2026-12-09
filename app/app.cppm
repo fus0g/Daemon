@@ -15,6 +15,7 @@ import darksister.widgets;
 import darksister.dialog;
 import darksister.controls;
 import darksister.panels;
+import darksister.splits;
 import darksister.codeview;
 import daemon.app.options;
 import daemon.app.theme;
@@ -97,8 +98,8 @@ private:
         float rowH = 0;
     };
     struct Pane;
-    struct Node;
-    enum class Zone;
+    using Node = ui::SplitNode<Pane>;   // the editor panes' split tree (darksister.splits)
+    using Zone = ui::DropZone;
     enum class Act { Open, NewFile, NewFolder, Rename, Trash, DeleteForever, Copy, Cut, Paste, Duplicate, CopyPath,
                      CopyRelPath, Refresh, NewWindow };
     // darksister's popup menu; an item's id indexes menuActions_.
@@ -569,7 +570,7 @@ private:
     std::vector<Node*> splits();
     Pane* paneOfDoc(const Document* d);
     Node* nodeOfPane(const Pane* p) {
-        for (Node* n : leaves()) if (n->pane.get() == p) return n;
+        for (Node* n : leaves()) if (n->content.get() == p) return n;
         return nullptr;
     }
     int docIndex(const Document* d) const {
@@ -577,12 +578,11 @@ private:
         return -1;
     }
     Pane* paneAt(float x, float y) {
-        for (Node* n : leaves()) if (n->pane->rect.contains(x, y)) return n->pane.get();
+        for (Node* n : leaves()) if (n->content->rect.contains(x, y)) return n->content.get();
         return nullptr;
     }
     Node* gapAt(float x, float y);
 
-    static bool pruneNode(std::unique_ptr<Node>& n);
 
     // Reconciles panes with the document list: drops closed tabs, puts new documents into the active pane,
     // removes empty panes and makes the pane of the current document the active one.
@@ -1845,15 +1845,6 @@ private:
             bool built = false;
         } stack;
     };
-    struct Node {
-        std::unique_ptr<Pane> pane;          // leaf
-        bool sideBySide = true;              // internal node: children left | right (true) or top / bottom (false)
-        float ratio = 0.5f;
-        std::unique_ptr<Node> a, b;
-        Rect rect, gap;
-        bool leaf() const { return pane != nullptr; }
-    };
-    enum class Zone { None, Tabs, Center, Left, Right, Top, Bottom };
     struct TabDrag {
         Document* doc = nullptr;
         Pane* from = nullptr;

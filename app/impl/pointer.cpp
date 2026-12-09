@@ -118,9 +118,7 @@ void App::onPointerMove(float lx, float ly) {
     win_.setCursor(c);
 
     if (splitDragNode_) {
-        Node& n = *splitDragNode_;
-        if (n.sideBySide) n.ratio = (mx_ - n.rect.x - n.gap.w / 2) / std::max(1.0f, n.rect.w - n.gap.w);
-        else n.ratio = (my_ - n.rect.y - n.gap.h / 2) / std::max(1.0f, n.rect.h - n.gap.h);
+        ui::dragGap(*splitDragNode_, mx_, my_);
         dirty_ = true;
     }
     if (fdrag_.pending && !fdrag_.active && std::hypot(mx_ - fdrag_.sx, my_ - fdrag_.sy) > 6 * S()) fdrag_.active = true;
@@ -159,10 +157,10 @@ void App::onPointerMove(float lx, float ly) {
     int hb = titleButtonAt(mx_, my_), ht = -1, hc = -1;
     Pane* hp = nullptr;
     for (Node* n : leaves())
-        if (const int i = n->pane->bar.tabAt(mx_, my_); i >= 0) {
-            hp = n->pane.get();
+        if (const int i = n->content->bar.tabAt(mx_, my_); i >= 0) {
+            hp = n->content.get();
             ht = i;
-            if (n->pane->bar.onClose(i, mx_, my_)) hc = ht;
+            if (n->content->bar.onClose(i, mx_, my_)) hc = ht;
         }
     if (hp != hoverPane_) { hoverPane_ = hp; dirty_ = true; }
     const int hAct = activityAt(mx_, my_);
@@ -249,12 +247,7 @@ void App::updateDropTarget() {
         return;
     }
     const Rect body{p->rect.x, p->tabsR.bottom(), p->rect.w, std::max(1.0f, p->rect.h - p->tabsR.h)};
-    const float fx = (mx_ - body.x) / body.w, fy = (my_ - body.y) / body.h;
-    Zone z = Zone::Center;
-    if (fx < 0.28f) z = Zone::Left;
-    else if (fx > 0.72f) z = Zone::Right;
-    else if (fy < 0.28f) z = Zone::Top;
-    else if (fy > 0.72f) z = Zone::Bottom;
+    Zone z = ui::dropZoneAt(body, mx_, my_);
     if (p == d.from && p->tabs.size() == 1) z = Zone::Center;  // nothing to split off
     d.zone = z;
 }
@@ -273,14 +266,7 @@ void App::splitPane(Pane* target, Zone z, Document* doc) {
     auto fresh = std::make_unique<Pane>();
     fresh->tabs = {doc};
     fresh->cur = doc;
-    auto oldLeaf = std::make_unique<Node>();
-    oldLeaf->pane = std::move(leafNode->pane);
-    auto newLeaf = std::make_unique<Node>();
-    newLeaf->pane = std::move(fresh);
-    leafNode->sideBySide = z == Zone::Left || z == Zone::Right;
-    leafNode->ratio = 0.5f;
-    if (z == Zone::Left || z == Zone::Top) { leafNode->a = std::move(newLeaf); leafNode->b = std::move(oldLeaf); }
-    else { leafNode->a = std::move(oldLeaf); leafNode->b = std::move(newLeaf); }
+    ui::splitLeaf(*leafNode, z, std::move(fresh));
 }
 
 void App::performDrop() {
@@ -306,15 +292,7 @@ void App::drawTabDrag() {
     const float s = S();
     if (Pane* p = tabDrag_.target; p && tabDrag_.zone != Zone::None) {
         const Rect body{p->rect.x, p->tabsR.bottom(), p->rect.w, std::max(1.0f, p->rect.h - p->tabsR.h)};
-        Rect hl = body;
-        switch (tabDrag_.zone) {
-            case Zone::Left: hl = {body.x, body.y, body.w / 2, body.h}; break;
-            case Zone::Right: hl = {body.x + body.w / 2, body.y, body.w / 2, body.h}; break;
-            case Zone::Top: hl = {body.x, body.y, body.w, body.h / 2}; break;
-            case Zone::Bottom: hl = {body.x, body.y + body.h / 2, body.w, body.h / 2}; break;
-            case Zone::Center: hl = {body.x + 6 * s, body.y + 6 * s, body.w - 12 * s, body.h - 12 * s}; break;
-            default: break;
-        }
+        const Rect hl = ui::dropZoneRect(body, tabDrag_.zone, s);
         if (tabDrag_.zone == Zone::Tabs) {
             // Insertion marker between tabs.
             int skip = -1;

@@ -51,7 +51,7 @@ bool App::stepAnimations(float dt) {
     chase(sideAnim_, sidebar_ ? 1.0f : 0.0f, 14.0f);
     chase(bar_.anim, bar_.shown ? 1.0f : 0.0f, 12.0f);
     for (Node* n : leaves())
-        if (n->pane->bar.step(dt, snap)) moving = true;
+        if (n->content->bar.step(dt, snap)) moving = true;
     return moving;
 }
 
@@ -143,7 +143,7 @@ void App::layout() {
     // Editor panes: split tree inside the island, each pane with its own tab strip, breadcrumbs, gutter and minimap.
     syncPanes();
     layoutTree(*root_, L_.island, m);
-    for (Node* n : leaves()) layoutPane(*n->pane, n->pane.get() == activePane_, promptH);
+    for (Node* n : leaves()) layoutPane(*n->content, n->content.get() == activePane_, promptH);
     {
         Pane& ap = *activePane_;   // the rest of the app works on the active pane through L_
         L_.tabs = ap.tabsR; L_.crumbs = ap.crumbs; L_.editor = ap.editor; L_.minimap = ap.minimap;
@@ -189,100 +189,48 @@ void App::layoutFrame(const FrameSizes& f) {
     t.compute(F.root, f.W, f.H);
 }
 
-auto App::leaves() -> std::vector<Node*> {
-    std::vector<Node*> out;
-    std::function<void(Node*)> walk = [&](Node* n) {
-        if (!n) return;
-        if (n->leaf()) out.push_back(n);
-        else { walk(n->a.get()); walk(n->b.get()); }
-    };
-    walk(root_.get());
-    return out;
-}
+auto App::leaves() -> std::vector<Node*> { return ui::leavesOf(root_.get()); }
 
-auto App::splits() -> std::vector<Node*> {
-    std::vector<Node*> out;
-    std::function<void(Node*)> walk = [&](Node* n) {
-        if (!n || n->leaf()) return;
-        out.push_back(n);
-        walk(n->a.get());
-        walk(n->b.get());
-    };
-    walk(root_.get());
-    return out;
-}
+auto App::splits() -> std::vector<Node*> { return ui::splitsOf(root_.get()); }
 
 auto App::paneOfDoc(const Document* d) -> Pane* {
     for (Node* n : leaves())
-        if (std::ranges::find(n->pane->tabs, d) != n->pane->tabs.end()) return n->pane.get();
+        if (std::ranges::find(n->content->tabs, d) != n->content->tabs.end()) return n->content.get();
     return nullptr;
 }
 
-auto App::gapAt(float x, float y) -> Node* {
-    const float pad = 3 * S();
-    for (Node* n : splits()) {
-        Rect g = n->gap;
-        g.x -= pad; g.y -= pad; g.w += 2 * pad; g.h += 2 * pad;
-        if (g.contains(x, y)) return n;
-    }
-    return nullptr;
-}
-
-bool App::pruneNode(std::unique_ptr<Node>& n) {   // true when the subtree holds no tabs at all
-    if (n->leaf()) return n->pane->tabs.empty();
-    const bool ea = pruneNode(n->a), eb = pruneNode(n->b);
-    if (ea && eb) return true;
-    if (ea) { auto keep = std::move(n->b); n = std::move(keep); }
-    else if (eb) { auto keep = std::move(n->a); n = std::move(keep); }
-    return false;
-}
+auto App::gapAt(float x, float y) -> Node* { return ui::gapAt(root_.get(), x, y, S()); }
 
 void App::syncPanes() {
     if (!root_) {
         root_ = std::make_unique<Node>();
-        root_->pane = std::make_unique<Pane>();
-        activePane_ = root_->pane.get();
+        root_->content = std::make_unique<Pane>();
+        activePane_ = root_->content.get();
     }
     std::unordered_set<Document*> alive;
     for (auto& d : docs_) alive.insert(d.get());
     std::unordered_set<Document*> assigned;
     for (Node* n : leaves())
-        std::erase_if(n->pane->tabs, [&](Document* d) { return !alive.contains(d) || !assigned.insert(d).second; });
-    if (!std::ranges::contains(leaves(), activePane_, [](Node* n) { return n->pane.get(); })) activePane_ = leaves().front()->pane.get();
+        std::erase_if(n->content->tabs, [&](Document* d) { return !alive.contains(d) || !assigned.insert(d).second; });
+    if (!std::ranges::contains(leaves(), activePane_, [](Node* n) { return n->content.get(); })) activePane_ = leaves().front()->content.get();
     for (auto& d : docs_)
         if (!assigned.contains(d.get())) activePane_->tabs.push_back(d.get());
-    if (pruneNode(root_)) { /* no documents: keep the (empty) root */ }
-    if (!std::ranges::contains(leaves(), activePane_, [](Node* n) { return n->pane.get(); })) activePane_ = leaves().front()->pane.get();
+    if (ui::pruneSplits(root_, [](const Pane& p) { return p.tabs.empty(); })) { /* no documents: keep the (empty) root */ }
+    if (!std::ranges::contains(leaves(), activePane_, [](Node* n) { return n->content.get(); })) activePane_ = leaves().front()->content.get();
     if (!docs_.empty()) {
         Document* c = docs_[static_cast<std::size_t>(std::clamp(cur_, 0, static_cast<int>(docs_.size()) - 1))].get();
         if (Pane* p = paneOfDoc(c)) { activePane_ = p; p->cur = c; }
     }
     for (Node* n : leaves()) {
-        Pane& p = *n->pane;
+        Pane& p = *n->content;
         if (p.cur && std::ranges::find(p.tabs, p.cur) == p.tabs.end()) p.cur = nullptr;
         if (!p.cur && !p.tabs.empty()) p.cur = p.tabs.back();
     }
 }
 
 void App::layoutTree(Node& n, Rect r, float gap) {
-    n.rect = r;
-    if (n.leaf()) { n.pane->rect = r; return; }
-    const float s = S();
-    if (n.sideBySide) {
-        const float usable = std::max(0.0f, r.w - gap);
-        n.ratio = std::clamp(n.ratio, std::min(0.5f, 160 * s / std::max(1.0f, usable)), std::max(0.5f, 1.0f - 160 * s / std::max(1.0f, usable)));
-        const float wa = std::round(usable * n.ratio);
-        n.gap = {r.x + wa, r.y, gap, r.h};
-        layoutTree(*n.a, {r.x, r.y, wa, r.h}, gap);
-        layoutTree(*n.b, {r.x + wa + gap, r.y, usable - wa, r.h}, gap);
-    } else {
-        const float usable = std::max(0.0f, r.h - gap);
-        n.ratio = std::clamp(n.ratio, std::min(0.5f, 120 * s / std::max(1.0f, usable)), std::max(0.5f, 1.0f - 120 * s / std::max(1.0f, usable)));
-        const float ha = std::round(usable * n.ratio);
-        n.gap = {r.x, r.y + ha, r.w, gap};
-        layoutTree(*n.a, {r.x, r.y, r.w, ha}, gap);
-        layoutTree(*n.b, {r.x, r.y + ha + gap, r.w, usable - ha}, gap);
-    }
+    ui::layoutSplits(n, r, gap, S());
+    for (Node* l : ui::leavesOf(&n)) l->content->rect = l->rect;
 }
 
 void App::layoutPane(Pane& p, bool active, float promptH) {

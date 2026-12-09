@@ -28,20 +28,20 @@ void App::saveSession(bool force) {
 
     std::function<json::Value(Node&)> dump = [&](Node& n) -> json::Value {
         auto o = json::object();
-        if (n.leaf()) {
+        if (n.isLeaf()) {
             auto tabs = json::array();
             int cur = -1;
-            for (Document* d : n.pane->tabs) {
+            for (Document* d : n.content->tabs) {
                 if (auto pv = previews_.find(d); pv != previews_.end()) {   // a Markdown preview is remembered by its source file
                     if (!pv->second.src || !inside(pv->second.src->path, rootPath)) continue;
-                    if (d == n.pane->cur) cur = static_cast<int>(tabs.array()->size());
+                    if (d == n.content->cur) cur = static_cast<int>(tabs.array()->size());
                     auto t = json::object();
                     t.set("preview", pv->second.src->path);
                     tabs.push(std::move(t));
                     continue;
                 }
                 if (!inside(d->path, rootPath)) continue;   // untitled buffers and files of other projects are not remembered
-                if (d == n.pane->cur) cur = static_cast<int>(tabs.array()->size());
+                if (d == n.content->cur) cur = static_cast<int>(tabs.array()->size());
                 auto t = json::object();
                 t.set("path", d->path);
                 t.set("line", d->cursor.line);
@@ -134,7 +134,7 @@ bool App::restoreSession() {
                 ++i;
             }
             if (pane->tabs.empty() && std::ranges::none_of(pendingPreviews, [&](const auto& p) { return p.pane == pane.get(); })) return nullptr;
-            node->pane = std::move(pane);
+            node->content = std::move(pane);
             return node;
         }
         auto a = build(v["a"]), b = build(v["b"]);
