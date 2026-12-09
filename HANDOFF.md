@@ -44,7 +44,7 @@ User-facing description: `README.md` (overview) and `docs/USER_GUIDE.md` (full f
   scrolled build-panel scrollbars. The build-panel, outline and settings scrollbars are now clamped to their track.
 - Still drawn by `App` itself:
   - bars, lists and popups (`darksister.controls`: pills, status row, `ListBox`, completion popup, prompt bar);
-  - the dialog parts (`darksister.dialog`: modal panel, `ui::Hits`, button, text field, check box, chip, action row); the dialogs themselves (welcome, new project, folder browser, settings, trust) are still Daemon's compositions;
+  - the dialog parts (`darksister.dialog`: modal panel, `ui::Hits`, button, text field, check box, chip, action row, and the settings-page toggle, stepper, icon buttons, section rows); the dialogs themselves (welcome, new project, folder browser, settings, trust) are still Daemon's compositions;
   - the minimap (`ui::Minimap`), the scrollbar mouse helpers and the tab bar model (`ui::TabBar`: animation, window, hit tests, drop marker);
   - the caret animation and mouse selection (`ui::CaretAnimator`, `ClickCounter`, `pressInText`, `dragSelect`);
   - what a tree row says (git letters, problem badges, drag and drop), tab layout and animation, dialogs and prompts;

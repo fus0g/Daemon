@@ -240,12 +240,8 @@ void App::drawSettings(const Rect& r) {
     y += std::round(36 * s) + 14 * s;
     for (std::size_t i = 0; i < secs.size(); ++i) {
         const Rect row{r.x + 12 * s, y, sideW - 24 * s, std::round(34 * s)};
-        const int id = kSetSection + static_cast<int>(i);
-        dlgHit(row, id);
-        const bool on = !searching && d.setSection == static_cast<int>(i);
-        if (on) fill(row, theme::accent.alpha(60), 8 * s);
-        else if (dlgHot(id)) fill(row, Color::rgb(0xffffff, 16), 8 * s);
-        uiLabel(row.x + 14 * s, row.y, row.h, secs[i], on ? theme::text : theme::dim, row.right() - 8 * s);
+        auto p = painter();
+        ui::sectionRow(p, dlgHits_, theme::dialog(), row, secs[i], kSetSection + static_cast<int>(i), !searching && d.setSection == static_cast<int>(i));
         y += row.h + 2 * s;
     }
     const float bh = std::round(36 * s);
@@ -265,6 +261,7 @@ void App::drawSettings(const Rect& r) {
     d.setScroll = std::clamp(d.setScroll, 0.0f, settingsMax_);
     const settings::Settings& cur = settings::current();
     const auto switchW = std::round(44 * s), switchH = std::round(24 * s);
+    auto uip = painter();
 
     for (std::size_t i = 0; i < shown.size(); ++i) {
         const settings::Def& def = *shown[i];
@@ -281,30 +278,12 @@ void App::drawSettings(const Rect& r) {
             case settings::Type::Bool: {
                 const bool on = cur.b(def.key);
                 const Rect sw{cxr - switchW, cy, switchW, switchH};
-                if (whole) dlgHit(sw, base);
-                fill(sw, on ? theme::accent : Color::rgb(0xffffff, dlgHot(base) ? 70 : 44), switchH / 2);
-                if (!on) fill(sw.x + 1, sw.y + 1, sw.w - 2, sw.h - 2, Color::rgb(0x07080a), switchH / 2 - 1);
-                const float kn = switchH - std::round(8 * s);
-                fill(on ? sw.right() - kn - 4 * s : sw.x + 4 * s, sw.y + 4 * s, kn, kn, on ? Color::rgb(0xffffff) : theme::dim, kn / 2);
+                ui::toggle(uip, dlgHits_, theme::dialog(), sw, on, base, whole);
                 cxr = sw.x;
                 break;
             }
             case settings::Type::Int: {
-                const float bsz = std::round(28 * s);
-                auto round = [&](float x, int part, char32_t glyph) {
-                    const Rect b{x, ry + (rowH - bsz) / 2, bsz, bsz};
-                    if (whole) dlgHit(b, base + part);
-                    const bool hot = dlgHot(base + part);
-                    fill(b, Color::rgb(0xffffff, hot ? 60 : 34), bsz / 2);
-                    fill(b.x + 1, b.y + 1, b.w - 2, b.h - 2, hot ? Color::rgb(0x15171b) : Color::rgb(0x0a0b0d), bsz / 2 - 1);
-                    const int ip = std::max(12, static_cast<int>(std::round(bsz * 0.6f)));
-                    Icons::glyph(dl_, font_, b.x + (bsz - static_cast<float>(ip)) / 2, b.y + (bsz - static_cast<float>(ip)) / 2, ip, glyph, theme::text);
-                };
-                round(cxr - bsz, 2, 0xF0415);   // plus
-                const float vw = std::round(70 * s);
-                uiLabelC(cxr - bsz - vw / 2, ry, rowH, std::to_string(cur.i(def.key)) + (def.unit.empty() ? "" : " " + def.unit), theme::text);
-                round(cxr - bsz - vw - bsz, 1, 0xF0376);   // minus
-                cxr -= 2 * bsz + vw;
+                cxr = ui::stepper(uip, dlgHits_, theme::dialog(), cxr, ry, rowH, std::to_string(cur.i(def.key)) + (def.unit.empty() ? "" : " " + def.unit), base + 1, base + 2, whole);
                 break;
             }
             case settings::Type::Text: {
@@ -328,10 +307,7 @@ void App::drawSettings(const Rect& r) {
         if (!dflt && whole) {   // reset to default
             const float rs = std::round(26 * s);
             const Rect rb{cxr - rs - 12 * s, ry + (rowH - rs) / 2, rs, rs};
-            dlgHit(rb, base + 3);
-            if (dlgHot(base + 3)) fill(rb, Color::rgb(0xffffff, 26), rs / 2);
-            const int ip = std::max(12, static_cast<int>(std::round(rs * 0.62f)));
-            Icons::glyph(dl_, font_, rb.x + (rs - static_cast<float>(ip)) / 2, rb.y + (rs - static_cast<float>(ip)) / 2, ip, 0xF0450, theme::dim);
+            ui::flatIconButton(uip, dlgHits_, theme::dialog(), rb, 0xF0450, base + 3);
             cxr = rb.x;
         }
         // label + help
