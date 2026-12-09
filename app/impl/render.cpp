@@ -8,6 +8,7 @@ import daemon.text.buffer;
 import daemon.text.syntax;
 import darksister.font;
 import darksister.draw;
+import darksister.codeview;
 import darksister.geometry;
 import daemon.app.options;
 import daemon.app.theme;
@@ -336,164 +337,107 @@ void App::drawEditor(Document& d) {
     if (isNotebook(d)) { drawNotebook(d); return; }
     const float line = lh(), cell = cw(), s = S();
     const float sy = std::round(d.scrollY), sx = std::round(d.scrollX);
-    const float baseX = L_.textX - sx;
     const int total = d.buf.lineCount();
-    const int first = std::max(0, static_cast<int>(std::floor(sy / line)));
-    const int last = std::min(total - 1, static_cast<int>(std::floor((sy + e.h) / line)));
-    const Pos selA = d.selBegin(), selB = d.selEnd();
-    const bool hasSel = d.hasSelection();
     const bool showMatches = inFindMode() && !findText_.empty();
-    std::optional<std::pair<Pos, Pos>> bracket;
-    if (!hasSel) bracket = d.matchBracket();
-
-    // Background layers: current line, selection, search matches.
-    for (int ln = first; ln <= last; ++ln) {
-        const float y = e.y + static_cast<float>(ln) * line - sy;
-        const std::string& str = d.buf.line(ln);
-        if (!hasSel && ln == d.cursor.line) fill(e.x, y, e.w, line, theme::lineHl);
-        if (dbgLine_.line > 0 && dbgLine_.line - 1 == ln && dbgLine_.file == d.path) fill(e.x, y, e.w, line, Color::rgb(0xe5c07b, 38));
-        if (showMatches)
-            for (int c : findAll(str, findText_, matchCase_)) {
-                float x0 = baseX + colX(d, ln, c);
-                float x1 = baseX + colX(d, ln, c + static_cast<int>(findText_.size()));
-                fill(x0, y + 1, x1 - x0, line - 2, theme::match, 3 * s);
-            }
-        if (hasSel && ln >= selA.line && ln <= selB.line) {
-            int c0 = ln == selA.line ? selA.col : 0;
-            int c1 = ln == selB.line ? selB.col : static_cast<int>(str.size());
-            float x0 = baseX + colX(d, ln, c0);
-            float x1 = baseX + colX(d, ln, c1);
-            if (ln < selB.line) x1 += cell * 0.6f;
-            fill(x0, y, x1 - x0, line, focused_ && drawActive_ ? theme::selection : theme::selectionIdle);
-        }
-    }
-    if (bracket) {
-        for (Pos p : {bracket->first, bracket->second}) {
-            if (p.line < first || p.line > last) continue;
-            const std::string& str = d.buf.line(p.line);
-            float x = baseX + colX(d, p.line, p.col);
-            float y = e.y + static_cast<float>(p.line) * line - sy, t = std::max(1.0f, std::round(s));
-            fill(x, y, cell, t, theme::bracket); fill(x, y + line - t, cell, t, theme::bracket);
-            fill(x, y, t, line, theme::bracket); fill(x + cell - t, y, t, line, theme::bracket);
-        }
-    }
-
-    // Text. (Unused includes / imports are greyed.)
-    const std::set<int> unused = unusedLines(d);
-    for (int ln = first; ln <= last; ++ln) {
-        const float y = e.y + static_cast<float>(ln) * line - sy;
-        const std::string& str = d.buf.line(ln);
-        d.hl.highlight(d.buf, ln, toks_);
-        const float baseline = y + font_.baseline();
-        float x = baseX;
-        int dcol = 0;
-        const float right = e.right();
-        // Indent guides for leading whitespace.
-        if (!str.empty()) {
-            std::size_t ws = 0;
-            int cols = 0;
-            while (ws < str.size() && (str[ws] == ' ' || str[ws] == '\t')) { cols += str[ws] == '\t' ? d.tabWidth : 1; ++ws; }
-            if (ws < str.size())
-                for (int g = 0; g < cols / d.tabWidth; ++g)
-                    fill(baseX + static_cast<float>(g * d.tabWidth) * cell, y, std::max(1.0f, std::round(s * 0.5f)), line, theme::guide);
-        }
-        const auto* hints = inlayLine(d, ln);
-        std::size_t hi = 0;
-        for (std::size_t i = 0; i < str.size() && x < right;) {
-            const std::size_t start = i;
-            while (hints && hi < hints->size() && (*hints)[hi].col <= static_cast<int>(start)) { drawInlay((*hints)[hi], x, y); x += inlayW((*hints)[hi]); ++hi; }
-            char32_t cp = decodeUtf8(str, i);
-            if (cp == '\t') {
-                int adv = d.tabWidth - dcol % d.tabWidth;
-                dcol += adv;
-                x += static_cast<float>(adv) * cell;
-                continue;
-            }
-            if (cp != ' ' && x + cell > L_.textX) {
-                if (cp < 0x20 || cp == 0x7f) cp = 0xFFFD;
-                dl_.glyph(font_.glyph(cp), x, baseline, unused.contains(ln) ? theme::lineNum.mix(theme::dim, 0.25f) : theme::syntax(toks_[start]));
-            }
-            x += cell;
-            ++dcol;
-        }
-        while (hints && hi < hints->size() && x < right) { drawInlay((*hints)[hi], x, y); x += inlayW((*hints)[hi]); ++hi; }   // hints at the end of the line
-    }
-
-    // Diagnostics: squiggles under the offending text; the worst severity per line marks the gutter.
-    std::unordered_map<int, int> worstSeverity;
-    if (auto dit = diags_.find(d.path); dit != diags_.end()) {
-        for (const LspDiag& dg : dit->second) {
-            const Color c = diagColor(dg.severity);
-            for (int ln = std::max(dg.line, first); ln <= std::min(dg.endLine, last); ++ln) {
-                const std::string& str = d.buf.line(ln);
-                int sc = ln == dg.line ? byteColFromUtf16(str, dg.col) : static_cast<int>(std::min(str.find_first_not_of(" \t"), str.size()));
-                int ec = ln == dg.endLine ? byteColFromUtf16(str, dg.endCol) : static_cast<int>(str.size());
-                if (ec <= sc) ec = static_cast<int>(utf8Next(str, static_cast<std::size_t>(sc)));
-                float x0 = baseX + colX(d, ln, sc);
-                float x1 = std::max(x0 + cell, baseX + colX(d, ln, ec));
-                const float y = e.y + static_cast<float>(ln + 1) * line - sy - std::round(3.5f * s);
-                const float step = std::max(2.0f, std::round(2.0f * s)), th = std::max(1.0f, std::round(1.2f * s));
-                int k = 0;
-                for (float x = x0; x < x1; x += step, ++k) fill(x, y + ((k & 1) ? std::round(1.5f * s) : 0.0f), std::min(step, x1 - x), th, c);
-                auto it = worstSeverity.find(ln);
-                if (it == worstSeverity.end() || dg.severity < it->second) worstSeverity[ln] = dg.severity;
-            }
-        }
-    }
-
-    // Caret: the animated, stretchy bar (gutter and tab strip are painted over any overflow).
-    if ((focused_ || !opt_.screenshot.empty()) && caretOn_ && caret_.init && caret_.doc == &d) {
-        const float cwid = caret_.xr - caret_.xl, chei = caret_.yb - caret_.yt;
-        fill(baseX + caret_.xl, e.y + caret_.yt - sy, cwid, chei, theme::caret, std::min(cwid, chei) / 2);
-    }
-
-    // Inline blame for the cursor line: who changed it, when, and the commit summary.
-    if (drawActive_ && cfgB("git.blame")) {
-        if (const git::Commit* bc = blameOf(d, d.cursor.line)) {
-            const std::string& cl = d.buf.line(d.cursor.line);
-            const float by = e.y + static_cast<float>(d.cursor.line) * line - sy;
-            const float limit = (L_.minimap.w > 0 ? L_.minimap.x : e.right()) - 14 * s;
-            const float bx = baseX + colX(d, d.cursor.line, static_cast<int>(cl.size())) + 3 * cell;
-            if (by > e.y - line && by < e.bottom() && bx < limit - 14 * cell) {
-                std::string t = blameText(*bc);
-                const std::size_t maxCells = static_cast<std::size_t>((limit - bx) / cell);
-                if (utf8Length(t) > maxCells) {
-                    std::size_t i = 0, cells = 0;
-                    while (i < t.size() && cells + 1 < maxCells) { i = utf8Next(t, i); ++cells; }
-                    t = t.substr(0, i) + "\xE2\x80\xA6";
-                }
-                label(bx, by, t, Color::rgb(0x646a78), limit);
-                blameRect_ = {bx - cell, by, static_cast<float>(utf8Length(t) + 2) * cell, line};
-                blameHash_ = bc->hash;
-                blameUncommitted_ = bc->uncommitted;
-            }
-        }
-    }
-
-    // Gutter (opaque, so scrolled-away text disappears beneath it).
-    fill(e.x, e.y, L_.gutterW, e.h, theme::editorBg);
+    const std::set<int> unused = unusedLines(d);   // unused includes / imports are greyed
+    std::unordered_map<int, int> worstSeverity;    // the worst diagnostic per line marks the gutter
     const GitDoc* gd = nullptr;
     if (auto git_it = gitDocs_.find(&d); git_it != gitDocs_.end() && git_it->second.hunksVersion == d.buf.version()) gd = &git_it->second;
-    for (int ln = first; ln <= last; ++ln) {
-        const float y = e.y + static_cast<float>(ln) * line - sy;
-        std::string num = std::to_string(ln + 1);
-        bool active = ln == d.cursor.line;
-        if (active && !hasSel) fill(e.x, y, L_.gutterW, line, theme::lineHl);
-        label(e.x + L_.gutterW - 1.5f * cell - static_cast<float>(num.size()) * cell, y, num,
-              active ? theme::lineNumActive : theme::lineNum);
+
+    ui::CodeView view;
+    view.area = e;
+    view.gutterW = L_.gutterW;
+    view.textX = L_.textX;
+    view.cell = cell;
+    view.lineH = line;
+    view.active = focused_ && drawActive_;
+    // The caret: the animated, stretchy bar (the gutter and tab strip are painted over any overflow).
+    if ((focused_ || !opt_.screenshot.empty()) && caretOn_ && caret_.init && caret_.doc == &d) view.caret = ui::CodeView::Caret{caret_.xl, caret_.xr, caret_.yt, caret_.yb};
+    view.colX = [&](int ln, int col) { return colX(d, ln, col); };
+    view.lineBackground = [&](int ln, float y) {
+        if (dbgLine_.line > 0 && dbgLine_.line - 1 == ln && dbgLine_.file == d.path) fill(e.x, y, e.w, line, Color::rgb(0xe5c07b, 38));
+        if (showMatches)
+            for (int c : findAll(d.buf.line(ln), findText_, matchCase_)) {
+                const float x0 = L_.textX - sx + colX(d, ln, c);
+                const float x1 = L_.textX - sx + colX(d, ln, c + static_cast<int>(findText_.size()));
+                fill(x0, y + 1, x1 - x0, line - 2, theme::match, 3 * s);
+            }
+    };
+    std::vector<ui::CodeInlay> lineHints;
+    view.inlays = [&](int ln) -> const std::vector<ui::CodeInlay>* {
+        const auto* hints = inlayLine(d, ln);
+        if (!hints) return nullptr;
+        lineHints.clear();
+        for (const InlayHint& h : *hints) lineHints.push_back({h.col, inlayW(h), [this, &h](float x, float y) { drawInlay(h, x, y); }});
+        return &lineHints;
+    };
+    if (!unused.empty()) view.textColor = [&](int ln, Tok t) { return unused.contains(ln) ? theme::lineNum.mix(theme::dim, 0.25f) : theme::syntax(t); };
+    view.afterText = [&](int first, int last, float baseX) {
+        // Diagnostics: squiggles under the offending text.
+        if (auto dit = diags_.find(d.path); dit != diags_.end()) {
+            for (const LspDiag& dg : dit->second) {
+                const Color c = diagColor(dg.severity);
+                for (int ln = std::max(dg.line, first); ln <= std::min(dg.endLine, last); ++ln) {
+                    const std::string& str = d.buf.line(ln);
+                    int sc = ln == dg.line ? byteColFromUtf16(str, dg.col) : static_cast<int>(std::min(str.find_first_not_of(" \t"), str.size()));
+                    int ec = ln == dg.endLine ? byteColFromUtf16(str, dg.endCol) : static_cast<int>(str.size());
+                    if (ec <= sc) ec = static_cast<int>(utf8Next(str, static_cast<std::size_t>(sc)));
+                    float x0 = baseX + colX(d, ln, sc);
+                    float x1 = std::max(x0 + cell, baseX + colX(d, ln, ec));
+                    const float y = e.y + static_cast<float>(ln + 1) * line - sy - std::round(3.5f * s);
+                    const float step = std::max(2.0f, std::round(2.0f * s)), th = std::max(1.0f, std::round(1.2f * s));
+                    int k = 0;
+                    for (float x = x0; x < x1; x += step, ++k) fill(x, y + ((k & 1) ? std::round(1.5f * s) : 0.0f), std::min(step, x1 - x), th, c);
+                    auto it = worstSeverity.find(ln);
+                    if (it == worstSeverity.end() || dg.severity < it->second) worstSeverity[ln] = dg.severity;
+                }
+            }
+        }
+    };
+    view.afterCaret = [&](int, int, float baseX) {
+        // Inline blame for the cursor line: who changed it, when, and the commit summary.
+        if (drawActive_ && cfgB("git.blame")) {
+            if (const git::Commit* bc = blameOf(d, d.cursor.line)) {
+                const std::string& cl = d.buf.line(d.cursor.line);
+                const float by = e.y + static_cast<float>(d.cursor.line) * line - sy;
+                const float limit = (L_.minimap.w > 0 ? L_.minimap.x : e.right()) - 14 * s;
+                const float bx = baseX + colX(d, d.cursor.line, static_cast<int>(cl.size())) + 3 * cell;
+                if (by > e.y - line && by < e.bottom() && bx < limit - 14 * cell) {
+                    std::string t = blameText(*bc);
+                    const std::size_t maxCells = static_cast<std::size_t>((limit - bx) / cell);
+                    if (utf8Length(t) > maxCells) {
+                        std::size_t i = 0, cells = 0;
+                        while (i < t.size() && cells + 1 < maxCells) { i = utf8Next(t, i); ++cells; }
+                        t = t.substr(0, i) + "\xE2\x80\xA6";
+                    }
+                    label(bx, by, t, Color::rgb(0x646a78), limit);
+                    blameRect_ = {bx - cell, by, static_cast<float>(utf8Length(t) + 2) * cell, line};
+                    blameHash_ = bc->hash;
+                    blameUncommitted_ = bc->uncommitted;
+                }
+            }
+        }
+    };
+    view.gutterLine = [&](int ln, float y) {
         if (auto wit = worstSeverity.find(ln); wit != worstSeverity.end())
             fill(e.x + std::round(3 * s), y + std::round(3 * s), std::max(2.0f, std::round(3 * s)), line - std::round(6 * s), diagColor(wit->second), 1.5f * s);
         drawDebugGutter(d, ln, y, line);
         if (gd && cfgB("git.gutter") && ln < static_cast<int>(gd->kinds.size()) && gd->kinds[static_cast<std::size_t>(ln)])   // change bar vs HEAD
             fill(e.x + L_.gutterW - std::round(5 * s), y + 1, std::max(2.0f, std::round(3 * s)), line - 2,
                  gd->kinds[static_cast<std::size_t>(ln)] == 1 ? Color::rgb(0x4fb36d) : Color::rgb(0x5b9bff), 1.5f * s);
+    };
+    view.afterGutter = [&](int first, int last) {
+        if (gd && cfgB("git.gutter"))
+            for (int dl : gd->deletedAt) {   // removed lines: a small red wedge at the boundary
+                if (dl < first || dl > last + 1) continue;
+                const float y = e.y + static_cast<float>(dl) * line - sy;
+                fill(e.x + L_.gutterW - std::round(6 * s), y - std::round(s), std::round(6 * s), std::max(2.0f, std::round(2 * s)), Color::rgb(0xe5484d), s);
+            }
+    };
+    {
+        auto p = painter();
+        view.draw(p, d, theme::codeStyle());
     }
-    if (gd && cfgB("git.gutter"))
-        for (int dl : gd->deletedAt) {   // removed lines: a small red wedge at the boundary
-            if (dl < first || dl > last + 1) continue;
-            const float y = e.y + static_cast<float>(dl) * line - sy;
-            fill(e.x + L_.gutterW - std::round(6 * s), y - std::round(s), std::round(6 * s), std::max(2.0f, std::round(2 * s)), Color::rgb(0xe5484d), s);
-        }
 
     drawMinimap(d);
 

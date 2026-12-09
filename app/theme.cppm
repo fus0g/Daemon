@@ -4,6 +4,7 @@ export module daemon.app.theme;
 import std;
 import darksister.draw;
 import darksister.widgets;
+import darksister.codeview;
 import daemon.text.syntax;
 using namespace darksister;
 
@@ -63,6 +64,17 @@ inline constexpr Color syntax(Tok t) {
 inline const ui::Theme& widgets() {
     static const ui::Theme t{.text = text, .dim = dim, .border = border, .selection = selection, .accent = accent, .rowIdle = sideSel, .rowHover = sideHover, .guide = guide, .scrollbar = scrollbar};
     return t;
+}
+
+// How darksister's code view paints the editor in this theme.
+inline const ui::CodeStyle& codeStyle() {
+    static const ui::CodeStyle st = [] {
+        ui::CodeStyle c{.bg = editorBg, .lineHl = lineHl, .selection = selection, .selectionIdle = selectionIdle, .bracket = bracket, .guide = guide,
+                        .caret = caret, .lineNum = lineNum, .lineNumActive = lineNumActive};
+        for (std::size_t i = 0; i < c.syntax.size(); ++i) c.syntax[i] = syntax(static_cast<Tok>(i));
+        return c;
+    }();
+    return st;
 }
 }  // namespace theme
 
