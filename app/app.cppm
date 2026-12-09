@@ -14,6 +14,7 @@ import darksister.layout;
 import darksister.widgets;
 import darksister.dialog;
 import darksister.controls;
+import darksister.panels;
 import darksister.codeview;
 import daemon.app.options;
 import daemon.app.theme;
@@ -921,12 +922,7 @@ private:
 
     // ---- selecting and copying output text
 
-    struct TextSel {
-        bool active = false, dragging = false, moved = false;
-        int tab = -1;
-        int ar = 0, ac = 0, cr = 0, cc = 0;   // anchor / cursor: row and byte column
-        float sx = 0, sy = 0;
-    };
+    using TextSel = ui::RowSel;
     TextSel psel_, hsel_;
 
     std::string panelRowText(int i) const;
@@ -934,7 +930,7 @@ private:
     // Row and byte column under a pointer position inside the panel body.
     std::pair<int, int> panelPosAt(float x, float y) const;
 
-    static bool selOrdered(const TextSel& t) { return t.ar < t.cr || (t.ar == t.cr && t.ac <= t.cc); }
+    static bool selOrdered(const TextSel& t) { return t.ordered(); }
     static std::string selectedOf(const TextSel& t, const std::function<std::string(int)>& rowText, int rows);
 
     // Ctrl+C: output selection first, then the hover popup. Returns true when it handled the key.

@@ -512,19 +512,7 @@ std::pair<int, int> App::panelPosAt(float x, float y) const {
     return {row, byteColAt(panelRowText(row), cell, 4)};
 }
 
-std::string App::selectedOf(const TextSel& t, const std::function<std::string(int)>& rowText, int rows) {
-    int r0 = t.ar, c0 = t.ac, r1 = t.cr, c1 = t.cc;
-    if (!selOrdered(t)) { std::swap(r0, r1); std::swap(c0, c1); }
-    std::string out;
-    for (int r = r0; r <= r1 && r < rows; ++r) {
-        const std::string line = rowText(r);
-        const std::size_t a = r == r0 ? std::min<std::size_t>(static_cast<std::size_t>(c0), line.size()) : 0;
-        const std::size_t b = r == r1 ? std::min<std::size_t>(static_cast<std::size_t>(c1), line.size()) : line.size();
-        if (r > r0) out += '\n';
-        if (b > a) out += line.substr(a, b - a);
-    }
-    return out;
-}
+std::string App::selectedOf(const TextSel& t, const std::function<std::string(int)>& rowText, int rows) { return ui::selectedRows(t, rowText, rows); }
 
 bool App::copyOverlay() {
     if (psel_.active && psel_.moved && panelOpen_) {
@@ -625,39 +613,41 @@ void App::drawPanel() {
     if (panelTab_ == 3) drawTerminalBody(body);
     else if (panelTab_ == 4) drawDebugConsole(body);
     else {
-    panelScroll_[tab] = std::clamp(panelFollow_[tab] ? panelMaxScroll() : panelScroll_[tab], 0.0f, panelMaxScroll());
+    ui::LogView lv;
+    lv.scroll = panelScroll_[tab];
+    lv.follow = panelFollow_[tab];
+    lv.update(static_cast<int>(panelRowCount()), lh(), body.h);
+    panelScroll_[tab] = lv.scroll;
     panelFixRects_.clear();
-    const float sy = std::round(panelScroll_[tab]);
     const int total = static_cast<int>(panelRowCount());
-    const int first = std::max(0, static_cast<int>(std::floor(sy / lh())));
-    const int last = std::min(total - 1, static_cast<int>(std::floor((sy + body.h) / lh())));
-    for (int i = first; i <= last; ++i) {
-        const float y = body.y + static_cast<float>(i) * lh() - sy;
-        std::string text;
+    auto lineAt = [&](int i) {
+        ui::LogLine ln;
         int sev = 0;
-        bool clickable = false;
         if (panelTab_ == 2) {
             const Problem& pr = shownProblems_[static_cast<std::size_t>(i)];
             std::string rel = pr.file.lexically_relative(cmakeRoot_).string();
             if (rel.empty() || rel.starts_with("..")) rel = pr.file.string();
-            text = std::format("{}:{}:{}  {}", rel, pr.line, pr.col, pr.message);
+            ln.text = std::format("{}:{}:{}  {}", rel, pr.line, pr.col, pr.message);
             sev = pr.severity == Severity::Error ? 2 : pr.severity == Severity::Warning ? 1 : 3;
-            clickable = true;
+            ln.hoverable = true;
+        } else if (panelTab_ == 1 && static_cast<std::size_t>(i) >= runOut_.size()) {   // live line: partial output + caret
+            ln.text = cleanTerm(runPartial_);
         } else {
-            if (panelTab_ == 1 && static_cast<std::size_t>(i) >= runOut_.size()) {   // live line: partial output + caret
-                text = cleanTerm(runPartial_);
-                if (runFocus_ && caretOn_ && focused_) {
-                    const float cx = body.x + 14 * s + static_cast<float>(utf8Length(text)) * cw();
-                    fill(std::round(cx), y + 2 * s, std::max(2.0f, std::round(cw() * 0.55f)), lh() - 4 * s, theme::caret.alpha(210));
-                }
-            } else {
-                const OutLine& ol = panelLines()[static_cast<std::size_t>(i)];
-                text = ol.text;
-                sev = ol.sev;
-                clickable = ol.problem >= 0;
-            }
+            const OutLine& ol = panelLines()[static_cast<std::size_t>(i)];
+            ln.text = ol.text;
+            sev = ol.sev;
+            ln.hoverable = ol.problem >= 0;
         }
-        if (clickable && i == hoverPanelRow_ && !psel_.moved) fill(body.x + 4 * s, y, body.w - 8 * s, lh(), theme::tabHover, 4 * s);
+        ln.color = outColor(sev);
+        return ln;
+    };
+    auto rowPre = [&](int i, float y, const std::string& text) {
+        if (panelTab_ == 1 && static_cast<std::size_t>(i) >= runOut_.size() && runFocus_ && caretOn_ && focused_) {
+            const float cx = body.x + 14 * s + static_cast<float>(utf8Length(text)) * cw();
+            fill(std::round(cx), y + 2 * s, std::max(2.0f, std::round(cw() * 0.55f)), lh() - 4 * s, theme::caret.alpha(210));
+        }
+    };
+    auto rowPost = [&](int i, float y) {
         if (panelTab_ == 2 && cfgB("cpp.autoImport") && y >= body.y - 1) {   // a button on the "unknown name" rows
             const Problem& pr = shownProblems_[static_cast<std::size_t>(i)];
             if (mayNeedImport(pr.message)) {
@@ -669,70 +659,46 @@ void App::drawPanel() {
                 uiLabelC(r.x + r.w / 2, r.y, r.h, chip, Color::rgb(0x9cc7ff));
             }
         }
-        if (psel_.active && psel_.moved && psel_.tab == panelTab_) {   // selection highlight
-            int r0 = psel_.ar, c0 = psel_.ac, r1 = psel_.cr, c1 = psel_.cc;
-            if (!selOrdered(psel_)) { std::swap(r0, r1); std::swap(c0, c1); }
-            if (i >= r0 && i <= r1) {
-                const int a = i == r0 ? displayCol(text, std::min<int>(c0, static_cast<int>(text.size())), 4) : 0;
-                const int e = i == r1 ? displayCol(text, std::min<int>(c1, static_cast<int>(text.size())), 4) : displayCol(text, static_cast<int>(text.size()), 4) + 1;
-                if (e > a) fill(body.x + 14 * s + static_cast<float>(a) * cw(), y, static_cast<float>(e - a) * cw(), lh(), Color::rgb(0x3a4152));
-            }
-        }
-        label(body.x + 14 * s, y, text, outColor(sev), body.right() - 10 * s);
-    }
-    if (total == 0) {
-        const char* hint = panelTab_ == 0 ? "No build output yet - Ctrl+F9 builds, Shift+F10 builds and runs"
-                                          : panelTab_ == 1 ? "Program output appears here" : "No problems";
-        label(body.x + 14 * s, body.y + 0.5f * lh(), hint, theme::lineNum);
-    }
-    if (panelMaxScroll() > 0) {
-        auto p = painter();
-        p.scrollbar(ui::scrollThumb(body.right() - 9 * s, 5 * s, body.y, body.h, panelMaxScroll() + body.h, sy, panelMaxScroll(), 20 * s));
-    }
+    };
+    const char* hint = panelTab_ == 0 ? "No build output yet - Ctrl+F9 builds, Shift+F10 builds and runs"
+                                      : panelTab_ == 1 ? "Program output appears here" : "No problems";
+    const ui::RowSel* sel = (psel_.active && psel_.moved && psel_.tab == panelTab_) ? &psel_ : nullptr;
+    ui::LogStyle ls;
+    ls.hover = theme::tabHover; ls.hint = theme::lineNum;
+    auto lp = painter();
+    lv.draw(lp, body, lh(), cw(), total, lineAt, psel_.moved ? -1 : hoverPanelRow_, sel, hint, ls, rowPre, rowPost);
     }   // (not the Git tab)
 
     // Header: darker band, text tabs with an accent underline (no pills, no borders).
-    fill(p.x, p.y, p.w, hh, theme::panelHead);
     static constexpr std::array<std::string_view, 5> names = {"Build", "Run", "Problems", "Terminal", "Debug"};
-    float x = p.x + 8 * s;
+    std::vector<ui::HeaderTab> htabs;
     for (std::size_t i = 0; i < 5; ++i) {
         std::string t = std::string(names[i]);
-        if (i == 2 && !shownProblems_.empty()) t += std::format("  {}", shownProblems_.size());
-        const float w = uiW(t) + 28 * s;
-        panelTabRects_[i] = {x, p.y + 4 * s, w, hh - 8 * s};
-        const bool active = static_cast<int>(i) == panelTab_;
-        const bool hot = panelTabRects_[i].contains(mx_, my_);
-        Color c = active ? theme::text : (hot ? Color::rgb(0xb4b8c1) : theme::dim);
-        if (i == 2 && !shownProblems_.empty()) c = active ? Color::rgb(0xf2777a) : Color::rgb(0xc86a6c);
-        uiLabel(x + 14 * s, p.y, hh, t, c);
-        if (active) fill(x + 14 * s, p.y + hh - std::round(2 * s) - s, uiW(t), std::round(2 * s), i == 2 && !shownProblems_.empty() ? Color::rgb(0xf2777a) : theme::accent, std::round(s));
-        x += w + 2 * s;
+        const bool prob = i == 2 && !shownProblems_.empty();
+        if (prob) t += std::format("  {}", shownProblems_.size());
+        ui::HeaderTab ht{t, theme::dim, Color::rgb(0xb4b8c1), theme::text, theme::accent};
+        if (prob) { ht.idle = ht.hot = Color::rgb(0xc86a6c); ht.active = ht.underline = Color::rgb(0xf2777a); }
+        htabs.push_back(std::move(ht));
     }
-    const std::string clear = "Clear";
-    const float cwid = uiW(clear) + 24 * s, xs = std::round(hh * 0.72f);
-    panelClose_ = {p.right() - 8 * s - xs, p.y + (hh - xs) / 2, xs, xs};
-    panelClear_ = {panelClose_.x - 6 * s - cwid, p.y + 4 * s, cwid, hh - 8 * s};
-    uiLabel(panelClear_.x + 12 * s, p.y, hh, clear, theme::dim);
+    std::vector<ui::HeaderButton> hbtns = {{"Clear", false, 6}};
     panelCopyAll_ = panelCopyErrors_ = {};
+    bool copyButtons = false, copyErrs = false;
     if (panelTab_ == 2 && !shownProblems_.empty()) {   // copy everything listed (or just the errors) in one go
         const std::size_t errs = static_cast<std::size_t>(std::ranges::count_if(shownProblems_, [](const Problem& pr) { return pr.severity == Severity::Error; }));
-        float bx = panelClear_.x - 4 * s;
-        auto button = [&](Rect& r, const std::string& label) {
-            const float w = uiW(label) + 24 * s;
-            bx -= w;
-            r = {bx, p.y + 4 * s, w, hh - 8 * s};
-            if (r.contains(mx_, my_)) fill(r, theme::tabHover, 6 * s);
-            uiLabel(r.x + 12 * s, p.y, hh, label, r.contains(mx_, my_) ? theme::text : theme::dim);
-            bx -= 2 * s;
-        };
-        button(panelCopyAll_, "Copy all");
-        if (errs > 0 && errs < shownProblems_.size()) button(panelCopyErrors_, "Copy errors");
+        copyButtons = true;
+        hbtns.push_back({"Copy all", true, 4});
+        if (errs > 0 && errs < shownProblems_.size()) { copyErrs = true; hbtns.push_back({"Copy errors", true, 2}); }
     }
+    auto hp = painter();
+    const ui::HeaderLayout hl = ui::drawPanelHeader(hp, {p.x, p.y, p.w, hh}, theme::panelHead, htabs, panelTab_, hbtns, theme::dim, theme::text, theme::tabHover, theme::dim,
+                                                    [this](float x, float y, int size, Color c) { AppIcons::tool(dl_, font_, x, y, size, ToolIcon::Close, c); }, mx_, my_);
+    for (std::size_t i = 0; i < 5; ++i) panelTabRects_[i] = hl.tabs[i];
+    panelClose_ = hl.close;
+    panelClear_ = hl.buttons[0];
+    if (copyButtons) panelCopyAll_ = hl.buttons[1];
+    if (copyErrs) panelCopyErrors_ = hl.buttons[2];
     if (runProc_ && panelTab_ == 1)
         uiLabelR(panelClear_.x - 14 * s, p.y, hh, runFocus_ ? "Typing goes to the program  \xC2\xB7  Esc to release" : "Click here to type input", runFocus_ ? Color::rgb(0xe6e8ec) : theme::lineNum);
-    const int ci = std::max(8, static_cast<int>(std::round(uiH() * 0.7f)));
-    AppIcons::tool(dl_, font_, std::round(panelClose_.x + (xs - static_cast<float>(ci)) / 2), std::round(panelClose_.y + (xs - static_cast<float>(ci)) / 2), ci,
-                ToolIcon::Close, theme::dim);
 }
 
 }  // namespace ide
