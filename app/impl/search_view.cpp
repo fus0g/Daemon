@@ -292,11 +292,8 @@ void App::drawSearchBody() {
         const float bs = std::round(rh - 8 * s);
         const Rect dismiss{sd.right() - 10 * s - bs, ry + 4 * s, bs, bs};
         const Rect repl{dismiss.x - 2 * s - bs, dismiss.y, bs, bs};
-        auto actionIcon = [&](const Rect& b, char32_t g) {
-            if (b.contains(mx_, my_)) fill(b, Color::rgb(0xffffff, 36), 5 * s);
-            const int ip = std::max(10, static_cast<int>(std::round(bs * 0.62f)));
-            Icons::glyph(dl_, font_, std::round(b.x + (b.w - static_cast<float>(ip)) / 2), std::round(b.y + (b.h - static_cast<float>(ip)) / 2), ip, g, Color::rgb(0xffffff));
-        };
+        auto sp = painter();
+        auto actionIcon = [&](const Rect& b, char32_t g) { ui::iconAction(sp, b, g, b.contains(mx_, my_), Color::rgb(0xffffff)); };
         if (r.match < 0) {
             const int cs = std::max(8, static_cast<int>(std::round(iconSize() * 0.55f)));
             Icons::chevron(dl_, font_, sd.x + 12 * s + (indent - static_cast<float>(cs)) / 2, ry + (rh - static_cast<float>(cs)) / 2, cs, !f.collapsed, theme::dim);
@@ -311,10 +308,7 @@ void App::drawSearchBody() {
             if (hot) { actionIcon(repl, 0xF06D4); actionIcon(dismiss, 0xF0156); }
             else {
                 const std::string cnt = std::to_string(f.matches.size());
-                const float bw = std::max(uiW(cnt) + 12 * s, 20 * s), bh = std::round(uiH() + 2 * s);
-                const Rect badge{sd.right() - 14 * s - bw, ry + (rh - bh) / 2, bw, bh};
-                fill(badge, Color::rgb(0xffffff, 26), bh / 2);
-                uiLabelC(badge.x + badge.w / 2, badge.y, badge.h, cnt, theme::dim);
+                ui::countBadge(sp, sd.right() - 14 * s, ry, rh, cnt, theme::dim);
             }
         } else {
             const auto& m = f.matches[static_cast<std::size_t>(r.match)];

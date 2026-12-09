@@ -539,28 +539,15 @@ void App::gLine(float x0, float y0, float x1, float y1, Color c, float w) {
 }
 
 void App::drawChip(float& x, float y, float h, const std::string& text, Color c) {
-    const float s = S();
-    const float w = uiW(text) + 14 * s;
-    fill(x, y + 2 * s, w, h - 4 * s, c.alpha(60), (h - 4 * s) / 2);
-    uiLabelC(x + w / 2, y, h, text, c.mix(Color::rgb(0xffffff), 0.35f));
-    x += w + 6 * s;
+    auto p = painter();
+    ui::tintChip(p, x, y, h, text, c);
 }
 
 void App::drawGitHeader(const Rect& body, float headH) {
     const float s = S();
-    static constexpr std::array<std::string_view, 3> names = {"Changes", "History", "Branches"};
-    float x = body.x + 10 * s;
-    for (std::size_t i = 0; i < 3; ++i) {
-        std::string t(names[i]);
-        const float w = uiW(t) + (body.w < 560 * s ? 12 : 24) * s;
-        const Rect r{x, body.y + 5 * s, w, headH - 10 * s};
-        gitHits_.push_back({r, 20 + static_cast<int>(i), 0, 0});
-        const bool on = gitSub_ == static_cast<int>(i), hot = r.contains(mx_, my_);
-        if (on) fill(r, Color::rgb(0xffffff, 26), 8 * s);
-        else if (hot) fill(r, Color::rgb(0xffffff, 12), 8 * s);
-        uiLabelC(r.x + r.w / 2, r.y, r.h, t, on ? theme::text : theme::dim);
-        x += w + 4 * s;
-    }
+    auto gp = painter();
+    const auto tabRects = ui::pillTabs(gp, body.x + 10 * s, body.y, headH, {"Changes", "History", "Branches"}, gitSub_, (body.w < 560 * s ? 12 : 24), mx_, my_, theme::text, theme::dim);
+    for (std::size_t i = 0; i < tabRects.size(); ++i) gitHits_.push_back({tabRects[i], 20 + static_cast<int>(i), 0, 0});
     // Sync buttons on the right: fetch / pull / push with ahead-behind counts.
     float rx = body.right() - 10 * s;
     struct B { int kind; char32_t icon; std::string label; };
@@ -573,10 +560,7 @@ void App::drawGitHeader(const Rect& body, float headH) {
         const float w = compact ? static_cast<float>(ip) + 14 * s : uiW(b.label) + static_cast<float>(ip) + 28 * s;
         const Rect r{rx - w, body.y + 5 * s, w, headH - 10 * s};
         gitHits_.push_back({r, b.kind, 0, 0});
-        const bool hot = r.contains(mx_, my_);
-        fill(r, Color::rgb(0xffffff, hot ? 34 : 18), 8 * s);
-        Icons::glyph(dl_, font_, r.x + (compact ? (r.w - static_cast<float>(ip)) / 2 : 10 * s), r.y + (r.h - static_cast<float>(ip)) / 2, ip, b.icon, hot ? theme::text : theme::dim);
-        if (!compact) uiLabel(r.x + 10 * s + static_cast<float>(ip) + 6 * s, r.y, r.h, b.label, hot ? theme::text : theme::dim);
+        ui::toolButton(gp, r, b.icon, b.label, compact, r.contains(mx_, my_), theme::dim, theme::text);
         rx -= w + 6 * s;
     }
 }
