@@ -453,7 +453,6 @@ private:
 
     // Glides one axis of the caret toward its target with exponential easing. Both edges use the
     // same rate, so the caret keeps its exact size while moving. Returns true while still moving.
-    static bool chaseEdges(float& lo, float& hi, float tlo, float thi, float dt, float snapDist);
 
     // Advances the caret animation toward the document's cursor. Coordinates are in content space
     // (independent of scrolling, which animates separately).
@@ -1930,12 +1929,8 @@ private:
     float sidebarWidth_ = 380;   // logical px
     float sideScroll_ = 0, sideTarget_ = 0;
     int hoverRow_ = -1, dragRow_ = -1;
-    struct CaretAnim {
-        float xl = 0, xr = 0, yt = 0, yb = 0;
-        bool init = false;
-        const Document* doc = nullptr;
-        float cell = 0, line = 0;
-    } caret_;
+    ui::CaretAnimator caret_;
+    ui::ClickCounter editClicks_;   // clicks in the editor text (single, double: word, triple: line)
 
     std::vector<std::unique_ptr<Document>> docs_;
     int cur_ = 0;

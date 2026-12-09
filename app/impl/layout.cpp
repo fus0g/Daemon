@@ -366,11 +366,7 @@ void App::ensureCursorVisible(Document& d) {
 }
 
 Pos App::posAt(Document& d, float mx, float my) const {
-    float y = my - L_.editor.y + std::round(d.scrollY);
-    int line = std::clamp(static_cast<int>(std::floor(y / lh())), 0, d.buf.lineCount() - 1);
-    float x = mx - L_.textX + std::round(d.scrollX);
-    const int dcol = dcolFromX(d, line, x);
-    return {line, byteColAt(d.buf.line(line), dcol, d.tabWidth)};
+    return ui::posAtPoint(d, L_.editor, L_.textX, lh(), cw(), mx, my, [&](int line, float x) { return dcolFromX(d, line, x); });
 }
 
 }  // namespace ide

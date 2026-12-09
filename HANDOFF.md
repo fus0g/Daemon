@@ -46,7 +46,7 @@ User-facing description: `README.md` (overview) and `docs/USER_GUIDE.md` (full f
   - bars, lists and popups (`darksister.controls`: pills, status row, `ListBox`, completion popup, prompt bar);
   - the dialog parts (`darksister.dialog`: modal panel, `ui::Hits`, button, text field, check box, chip, action row); the dialogs themselves (welcome, new project, folder browser, settings, trust) are still Daemon's compositions;
   - the minimap (`ui::Minimap`), the scrollbar mouse helpers and the tab bar model (`ui::TabBar`: animation, window, hit tests, drop marker);
-  - still in App: the editor's caret animation and scrolling logic;
+  - the caret animation and mouse selection (`ui::CaretAnimator`, `ClickCounter`, `pressInText`, `dragSelect`);
   - what a tree row says (git letters, problem badges, drag and drop), tab layout and animation, dialogs and prompts;
   - completion and hover popups (and the completion list's own scrollbar), and the terminal scrollback indicator;
   - the settings page, toolbar, activity bar, git and debugger panels.

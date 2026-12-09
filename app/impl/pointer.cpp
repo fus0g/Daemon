@@ -230,10 +230,7 @@ void App::dragStep(Document& d) {
         return;
     }
     if (!dragging_) return;
-    // Auto-scroll while dragging above / below the text area.
-    if (my_ < L_.editor.y) d.targetY -= lh() * 0.5f;
-    else if (my_ > L_.editor.bottom()) d.targetY += lh() * 0.5f;
-    d.setCursor(posAt(d, mx_, std::clamp(my_, L_.editor.y, L_.editor.bottom() - 1)), true);
+    ui::dragSelect(d, L_.editor, lh(), posAt(d, mx_, std::clamp(my_, L_.editor.y, L_.editor.bottom() - 1)), my_);   // (auto-scrolls above / below the text)
     dirty_ = true;
 }
 
@@ -545,18 +542,7 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
         gotoDefinition();
         return;
     }
-    auto now = Clock::now();
-    Pos p = posAt(d, mx_, my_);
-    bool near = std::abs(mx_ - lastClickX_) < 4 * S() && std::abs(my_ - lastClickY_) < 4 * S();
-    clickCount_ = (near && now - lastClick_ < std::chrono::milliseconds(450)) ? clickCount_ % 3 + 1 : 1;
-    lastClick_ = now;
-    lastClickX_ = mx_;
-    lastClickY_ = my_;
-    switch (clickCount_) {
-        case 1: d.setCursor(p, win_.shiftDown()); dragging_ = true; break;
-        case 2: { auto [a, e] = d.wordRange(p); d.select(a, e); break; }
-        default: d.selectLine(p.line); break;
-    }
+    if (ui::pressInText(d, posAt(d, mx_, my_), win_.shiftDown(), editClicks_, mx_, my_, S())) dragging_ = true;
 }
 
 void App::onScroll(float dxPx, float dyPx, int stepsX, int stepsY) {

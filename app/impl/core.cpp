@@ -607,32 +607,8 @@ void App::update(Clock::time_point now, float dt) {
     updateTitle();
 }
 
-bool App::chaseEdges(float& lo, float& hi, float tlo, float thi, float dt, float snapDist) {
-    const float travel = (tlo + thi) - (lo + hi);
-    if (std::abs(travel) * 0.5f > snapDist) { lo = tlo; hi = thi; return false; }
-    constexpr float rate = 32.0f;  // 1/seconds: ~95% of the way in about 90 ms
-    const float k = 1.0f - std::exp(-dt * rate);
-    lo += (tlo - lo) * k;
-    hi += (thi - hi) * k;
-    if (std::abs(tlo - lo) < 0.2f && std::abs(thi - hi) < 0.2f) { lo = tlo; hi = thi; return false; }
-    return true;
-}
-
 bool App::stepCaret(const Document& d, float dt) {
-    const float cell = cw(), line = lh(), s = S();
-    const float w = std::max(2.0f, std::round(1.6f * s));
-    const float tx = colX(d, d.cursor.line, d.cursor.col);
-    const float ty = static_cast<float>(d.cursor.line) * line + 1;
-    const float tyb = ty + line - 2;
-    const bool reset = !caret_.init || caret_.doc != &d || caret_.cell != cell || caret_.line != line ||
-                       !opt_.screenshot.empty();
-    if (reset) {
-        caret_ = {tx, tx + w, ty, tyb, true, &d, cell, line};
-        return false;
-    }
-    bool mx = chaseEdges(caret_.xl, caret_.xr, tx, tx + w, dt, std::max(400.0f, L_.textW * 1.5f));
-    bool my = chaseEdges(caret_.yt, caret_.yb, ty, tyb, dt, std::max(200.0f, L_.editor.h * 1.2f));
-    return mx || my;
+    return caret_.step(d, colX(d, d.cursor.line, d.cursor.col), cw(), lh(), S(), L_.textW, L_.editor.h, dt, !opt_.screenshot.empty());
 }
 
 void App::clampSide() {

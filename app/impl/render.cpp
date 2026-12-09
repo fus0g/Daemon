@@ -347,7 +347,7 @@ void App::drawEditor(Document& d) {
     view.lineH = line;
     view.active = focused_ && drawActive_;
     // The caret: the animated, stretchy bar (the gutter and tab strip are painted over any overflow).
-    if ((focused_ || !opt_.screenshot.empty()) && caretOn_ && caret_.init && caret_.doc == &d) view.caret = ui::CodeView::Caret{caret_.xl, caret_.xr, caret_.yt, caret_.yb};
+    if ((focused_ || !opt_.screenshot.empty()) && caretOn_) view.caret = caret_.caret(d);
     view.colX = [&](int ln, int col) { return colX(d, ln, col); };
     view.lineBackground = [&](int ln, float y) {
         if (dbgLine_.line > 0 && dbgLine_.line - 1 == ln && dbgLine_.file == d.path) fill(e.x, y, e.w, line, Color::rgb(0xe5c07b, 38));
