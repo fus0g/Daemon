@@ -6,6 +6,7 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 ## [Unreleased]
 
 ### Fixed
+- Running the tests overwrote your real `~/.config/daemon/state.json` (recent projects, trusted folders) with test data. The trust test wrote through the wrong environment variable. The whole test run now points every XDG folder at a throw-away directory, so tests cannot touch your own files.
 - Search builds with GCC 15.2 and Ubuntu's GCC 16 snapshot (the regular expression is held through a pointer; the compilers crashed on a `std::regex` member in a module class).
 - On compositors that draw their own window decorations (COSMIC, KDE, wlroots) Daemon lost its own title bar (logo, menu, close). It now asks for client-side decorations (darksister 0.24.0).
 - The Tools page no longer shows parts of itself outside the dialog (the install command and buttons spilled below the card) or runs text off the edge on a small window: the summary and the install line wrap, a long purpose ends in "..." instead of being cut mid-word, and a long install command is shortened.

@@ -317,12 +317,14 @@ static void testProjects() {
         addRecent(st, "/p/15");
         CHECK(st.recent.size() == 12 && st.recent.front() == "/p/15");
         CHECK(std::ranges::count(st.recent, std::string("/p/15")) == 1);
+        const char* prevCfg = std::getenv("XDG_CONFIG_HOME");
+        const std::string prevCfgValue = prevCfg ? prevCfg : "";
         setenv("XDG_CONFIG_HOME", (root / "cfg").c_str(), 1);
         st.lastLocation = "/somewhere";
         saveState(st);
         const auto back = loadState();
         CHECK(back.recent == st.recent && back.lastLocation == "/somewhere");
-        unsetenv("XDG_CONFIG_HOME");
+        if (prevCfg) setenv("XDG_CONFIG_HOME", prevCfgValue.c_str(), 1); else unsetenv("XDG_CONFIG_HOME");
     }
     fs::remove_all(root);
 }
@@ -455,11 +457,14 @@ static void testTrust() {
     setTrust(st, "/a/b", Trust::Trusted);
     const fs::path dir = fs::temp_directory_path() / "daemon-trust-state-test";
     fs::remove_all(dir);
-    ::setenv("XDG_STATE_HOME", dir.c_str(), 1);
+    // saveState writes under XDG_CONFIG_HOME: it must never be the real one (this test once wiped the user's recent projects and trust)
+    const char* prevCfg = std::getenv("XDG_CONFIG_HOME");
+    const std::string prevCfgValue = prevCfg ? prevCfg : "";
+    ::setenv("XDG_CONFIG_HOME", dir.c_str(), 1);
     saveState(st);
     DaemonState back = loadState();
     CHECK(back.trusted == st.trusted && trustOf(back, "/a/b/c") == Trust::Trusted);                             // it survives a restart
-    ::unsetenv("XDG_STATE_HOME");
+    if (prevCfg) ::setenv("XDG_CONFIG_HOME", prevCfgValue.c_str(), 1); else ::unsetenv("XDG_CONFIG_HOME");
     fs::remove_all(dir);
 }
 
@@ -834,6 +839,8 @@ void testToolchain() {
     if (const char* net = std::getenv("DAEMON_TEST_NET"); net && *net == '1') {   // real downloads: DAEMON_TEST_NET=1 ./daemon_tests
         const std::string home = (std::filesystem::temp_directory_path() / "daemon_dl_test").string();
         std::filesystem::remove_all(home);
+        const char* prevData = std::getenv("XDG_DATA_HOME");
+        const std::string prevDataValue = prevData ? prevData : "";
         ::setenv("XDG_DATA_HOME", home.c_str(), 1);
         for (const char* id : {"ninja", "cmake", "clangd"}) {
             Progress pr;
@@ -843,7 +850,7 @@ void testToolchain() {
             CHECK(std::filesystem::exists(std::filesystem::path(home) / "daemon/tools/bin" / id));
             std::println(std::cerr, "installed {} {}", id, r.version);
         }
-        ::unsetenv("XDG_DATA_HOME");
+        if (prevData) ::setenv("XDG_DATA_HOME", prevDataValue.c_str(), 1); else ::unsetenv("XDG_DATA_HOME");
         std::filesystem::remove_all(home);
     }
 
@@ -1000,7 +1007,8 @@ static void testShell() {
         o.env.emplace_back("HOME", base.string());
         const auto r = Process::runCapture(o, 30000);
         CHECK(r.exitCode == 0);
-        CHECK(r.output.find("shell=56a8f5 hist=daemon xdg=unset") != std::string::npos);
+        const char* callerCfg = std::getenv("XDG_CONFIG_HOME");   // the shell gets back what the caller had (the test run sets it to a sandbox)
+        CHECK(r.output.find(std::string("shell=56a8f5 hist=daemon xdg=") + (callerCfg && *callerCfg ? "set" : "unset")) != std::string::npos);
         CHECK(r.output.find("prompt-ok") != std::string::npos);
         CHECK(r.output.find("cmake") != std::string::npos && r.output.find("shell/") != std::string::npos);   // project marker, `l`
         CHECK(r.output.find("7777") != std::string::npos && r.output.find("README.md") != std::string::npos);
