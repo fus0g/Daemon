@@ -77,7 +77,7 @@ private:
     Options opt_;
     std::string with_, needle_, error_;
     std::string empty_ = "Type to search";
-    std::regex re_;
+    std::shared_ptr<std::regex> re_;   // behind a pointer: GCC 15.2 and some GCC 16 snapshots crash on a std::regex member in a module class
 };
 
 // ---- files

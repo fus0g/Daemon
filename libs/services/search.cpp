@@ -48,7 +48,7 @@ Matcher::Matcher(const Options& o, std::string replacement) : opt_(o), with_(std
             std::string pat = o.wholeWord ? "\\b(?:" + o.query + ")\\b" : o.query;
             auto flags = std::regex::ECMAScript;
             if (!o.matchCase) flags |= std::regex::icase;
-            re_ = std::regex(pat, flags);
+            re_ = std::make_shared<std::regex>(pat, flags);
         } catch (const std::regex_error& e) {
             error_ = std::string("Invalid regular expression: ") + e.what();
         }
@@ -106,7 +106,7 @@ void Matcher::findAll(std::string_view line, std::vector<Hit>& out, bool wantRep
     if (opt_.regex) {
         if (line.size() > kMaxRegexLine) return;   // see above
         const std::string s(line);
-        for (auto it = std::sregex_iterator(s.begin(), s.end(), re_), end = std::sregex_iterator(); it != end; ++it) {
+        for (auto it = std::sregex_iterator(s.begin(), s.end(), *re_), end = std::sregex_iterator(); it != end; ++it) {
             if (it->length() == 0) continue;
             Hit h{static_cast<int>(it->position()), static_cast<int>(it->length()), {}};
             if (wantRepl) h.repl = it->format(with_);
