@@ -5,6 +5,10 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Fixed
+- On compositors that draw their own window decorations (COSMIC, KDE, wlroots) Daemon lost its own title bar (logo, menu, close). It now asks for client-side decorations (darksister 0.24.0).
+- The Tools page no longer shows parts of itself outside the dialog (the install command and buttons spilled below the card) or runs text off the edge on a small window: the summary and the install line wrap, a long purpose ends in "..." instead of being cut mid-word, and a long install command is shortened.
+
 ## [0.22.0] - 2026-12-09
 
 ### Changed

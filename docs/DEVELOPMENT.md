@@ -32,7 +32,7 @@ Tokens (implemented in `App::stepScript`, `app/impl/core.cpp`):
 - timing: `sleep:ms`, `wait` (until idle), `waitrun` (until the program runs), `dbgwait` (until build done and debugger paused).
   NB: a script is cut off after ~2400 frames, so keep sleeps short (a few seconds in total).
 - UI hooks: `side` focus explorer, `menu` context menu, `filedrag`, `dragdemo:left|right|up|down|tabs`, `tooltip:N`, `gitsub:N`,
-  `gitexpand:N`, `blamehover`, `panelsel`, `hoverfake`, `compdemo` (completion popup with fixed entries), `panel:N` (bottom tab), `debugview`, `search:text`, `replaceall:text`.
+  `gitexpand:N`, `blamehover`, `panelsel`, `hoverfake`, `compdemo` (completion popup with fixed entries), `settings:Section` (Settings on a section, e.g. `settings:Tools`), `panel:N` (bottom tab), `debugview`, `search:text`, `replaceall:text`.
 - debugger hooks: `bp:LINE`, `bpedit:LINE:text`, `dbgwatch:expr`, `dbgframe:N`, `dbgexpand:path`, `dbgeval:expr`.
 Examples:
 ```

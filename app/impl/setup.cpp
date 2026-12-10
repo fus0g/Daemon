@@ -82,17 +82,24 @@ void App::setupClick(int id) {
 }
 
 // The tool table of the Settings dialog's "Tools" section. Draws from `y` down, `x`..`x + w`; returns the height used.
-// Parts outside [top, bottom] may be drawn too: the dialog covers its header and footer over them.
+// The dialog paints its header and footer over the edges of this area, so a row that only touches [top, bottom] may be drawn;
+// one entirely outside it must not be (it would show outside the dialog card), and `vis` tells which.
 float App::drawToolsBody(float x, float y, float w, float top, float bottom) {
-    (void)top; (void)bottom;
     const float s = S(), y0 = y, right = x + w;
+    const auto vis = [&](float ry, float h) { return ry + h > top && ry < bottom; };
     const bool checking = toolsChecking_ || tools_.empty();
     const bool allOk = !checking && std::ranges::all_of(tools_, [](const auto& t) { return t.ok(); });
     const std::string sub = checking ? "Checking installed tools..."
         : allOk ? "Everything Daemon uses is installed."
                 : "Download what Daemon can fetch (checksum verified, kept inside Daemon), or use your package manager.";
-    uiLabel(x, y, std::round(36 * s), sub, theme::dim, right);
-    y += std::round(40 * s);
+    auto pp = painter();
+    {   // the summary wraps instead of running off the page (a narrow window, a long distro name)
+        const float lh2 = std::round(uiH() + 6 * s), top0 = y + (std::round(36 * s) - lh2) / 2;
+        const auto lines = pp.wrap(sub, w);
+        for (std::size_t k = 0; k < lines.size(); ++k)
+            if (vis(top0 + static_cast<float>(k) * lh2, lh2)) uiLabel(x, top0 + static_cast<float>(k) * lh2, lh2, lines[k], theme::dim, right);
+        y += std::round(40 * s) + static_cast<float>(lines.size() - 1) * lh2;
+    }
 
     const float rowH = std::round(38 * s);
     const Color okC = Color::rgb(0x6cc070), warnC = Color::rgb(0xe5b567);
@@ -100,6 +107,7 @@ float App::drawToolsBody(float x, float y, float w, float top, float bottom) {
     for (std::size_t i = 0; i < tools_.size(); ++i) {
         const auto& t = tools_[i];
         const float ry = y + static_cast<float>(i) * rowH;
+        if (!vis(ry, rowH)) continue;
         if (i % 2 == 0) fill(x - 12 * s, ry, w + 24 * s, rowH, Color::rgb(0xffffff, 6), 8 * s);
         Icons::glyph(dl_, font_, x, ry + (rowH - static_cast<float>(ip)) / 2, ip, t.ok() ? 0xF012C : 0xF002A, t.ok() ? okC : warnC);
         const float nx = x + static_cast<float>(ip) + 12 * s;
@@ -138,10 +146,17 @@ float App::drawToolsBody(float x, float y, float w, float top, float bottom) {
             uiLabelR(sx, ry, rowH, status, sc);
             reserve += uiW(status) + 16 * s;
         }
-        uiLabel(nx + 96 * s, ry, rowH, t.tool.purpose, theme::lineNum, right - reserve);
+        const float px = nx + 96 * s, avail = right - reserve - px;   // the purpose gets what the name and the status leave; "..." when cut
+        if (avail > 24 * s) uiLabel(px, ry, rowH, pp.fit(t.tool.purpose, avail), theme::lineNum, right - reserve);
     }
     y += static_cast<float>(tools_.size()) * rowH;
-    if (!toolDlError_.empty()) { uiLabel(x, y + 4 * s, uiH() + 8 * s, toolDlError_, Color::rgb(0xe06c75), right); y += uiH() + 12 * s; }
+    if (!toolDlError_.empty()) {
+        const float lh2 = uiH() + 8 * s;
+        const auto lines = pp.wrap(toolDlError_, w);
+        for (std::size_t k = 0; k < lines.size(); ++k)
+            if (vis(y + 4 * s + static_cast<float>(k) * lh2, lh2)) uiLabel(x, y + 4 * s + static_cast<float>(k) * lh2, lh2, lines[k], Color::rgb(0xe06c75), right);
+        y += static_cast<float>(lines.size()) * lh2 + 4 * s;
+    }
     y += std::round(14 * s);
 
     // The package manager command, and the buttons.
@@ -149,24 +164,30 @@ float App::drawToolsBody(float x, float y, float w, float top, float bottom) {
         const std::string head = toolsCmd_.empty()
             ? std::format("Install the missing tools with your package manager ({}).", distro_.name)
             : std::format("Or install with your package manager on {}:", distro_.name);
-        uiLabel(x, y, uiH() + 8 * s, head, theme::dim, right);
-        y += uiH() + 14 * s;
+        const float lh2 = uiH() + 8 * s;
+        const auto headLines = pp.wrap(head, w);
+        for (std::size_t k = 0; k < headLines.size(); ++k)
+            if (vis(y + static_cast<float>(k) * lh2, lh2)) uiLabel(x, y + static_cast<float>(k) * lh2, lh2, headLines[k], theme::dim, right);
+        y += static_cast<float>(headLines.size() - 1) * lh2 + uiH() + 14 * s;
         if (!toolsCmd_.empty()) {
             const float ch = std::round(44 * s);
-            fill(x, y, w, ch, Color::rgb(0x07080a), 8 * s);
-            uiLabel(x + 14 * s, y, ch, toolsCmd_, theme::accent.mix(Color::rgb(0xffffff), 0.3f), right - 14 * s);
+            if (vis(y, ch)) {
+                fill(x, y, w, ch, Color::rgb(0x07080a), 8 * s);
+                uiLabel(x + 14 * s, y, ch, pp.fit(toolsCmd_, w - 28 * s), theme::accent.mix(Color::rgb(0xffffff), 0.3f), right - 14 * s);
+            }
             y += ch + std::round(14 * s);
         }
     }
     const float bh = std::round(36 * s);
     float bx = x;
+    const bool showButtons = vis(y, bh);
     if (!allOk && !checking && !toolsCmd_.empty()) {
-        dlgButton({bx, y, std::round(190 * s), bh}, "Run in terminal", kDlgSetupRun, true, 0xF07B7);
+        if (showButtons) dlgButton({bx, y, std::round(190 * s), bh}, "Run in terminal", kDlgSetupRun, true, 0xF07B7);
         bx += std::round(190 * s) + 10 * s;
-        dlgButton({bx, y, std::round(150 * s), bh}, "Copy command", kDlgSetupCopy, false, 0);
+        if (showButtons) dlgButton({bx, y, std::round(150 * s), bh}, "Copy command", kDlgSetupCopy, false, 0);
         bx += std::round(150 * s) + 10 * s;
     }
-    dlgButton({bx, y, std::round(120 * s), bh}, "Re-check", kDlgSetupRecheck, false, 0xF0450);
+    if (showButtons) dlgButton({bx, y, std::round(120 * s), bh}, "Re-check", kDlgSetupRecheck, false, 0xF0450);
     y += bh + std::round(20 * s);
     return y - y0;
 }

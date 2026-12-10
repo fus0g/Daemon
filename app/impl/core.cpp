@@ -278,6 +278,7 @@ void App::stepScript() {
             showCompletion(std::move(items), doc().cursor, -1, false, false);
             continue;
         }
+        if (tok.starts_with("settings:")) { settingsOpen(std::string(tok.substr(9))); pos = next; continue; }   // test hook: open Settings on a section (settings:Tools)
         if (tok.starts_with("dlg:")) {   // test hook: open a project dialog
             const auto which = tok.substr(4);
             if (which == "new") newProjectOpen();
