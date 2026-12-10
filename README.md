@@ -6,7 +6,7 @@
 
 **A fast, native C++ IDE for Linux — Wayland, Vulkan, no toolkit.**
 
-![Version](https://img.shields.io/badge/version-0.22.0-c1121f.svg)
+![Version](https://img.shields.io/badge/version-0.23.0-c1121f.svg)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c1121f.svg)](LICENSE)
 ![C++23](https://img.shields.io/badge/C%2B%2B-23%20%2B%20modules-00599C.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%C2%B7%20Wayland-555.svg)

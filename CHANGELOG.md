@@ -5,6 +5,8 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-10
+
 ### Fixed
 - Running the tests overwrote your real `~/.config/daemon/state.json` (recent projects, trusted folders) with test data. The trust test wrote through the wrong environment variable. The whole test run now points every XDG folder at a throw-away directory, so tests cannot touch your own files.
 - Search builds with GCC 15.2 and Ubuntu's GCC 16 snapshot (the regular expression is held through a pointer; the compilers crashed on a `std::regex` member in a module class).
