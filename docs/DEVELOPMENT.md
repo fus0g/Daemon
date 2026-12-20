@@ -38,6 +38,7 @@ Examples:
 ```
 --keys 'ctrl+shift+p|sleep:600'                                         # welcome dialog
 --keys 'ctrl+`|sleep:1500|t:ls --color|enter|sleep:1500'                 # integrated terminal
+--keys 'ctrl+`|sleep:1500|t:seq 1 200|enter|sleep:800|wheel:300,700,-4' # touchpad: pixels per event; wheel:x,y,0,-1 is one wheel click
 --keys 'bp:8|f5|sleep:500|dbgwait|sleep:1200|dbgeval:v*2' proj proj/main.cpp   # debugger session on a CMake project
 --keys 'search:termFocus_|sleep:2000' .                                  # project search
 ```

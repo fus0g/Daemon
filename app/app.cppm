@@ -1280,6 +1280,10 @@ private:
     int termScroll_ = 0;           // lines scrolled back from the live screen
     TextSel tsel_;                 // selection in absolute terminal rows (see Terminal::absRow)
     int termDrawCols_ = 0, termDrawRows_ = 0;
+    WheelLines termWheel_;   // touchpad deltas, collected into whole lines
+    bool termBarDrag_ = false;           // the scrollbar thumb is being dragged
+    int termHeld_ = -1;                  // button reported to a program that asked for mouse events
+    int termLastCell_ = -1;              // cell of the last reported motion
 
     void startTerminal();
 
@@ -1294,6 +1298,10 @@ private:
 
     // Translates a key press into what a terminal sends. Returns false for keys that keep their IDE meaning.
     bool termKey(const KeyEvent& k);
+    Rect termBarRect(const Rect& body) const;
+    void termScrollBy(int lines);
+    void termScrollToY(float y, const Rect& body);
+    bool termMouse(int button, bool release, bool motion);   // true: sent to the program, which asked for mouse events
 
     std::pair<int, int> termPosAt(float x, float y, const Rect& body) const;
 

@@ -299,7 +299,7 @@ Run panel's terminal (it stops at `main`; type gdb commands there). Use the Debu
 
 The bottom panel has a **Terminal** tab (Ctrl+` or the terminal button in the activity bar). It runs the **Daemon shell** in a real PTY
 in the project folder, with an xterm-256color / truecolor emulator (scrollback, alternate screen, bracketed paste, mouse-wheel
-scrolling). Select with the mouse; copy with Ctrl+Shift+C (or Ctrl+C while text is selected), paste with Ctrl+Shift+V.
+scrolling, a scrollbar you can drag, Shift+PageUp/PageDown/Home/End through the history, mouse reporting for programs that use it; hold Shift to select text there). Select with the mouse; copy with Ctrl+Shift+C (or Ctrl+C while text is selected), paste with Ctrl+Shift+V.
 
 ### The Daemon shell
 Daemon ships its own copy of [fish](https://fishshell.com) (4.9.3) with a theme in the editor's colours:

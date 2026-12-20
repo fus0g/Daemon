@@ -99,7 +99,11 @@ void App::pumpTerminal() {
     const long n = termProc_->read(chunk);
     if (!chunk.empty()) {
         const int before = term_.scrollbackSize();
+        const auto scrolledBefore = term_.linesScrolled();
         term_.feed(chunk);
+        const int pushed = static_cast<int>(term_.linesScrolled() - scrolledBefore);
+        const int evicted = pushed - (term_.scrollbackSize() - before);   // the scrollback is full: its oldest lines are dropped
+        if (evicted > 0 && tsel_.active) { tsel_.ar -= evicted; tsel_.cr -= evicted; }
         if (std::string reply = term_.takeReply(); !reply.empty()) termProc_->write(reply);
         for (const auto& [path, line] : term_.takeOpenRequests()) {   // `edit file:line` in the shell
             std::error_code ec;
@@ -108,7 +112,7 @@ void App::pumpTerminal() {
             if (!docs_.empty() && line > 0) { doc().setCursor({std::clamp(line - 1, 0, doc().buf.lineCount() - 1), 0}); scrollToCursor_ = true; }
             termFocus_ = false;
         }
-        if (termScroll_ > 0) termScroll_ = std::min(termScroll_ + (term_.scrollbackSize() - before), term_.scrollbackSize());   // keep the view still
+        if (termScroll_ > 0) termScroll_ = std::min(termScroll_ + pushed, term_.scrollbackSize());   // keep the view still
     }
     dirty_ = true;
     if (n == 0) {   // shell ended
@@ -145,6 +149,12 @@ bool App::termKey(const KeyEvent& k) {
         return false;
     }
     if (k.ctrl && !k.shift && k.key == Key::Char && k.ch == 'c' && tsel_.active && tsel_.moved) { termCopy(); tsel_.active = false; return true; }
+    if (k.shift && !k.ctrl && !k.alt && !term_.altScreen()) {   // Shift+PageUp / PageDown / Home / End read the scrollback
+        if (k.key == Key::PageUp) { termScrollBy(std::max(1, term_.rows() - 1)); return true; }
+        if (k.key == Key::PageDown) { termScrollBy(-std::max(1, term_.rows() - 1)); return true; }
+        if (k.key == Key::Home) { termScroll_ = term_.scrollbackSize(); dirty_ = true; return true; }
+        if (k.key == Key::End) { termScroll_ = 0; dirty_ = true; return true; }
+    }
     std::string out;
     const bool mod = k.shift || k.alt || k.ctrl;
     auto csi = [&](char fin) { return mod ? "\x1b[1;" + termMods(k) + fin : (term_.appCursorKeys() ? std::string("\x1bO") + fin : std::string("\x1b[") + fin); };
@@ -200,6 +210,35 @@ bool App::termKey(const KeyEvent& k) {
     return true;
 }
 
+Rect App::termBarRect(const Rect& body) const {   // where the scrollbar can be grabbed
+    const float w = 14 * S();
+    return {body.right() - w, body.y, w, body.h};
+}
+
+void App::termScrollBy(int lines) {
+    termScroll_ = std::clamp(termScroll_ + lines, 0, term_.altScreen() ? 0 : term_.scrollbackSize());
+    dirty_ = true;
+}
+
+void App::termScrollToY(float y, const Rect& body) {   // the thumb's centre follows the pointer: top of the bar is the oldest line
+    const int sb = term_.scrollbackSize();
+    const float f = std::clamp((y - body.y) / std::max(1.0f, body.h), 0.0f, 1.0f);
+    termScroll_ = std::clamp(static_cast<int>(std::lround((1.0f - f) * static_cast<float>(sb))), 0, sb);
+    dirty_ = true;
+}
+
+// A program that switched on mouse reporting (vim, htop, less -R ...) gets clicks, drags and the wheel; Shift gives the pointer back to us.
+bool App::termMouse(int button, bool release, bool motion) {
+    if (!termProc_ || term_.mouseMode() == 0 || win_.shiftDown()) return false;
+    const Rect body = panelBody();
+    const float pad = 10 * S();
+    const int c = std::clamp(static_cast<int>(std::floor((mx_ - (body.x + pad)) / cw())), 0, term_.cols() - 1);
+    const int r = std::clamp(static_cast<int>(std::floor((my_ - body.y) / lh())), 0, term_.rows() - 1);
+    if (motion) { if (termLastCell_ == r * 4096 + c) return true; termLastCell_ = r * 4096 + c; }
+    termProc_->write(term_.mouseReport(button, c, r, release, motion, win_.ctrlDown() ? 4 : 0));
+    return true;
+}
+
 std::pair<int, int> App::termPosAt(float x, float y, const Rect& body) const {
     const float pad = 10 * S();
     const int c = std::clamp(static_cast<int>(std::floor((x - (body.x + pad)) / cw())), 0, term_.cols() - 1);
@@ -236,6 +275,12 @@ void App::termClick(const Rect& body) {
     termFocus_ = true;
     if (!termProc_ && termExited_) return;
     const auto [r, c] = termPosAt(mx_, my_, body);
+    if (const Rect bar = termBarRect(body); !term_.altScreen() && term_.scrollbackSize() > 0 && bar.contains(mx_, my_)) {
+        termBarDrag_ = true;   // the scrollbar: a click jumps there, dragging goes on from it
+        termScrollToY(my_, body);
+        return;
+    }
+    if (termMouse(0, false, false)) { termHeld_ = 0; termLastCell_ = -1; return; }
     tsel_ = {};
     tsel_.active = true;
     tsel_.dragging = true;
@@ -265,11 +310,12 @@ void App::drawTerminalBody(const Rect& body) {
     const ui::TerminalStyle style{.fg = theme::text, .bg = theme::panelBg, .cursor = theme::caret};
     auto p = painter();
     ui::drawTerminal(p, term_, body.x + pad, body.y, cw(), lh(), termScroll_, haveSel ? &sel : nullptr, cursor, style);
-    // Scrollback indicator.
-    if (termScroll_ > 0) {
-        const float frac = static_cast<float>(termScroll_) / static_cast<float>(std::max(1, term_.scrollbackSize()));
-        const float th = std::max(20 * s, body.h * 0.15f);
-        fill(body.right() - 8 * s, body.y + (body.h - th) * (1.0f - frac), 4 * s, th, theme::scrollbar, 2 * s);
+    // Scrollbar: the whole history above the live screen is the track.
+    if (const int sb = term_.scrollbackSize(); sb > 0 && !term_.altScreen()) {
+        const float lineH = lh();
+        const float total = static_cast<float>(sb + term_.rows()) * lineH, maxS = static_cast<float>(sb) * lineH;
+        const float w = (termBarDrag_ || termScroll_ > 0 ? 6 : 4) * s;
+        p.scrollbar(ui::scrollThumb(body.right() - 8 * s - (w - 4 * s), w, body.y, body.h, total, maxS - static_cast<float>(termScroll_) * lineH, maxS, 24 * s));
     }
 }
 

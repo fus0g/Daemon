@@ -7,4 +7,5 @@ export namespace ide {
 using darksister::Terminal;
 using darksister::TermCell;
 using darksister::pasteText;
+using darksister::WheelLines;
 }  // namespace ide

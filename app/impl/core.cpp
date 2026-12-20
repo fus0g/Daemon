@@ -157,6 +157,16 @@ void App::stepScript() {
             pos = next;
             continue;
         }
+        if (tok.starts_with("wheel:")) {   // test hook: the wheel or touchpad at logical x,y by dy pixels (a wheel click is steps: wheel:300,700,0,-1)
+            float x = 0, y = 0, dy = 0;
+            int steps = 0;
+            const std::string rest(tok.substr(6));
+            std::sscanf(rest.c_str(), "%f,%f,%f,%d", &x, &y, &dy, &steps);
+            onPointerMove(x, y);
+            onScroll(0, dy, 0, steps);
+            pos = next;
+            continue;
+        }
         if (tok == "copyprob" || tok == "copyerr") {   // test hook: the Problems tab's copy buttons; also prints what was copied
             copyProblems(tok == "copyerr");
             std::print(std::cerr, "--- copied ---\n{}--- end ---\n", problemsText(tok == "copyerr"));

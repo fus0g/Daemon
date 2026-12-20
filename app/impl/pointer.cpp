@@ -176,13 +176,16 @@ void App::onPointerMove(float lx, float ly) {
         hoverBtn_ = hb; hoverTab_ = ht; hoverClose_ = hc; hoverTool_ = hover; hoverPanelRow_ = hpr;
         dirty_ = true;
     }
+    if (termBarDrag_) termScrollToY(my_, panelBody());
+    if (termHeld_ >= 0 && term_.mouseMode() >= 1002) termMouse(termHeld_, false, true);
     if (tsel_.dragging) {
-        const auto [r, c] = termPosAt(mx_, my_, panelBody());
+        const Rect body = panelBody();
+        // outside the body the view runs on, faster the further the pointer is
+        const float away = my_ < body.y ? body.y - my_ : (my_ > body.bottom() ? my_ - body.bottom() : 0.0f);
+        if (away > 0) termScrollBy((my_ < body.y ? 1 : -1) * std::clamp(1 + static_cast<int>(away / (2 * lh())), 1, 8));
+        const auto [r, c] = termPosAt(mx_, my_, body);
         tsel_.cr = r; tsel_.cc = c;
         if (std::hypot(mx_ - tsel_.sx, my_ - tsel_.sy) > 3 * S()) tsel_.moved = true;
-        const Rect body = panelBody();
-        if (my_ < body.y) termScroll_ = std::min(termScroll_ + 1, term_.scrollbackSize());
-        else if (my_ > body.bottom()) termScroll_ = std::max(termScroll_ - 1, 0);
         dirty_ = true;
     }
     if (psel_.dragging) {
@@ -366,6 +369,8 @@ void App::onPointerButton(Button b, bool pressed, float lx, float ly) {
             return;
         }
         if (tsel_.dragging) { tsel_.dragging = false; if (!tsel_.moved) tsel_.active = false; }
+        if (termBarDrag_) termBarDrag_ = false;
+        if (termHeld_ >= 0) { termMouse(termHeld_, true, false); termHeld_ = -1; }
         if (psel_.dragging) {
             psel_.dragging = false;
             if (!psel_.moved) { const int row = psel_.ar; psel_.active = false; panelRowClick(row); }
@@ -540,14 +545,18 @@ void App::onScroll(float dxPx, float dyPx, int stepsX, int stepsY) {
         return;
     }
     if (panelOpen_ && panelTab_ == 3 && L_.panel.contains(mx_, my_)) {
-        const int n = stepsY != 0 ? stepsY * 3 : static_cast<int>(std::round(dyPx * S() / lh()));
-        if (term_.altScreen() && termProc_) {   // full-screen programs get arrow keys instead of scrollback
-            const std::string key = n > 0 ? "\x1b[A" : "\x1b[B";
-            std::string out;
-            for (int i = 0; i < std::min(std::abs(n), 10); ++i) out += key;
-            termProc_->write(out);
-        }
-        else termScroll_ = std::clamp(termScroll_ - n, 0, term_.scrollbackSize());
+        const int n = stepsY != 0 ? stepsY * 3 : termWheel_.take(dyPx * S() / lh());   // > 0: towards the newer lines
+        if (n == 0) return;
+        if (termProc_ && term_.mouseMode() != 0 && !win_.shiftDown()) {   // the program reads the wheel itself
+            for (int i = 0; i < std::min(std::abs(n), 10); ++i) termMouse(n > 0 ? 65 : 64, false, false);
+        } else if (term_.altScreen()) {   // full-screen programs without mouse reporting get arrow keys instead of scrollback
+            if (termProc_ && term_.altScroll()) {
+                const std::string key = std::string(term_.appCursorKeys() ? "\x1bO" : "\x1b[") + (n > 0 ? 'B' : 'A');
+                std::string out;
+                for (int i = 0; i < std::min(std::abs(n), 10); ++i) out += key;
+                termProc_->write(out);
+            }
+        } else termScrollBy(-n);
         dirty_ = true;
         return;
     }

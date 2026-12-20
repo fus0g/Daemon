@@ -5,6 +5,17 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+### Fixed
+- Terminal: a touchpad could not scroll back (a swipe is a fraction of a line per event and every one was rounded to nothing); the movement now adds up. In a full-screen program such as `less` the wheel sent the arrow keys the wrong way round, and ignored application cursor mode.
+- Terminal: the view stays on the same text while output arrives even when the scrollback is full; a selection follows the text it was made on. Making the panel smaller keeps the lines it pushed off the top.
+- Terminal: dragging a selection past the top or bottom scrolls faster the further the pointer is outside.
+
+### Added
+- Terminal: a scrollbar over the whole history (click to jump, drag to move), Shift+PageUp / Shift+PageDown / Shift+Home / Shift+End to read the scrollback, and mouse reporting for programs that ask for it (vim, htop, less with mouse; hold Shift to select text instead).
+
+### Changed
+- darksister 0.33.0.
+
 ## [0.23.0] - 2026-12-10
 
 ### Fixed

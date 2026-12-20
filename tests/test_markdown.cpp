@@ -208,7 +208,7 @@ void testImages() {
         CHECK(atlas.takeDirty(y0, y1) && y1 > y0);
         CHECK(!atlas.takeDirty(y0, y1));
         Image huge;
-        huge.w = 3000; huge.h = 10; huge.rgba.assign(3000 * 10 * 4, 0);
+        huge.w = ImageAtlas::Size + 1; huge.h = 10; huge.rgba.assign(static_cast<std::size_t>(huge.w) * 10 * 4, 0);   // wider than the atlas
         CHECK(!atlas.add(huge).has_value());
         const auto epoch = atlas.epoch();
         atlas.clear();
