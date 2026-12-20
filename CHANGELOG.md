@@ -5,6 +5,8 @@ project uses [Semantic Versioning](https://semver.org/) (see `docs/RELEASING.md`
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-20
+
 ### Fixed
 - Terminal: a touchpad could not scroll back (a swipe is a fraction of a line per event and every one was rounded to nothing); the movement now adds up. In a full-screen program such as `less` the wheel sent the arrow keys the wrong way round, and ignored application cursor mode.
 - Terminal: the view stays on the same text while output arrives even when the scrollback is full; a selection follows the text it was made on. Making the panel smaller keeps the lines it pushed off the top.
